@@ -107,13 +107,41 @@ _PUSH_OPTIONS_WITH_VALUE = ("-o", "--push-option", "--repo", "--receive-pack", "
 def strip_heredocs(command):
     """Drop heredoc bodies. They are data (a PR body, a file), not commands to gate."""
     out, pending = [], []
+    quote = None
+    substitutions = []
     for line in command.split("\n"):
         if pending:
             if line.strip() == pending[0]:
                 pending.pop(0)
             continue
         out.append(line)
-        pending.extend(m.group(2) for m in _HEREDOC.finditer(line))
+        i = 0
+        while i < len(line):
+            c = line[i]
+            if quote is None and c == "#" and (i == 0 or line[i - 1] in " \t;|&()"):
+                break
+            if c == "\\" and quote != "'":
+                i += 2
+                continue
+            if quote != "'" and line.startswith("$(", i):
+                substitutions.append(quote)
+                quote = None
+                i += 2
+                continue
+            if quote is None and c == ")" and substitutions:
+                quote = substitutions.pop()
+            elif c in "'\"":
+                if quote == c:
+                    quote = None
+                elif quote is None:
+                    quote = c
+            elif quote is None and line.startswith("<<", i):
+                match = _HEREDOC.match(line, i)
+                if match:
+                    pending.append(match.group(2))
+                    i = match.end()
+                    continue
+            i += 1
     return "\n".join(out)
 
 
@@ -139,8 +167,13 @@ def _simple_commands(tokens):
         token = tokens[i]
         if _is_operator(token) and ("<" in token or ">" in token):
             # `2>&1`: drop the file descriptor number before the operator and the target after it.
+            descriptor = None
             if current and current[-1].isdigit():
-                current.pop()
+                descriptor = current.pop()
+            if token == "<" and descriptor in (None, "0") and i + 1 < len(tokens):
+                current.append("\x00stdin=" + tokens[i + 1])
+            elif "<" in token and descriptor in (None, "0"):
+                current.append("\x00stdin=")
             i += 2
             continue
         if _is_operator(token):
@@ -204,6 +237,10 @@ def find_commands(command, base_dir=None):
     found = []
     cd_dir = base_dir
     for tokens in _simple_commands(_shell_tokens(strip_heredocs(command))):
+        redirects = [t for t in tokens if t.startswith("\x00stdin=")]
+        tokens = [t for t in tokens if not t.startswith("\x00stdin=")]
+        if not tokens:
+            continue
         if tokens[0] in ("cd", "pushd") and len(tokens) > 1:
             cd_dir = _join(cd_dir, tokens[1])
             continue
@@ -236,7 +273,7 @@ def find_commands(command, base_dir=None):
             if token == "gh":
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
-                    found.append(("pr", args, cd_dir, skip))
+                    found.append(("pr", args + redirects, cd_dir, skip))
                     break
     return found
 
@@ -390,11 +427,19 @@ def pr_body(args, cwd, command):
         if name in ("--body", "-b"):
             m = _BODY_FROM_CAT.match(value.strip())
             if not m:
+                literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|$)", command)
+                if not literal and re.search(r"\$(?:[A-Za-z_][A-Za-z0-9_]*|\{)|`", value):
+                    return ""
                 # Inline text. A `$(...)` in it is expanded only by the shell, so
                 # also search the command, which holds a heredoc it reads.
                 return value + "\n" + command if "$(" in value else value
             value = m.group(2)
-        if not value or value == "-":
+        if value == "-":
+            redirects = [a.removeprefix("\x00stdin=") for a in args if a.startswith("\x00stdin=")]
+            if len(redirects) != 1 or re.search(r"[$`*?\[\]]", redirects[0]):
+                return ""
+            value = redirects[0]
+        if not value:
             return command
         # A file the same command writes first (`cat > body.md <<EOF ...; gh pr create
         # --body-file body.md`) does not exist yet, but its heredoc is in the command.
@@ -419,7 +464,8 @@ def check_pr_body(body):
         return None
     return (
         f"The pull request body lacks {' and '.join(problems)}. Pass the body with --body or --body-file and "
-        "fill it as step 4 of the independent-verification skill describes."
+        "fill it as step 4 of the independent-verification skill describes. For variable or unreadable bodies, "
+        "pass a file directly with --body-file <path>."
     )
 
 

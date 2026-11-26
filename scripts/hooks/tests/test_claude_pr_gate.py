@@ -266,6 +266,32 @@ class GateTest(unittest.TestCase):
         self.repo.write("build/pr-body.md", BODY)
         self.assertIsNone(self.repo.evaluate("gh pr create --title t --body-file build/pr-body.md"))
 
+    def test_pr_create_with_redirected_body_file(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("build/pr-body.md", BODY)
+        self.repo.write("build/invalid.md", "Not verified\n")
+        self.assertIsNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md"))
+        self.assertIn("Verification", self.repo.evaluate("gh pr create --body-file - < build/invalid.md"))
+        self.assertIsNone(self.repo.evaluate("< build/pr-body.md gh pr create --body-file -"))
+        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - 3< build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md <<< invalid"))
+
+    def test_variable_body_requests_direct_file(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        message = self.repo.evaluate('BODY=$(cat build/pr-body.md); gh pr create --body "$BODY"')
+        self.assertIn("--body-file <path>", message)
+
+    def test_literal_markdown_body_with_shell_characters_passes(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        body = BODY + 'Run `./gradlew checkAll` and inspect $PATH.\n'
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'"))
+
     def test_pr_create_without_verification_section_is_denied(self):
         self.change_behavior()
         self.add_scenario()
@@ -422,6 +448,12 @@ class GateTest(unittest.TestCase):
         self.change_behavior()
         command = "cat > build/notes.md <<'EOF'\ngh pr create --fill\ngit push\nEOF\necho done"
         self.assertIsNone(self.repo.evaluate(command))
+
+    def test_quoted_shift_does_not_hide_following_push(self):
+        self.change_behavior()
+        for quoted in ('"shift by 1 << shift"', "'shift by 1 << shift'"):
+            self.assertIsNotNone(self.repo.evaluate(f"git commit -m {quoted}\ngit push"))
+        self.assertIsNotNone(self.repo.evaluate("echo ok # <<EOF\ngit push"))
 
     def test_inline_body_may_quote_the_skip_variable(self):
         self.change_behavior()

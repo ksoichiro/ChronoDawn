@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The PR gate now checks commands after quoted `<<` text and accepts a PR
+  body redirected from a file with `--body-file -`.
+
 - `scenarioCheck` now fails a screenshot whose mean brightness is below 15
   out of 255 (night or an unrendered frame), and a shot step can add an
   `expect` rule for a minimum brightness or the share of a color in the
