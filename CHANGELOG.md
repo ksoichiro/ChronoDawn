@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an
+  enemy's next attack was recorded but never applied, so enemies kept attacking.
+  A marked mob now drops its target and stops moving the next time it is within
+  3 blocks of one, within one second of the hit. Marks that are never used no
+  longer pile up on the server.
+
 ### Changed
 
 - New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
