@@ -34,6 +34,12 @@ public class ChronobladeAISkipHandler {
      */
     private static final Map<UUID, Long> AI_SKIP_ENTITIES = new ConcurrentHashMap<>();
 
+    /**
+     * Dimension of each mark. Game time can differ per dimension (26.x clocks), so a level
+     * tick only expires the marks of its own dimension.
+     */
+    private static final Map<UUID, Object> AI_SKIP_DIMENSIONS = new ConcurrentHashMap<>();
+
     private static final AtomicBoolean TICK_REGISTERED = new AtomicBoolean(false);
 
     /**
@@ -59,6 +65,7 @@ public class ChronobladeAISkipHandler {
 
         registerTickListener();
         AI_SKIP_ENTITIES.put(entity.getUUID(), entity.level().getGameTime());
+        AI_SKIP_DIMENSIONS.put(entity.getUUID(), entity.level().dimension());
     }
 
     /**
@@ -68,7 +75,10 @@ public class ChronobladeAISkipHandler {
     private static void registerTickListener() {
         if (TICK_REGISTERED.compareAndSet(false, true)) {
             TickEvent.SERVER_LEVEL_POST.register(ChronobladeAISkipHandler::onLevelTick);
-            LifecycleEvent.SERVER_STOPPED.register(server -> AI_SKIP_ENTITIES.clear());
+            LifecycleEvent.SERVER_STOPPED.register(server -> {
+                AI_SKIP_ENTITIES.clear();
+                AI_SKIP_DIMENSIONS.clear();
+            });
         }
     }
 
@@ -85,7 +95,15 @@ public class ChronobladeAISkipHandler {
             }
         }
         // Drops entries whose mob died, was unloaded or never came into range in time.
-        cleanup(now);
+        Object dimension = level.dimension();
+        AI_SKIP_ENTITIES.entrySet().removeIf(entry -> {
+            boolean expired = dimension.equals(AI_SKIP_DIMENSIONS.get(entry.getKey()))
+                && now - entry.getValue() > AI_SKIP_DURATION;
+            if (expired) {
+                AI_SKIP_DIMENSIONS.remove(entry.getKey());
+            }
+            return expired;
+        });
     }
 
     /**
@@ -113,14 +131,14 @@ public class ChronobladeAISkipHandler {
         // Check if within AI skip window
         if (elapsed > AI_SKIP_DURATION) {
             // Window expired, remove from map
-            AI_SKIP_ENTITIES.remove(uuid);
+            removeMark(uuid);
             return false;
         }
 
         // Check if mob is attempting to attack (has attack target and is close enough)
         if (mob.getTarget() != null && mob.distanceToSqr(mob.getTarget()) < ATTACK_RANGE_SQR) {
             // Consume AI skip effect (remove from map)
-            AI_SKIP_ENTITIES.remove(uuid);
+            removeMark(uuid);
 
             // Cancel the current attack: clearing the target stops the attack goal,
             // and stopping navigation prevents a follow-up step into melee range.
@@ -138,9 +156,18 @@ public class ChronobladeAISkipHandler {
      * @param currentTime Current game time in ticks
      */
     public static void cleanup(long currentTime) {
-        AI_SKIP_ENTITIES.entrySet().removeIf(entry ->
-            currentTime - entry.getValue() > AI_SKIP_DURATION
-        );
+        AI_SKIP_ENTITIES.entrySet().removeIf(entry -> {
+            boolean expired = currentTime - entry.getValue() > AI_SKIP_DURATION;
+            if (expired) {
+                AI_SKIP_DIMENSIONS.remove(entry.getKey());
+            }
+            return expired;
+        });
+    }
+
+    private static void removeMark(UUID uuid) {
+        AI_SKIP_ENTITIES.remove(uuid);
+        AI_SKIP_DIMENSIONS.remove(uuid);
     }
 
     /** Number of pending marks. Public for testing. */
