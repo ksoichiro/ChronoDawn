@@ -276,6 +276,8 @@ class GateTest(unittest.TestCase):
         self.assertIn("Verification", self.repo.evaluate("gh pr create --body-file - < build/invalid.md"))
         self.assertIsNone(self.repo.evaluate("< build/pr-body.md gh pr create --body-file -"))
         self.assertIsNone(self.repo.evaluate("bash -c 'gh pr create --body-file -' < build/pr-body.md"))
+        self.repo.write("sub/build/pr-body.md", BODY)
+        self.assertIsNotNone(self.repo.evaluate("bash -c 'cd sub; gh pr create --body-file -' < build/invalid.md"))
         self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - 3< build/pr-body.md"))
         self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md <<< invalid"))
 
@@ -293,6 +295,8 @@ class GateTest(unittest.TestCase):
         body = BODY + 'Run `./gradlew checkAll` and inspect $PATH.\n'
         self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'"))
         self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'; echo done"))
+        escaped = BODY + r'Inspect \$PATH and \`check\`.'
+        self.assertIsNone(self.repo.evaluate(f'gh pr create --body "{escaped}"'))
 
     def test_pr_create_without_verification_section_is_denied(self):
         self.change_behavior()
