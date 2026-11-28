@@ -126,3 +126,45 @@ There is no threshold in the task, so this is a proposal for the owner:
   would save a little more.
 - Recommendation: fix it (a small change with identical output), then measure the 1.21.x copy
   with the same patch when porting. A follow-up task is filed for that.
+
+## After the fix: one lookup per quart (2026-11-29)
+
+`FreezeTopLayerMixin` (`common/26.3`, `26.2`, `26.1.2`, `shared`) now calls `getNoiseBiome` once per
+4 x 4 block cell (12 x 12 = 144 lookups) and fills the 16 block samples of each cell from it. The
+window starts at `startX - 16`, which is a multiple of 4, so the cells line up with the quarts.
+
+Measured the same way as above (same patch, same scenario, same seed, 26.3 NeoForge, `on` mode,
+the mixin built from the same base commit plus this change). The old code was run once (`base`)
+and the new code twice (`new-1`, `new-2`). All three runs saw the same 151 `FULL` calls.
+
+| Run | `FULL` total, median | `FULL` total, mean | Summed 48 x 48 sampling |
+| --- | ---: | ---: | ---: |
+| old (`base`) | 12.8 ms | 14.3 ms | 2.13 s |
+| new (`new-1`) | 1.0 ms | 1.4 ms | 0.16 s |
+| new (`new-2`) | 1.8 ms | 2.5 ms | 0.27 s |
+
+The sampling part falls from a median of 12.7 ms to 0.7 to 1.5 ms per `FULL` call, about 1/9 to
+1/17 as predicted. Wall time of the five counted regions was 19.5 s (old), 18.1 s (`new-1`) and
+30.6 s (`new-2`). The last run was slowed by other work on the machine (it was also slower in
+the warm-up and in regions that never reach `FULL`), so the wall time does not support a
+conclusion in either direction. Use the per-call figures.
+
+### Output is not byte-identical in 3 of 151 chunks
+
+Each `FULL` call also recorded a hash of `snowySamples` and `precipitationSamples`. The two new
+runs agree in all 151 chunks. The old code differs in 3 chunks at `z = -5968`
+(`x = -6256, -6240, -6224`).
+
+A diagnostic run computed the old per-block loop and the new per-cell loop in the same call, on
+the same thread. They differ at 12 samples in each of those chunks, always in cells where the
+old loop returns different biomes for blocks that share one quart (for example `z` offsets 0 to 2
+of a cell differ from offset 3, with the same arguments to `getNoiseBiome`). So the old per-block
+result was not a function of the quart alone. The multi-noise lookup keeps the last matched leaf
+as a search hint, and an exact tie between two biomes is resolved by the previous query. The new
+code keeps the answer of the first lookup of each quart. This changes at most 12 of 2,304 samples
+in 2% of the `FULL` chunks (a tie on a biome border), and only one side of such a tie.
+
+## Not measured
+
+- The 1.21.x copy (`common/shared`) has the same change but was not measured: the patch and the
+  scenario are for 26.3 only.

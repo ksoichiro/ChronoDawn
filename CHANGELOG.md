@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
+  transition now looks up each 4 x 4 block biome cell once instead of once per
+  block, which cuts the work of the snow edge pass in these chunks to about
+  one tenth. The snow edge is the same, apart from a few blocks on exact biome
+  borders that may differ.
+
 - The Time Keeper Village is now placed a few ticks after the first arrival in
   Chrono Dawn instead of in the arrival tick. The position search only uses
   chunks that are already loaded, so it no longer generates terrain on the main

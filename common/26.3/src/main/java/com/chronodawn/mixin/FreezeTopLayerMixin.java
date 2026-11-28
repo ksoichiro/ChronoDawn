@@ -31,6 +31,8 @@ public abstract class FreezeTopLayerMixin {
     private static final int COARSE_SAMPLE_STEP = 8;
     private static final int SAMPLE_PADDING = TRANSITION_RADIUS * 2;
     private static final int SAMPLE_AREA_SIZE = 16 + SAMPLE_PADDING * 2;
+    private static final int QUART_SIZE = 4;
+    private static final int SAMPLE_CELLS = SAMPLE_AREA_SIZE / QUART_SIZE;
     private static final int CHRONO_DAWN_MIN_Y = -64;
     private static final float MAX_ADD_PROBABILITY = 0.7f;
     private static final float MAX_REMOVE_PROBABILITY = 0.8f;
@@ -84,16 +86,24 @@ public abstract class FreezeTopLayerMixin {
         boolean hasSnowyBiome = false;
         boolean hasWarmBiome = false;
 
-        for (int sampleX = 0; sampleX < SAMPLE_AREA_SIZE; sampleX++) {
-            for (int sampleZ = 0; sampleZ < SAMPLE_AREA_SIZE; sampleZ++) {
+        // The biome source resolves one biome per 4x4 block quart, and startX - SAMPLE_PADDING is
+        // quart-aligned, so one lookup per cell fills the same values as one lookup per block.
+        for (int cellX = 0; cellX < SAMPLE_CELLS; cellX++) {
+            for (int cellZ = 0; cellZ < SAMPLE_CELLS; cellZ++) {
                 Biome biome = getNoiseBiome(biomeResolver,
-                        startX + sampleX - SAMPLE_PADDING,
-                        startZ + sampleZ - SAMPLE_PADDING);
+                        startX + cellX * QUART_SIZE - SAMPLE_PADDING,
+                        startZ + cellZ * QUART_SIZE - SAMPLE_PADDING);
                 boolean snowy = biome.getBaseTemperature() < 0.15f;
-                snowySamples[sampleX][sampleZ] = snowy;
-                precipitationSamples[sampleX][sampleZ] = biome.hasPrecipitation();
+                boolean precipitation = biome.hasPrecipitation();
                 hasSnowyBiome |= snowy;
                 hasWarmBiome |= !snowy;
+
+                for (int dx = 0; dx < QUART_SIZE; dx++) {
+                    for (int dz = 0; dz < QUART_SIZE; dz++) {
+                        snowySamples[cellX * QUART_SIZE + dx][cellZ * QUART_SIZE + dz] = snowy;
+                        precipitationSamples[cellX * QUART_SIZE + dx][cellZ * QUART_SIZE + dz] = precipitation;
+                    }
+                }
             }
         }
 
