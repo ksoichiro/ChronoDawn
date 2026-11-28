@@ -332,6 +332,7 @@ public final class RegistryDrivenTestGenerator {
         all.addAll(TimeWellTests.generateTests(NamedTest::new));
         all.addAll(StructureFoundationTests.generateTests(NamedTest::new));
         all.addAll(TimeCairnDialTests.generateTests(NamedTest::new));
+        all.addAll(TimeTyrantArmorTests.generateTests(NamedTest::new));
         all.addAll(WatchmakerCampLootTests.generateTests(NamedTest::new));
         all.addAll(WatchmakerChestTests.generateTests(NamedTest::new));
         all.addAll(BlockBreakProtectionTests.generateTests(NamedTest::new));

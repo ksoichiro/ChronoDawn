@@ -60,6 +60,9 @@ public final class TimeTyrantArmorAbilityHandler {
     private static final Map<UUID, Long> ROLLBACK_COOLDOWN_END = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> ECHO_COOLDOWN_END = new ConcurrentHashMap<>();
 
+    // GameTest hook: pins the rollback roll so a test does not depend on a 20% chance. Null in production.
+    private static volatile Float rollbackChanceOverride;
+
     public static void register() {
         TickEvent.PLAYER_POST.register(player -> {
             if (player instanceof ServerPlayer serverPlayer) {
@@ -68,13 +71,25 @@ public final class TimeTyrantArmorAbilityHandler {
             }
         });
         EntityEvent.LIVING_DEATH.register(TimeTyrantArmorAbilityHandler::onLivingDeath);
-        PlayerEvent.PLAYER_QUIT.register(player -> {
-            UUID uuid = player.getUUID();
-            HISTORIES.remove(uuid);
-            ROLLBACK_COOLDOWN_END.remove(uuid);
-            ECHO_COOLDOWN_END.remove(uuid);
-        });
+        PlayerEvent.PLAYER_QUIT.register(player -> forgetPlayer(player.getUUID()));
         ChronoDawn.LOGGER.debug("Registered TimeTyrantArmorAbilityHandler");
+    }
+
+    /**
+     * Drops the history and cooldowns of a player. Also lets a GameTest start from a clean state.
+     */
+    public static void forgetPlayer(UUID uuid) {
+        HISTORIES.remove(uuid);
+        ROLLBACK_COOLDOWN_END.remove(uuid);
+        ECHO_COOLDOWN_END.remove(uuid);
+    }
+
+    /**
+     * GameTest hook: pass 1.0f to always roll a rollback, 0.0f to never, or null to restore
+     * the real {@link #ROLLBACK_CHANCE}.
+     */
+    public static void forceRollbackChance(Float chance) {
+        rollbackChanceOverride = chance;
     }
 
     public static boolean isCooldownReady(long now, Long cooldownEnd) {
@@ -100,6 +115,14 @@ public final class TimeTyrantArmorAbilityHandler {
         if (now % HISTORY_INTERVAL_TICKS != 0) {
             return;
         }
+        recordSnapshot(player, now);
+    }
+
+    /**
+     * Records the wearer's current state without the tick cadence check, so a GameTest can
+     * seed the history on any game time.
+     */
+    public static void recordSnapshot(ServerPlayer player, long now) {
         HISTORIES.computeIfAbsent(player.getUUID(), uuid -> new TemporalRollbackHistory<>(ROLLBACK_WINDOW_TICKS))
             .record(new TemporalRollbackHistory.Snapshot<>(
                 now, player.level().dimension(),
@@ -107,7 +130,7 @@ public final class TimeTyrantArmorAbilityHandler {
             ));
     }
 
-    private static EventResult onLivingDeath(LivingEntity entity, DamageSource source) {
+    public static EventResult onLivingDeath(LivingEntity entity, DamageSource source) {
         if (!(entity instanceof ServerPlayer player) || !isWearingMail(player)) {
             return EventResult.pass();
         }
@@ -119,7 +142,9 @@ public final class TimeTyrantArmorAbilityHandler {
         if (!isCooldownReady(now, ROLLBACK_COOLDOWN_END.get(uuid))) {
             return EventResult.pass();
         }
-        if (player.getRandom().nextFloat() >= ROLLBACK_CHANCE) {
+        Float override = rollbackChanceOverride;
+        float chance = override != null ? override : ROLLBACK_CHANCE;
+        if (player.getRandom().nextFloat() >= chance) {
             return EventResult.pass();
         }
         TemporalRollbackHistory<ResourceKey<Level>> history = HISTORIES.get(uuid);
@@ -161,14 +186,21 @@ public final class TimeTyrantArmorAbilityHandler {
     // === Temporal Echo ===
 
     private static void tryTemporalEcho(ServerPlayer player) {
+        if (player.level().getGameTime() % ECHO_CHECK_INTERVAL_TICKS != 0) {
+            return;
+        }
+        performTemporalEcho(player);
+    }
+
+    /**
+     * The echo check without the tick cadence, so a GameTest can run it on any game time.
+     */
+    public static void performTemporalEcho(ServerPlayer player) {
         if (!player.isSprinting() || !player.isAlive() || player.isSpectator() || !isWearingBoots(player)) {
             return;
         }
         ServerLevel level = (ServerLevel) player.level();
         long now = level.getGameTime();
-        if (now % ECHO_CHECK_INTERVAL_TICKS != 0) {
-            return;
-        }
         UUID uuid = player.getUUID();
         if (!isCooldownReady(now, ECHO_COOLDOWN_END.get(uuid))) {
             return;
