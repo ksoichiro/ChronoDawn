@@ -260,7 +260,9 @@ def find_commands(command, base_dir=None):
                 if flags:
                     inner = tokens[flags[0] + 1]
             if inner is not None:
-                found += [(k, a, d, s if s is not None else skip) for k, a, d, s in find_commands(inner, cd_dir)]
+                for k, a, d, s in find_commands(inner, cd_dir):
+                    inherited = redirects if k == "pr" and not any(t.startswith("\x00stdin=") for t in a) else []
+                    found.append((k, a + inherited, d, s if s is not None else skip))
                 break
             if token == "git":
                 match = _match_git_push(tokens, j)
@@ -427,7 +429,7 @@ def pr_body(args, cwd, command):
         if name in ("--body", "-b"):
             m = _BODY_FROM_CAT.match(value.strip())
             if not m:
-                literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|$)", command)
+                literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|[;|&<>)]|$)", command)
                 if not literal and re.search(r"\$(?:[A-Za-z_][A-Za-z0-9_]*|\{)|`", value):
                     return ""
                 # Inline text. A `$(...)` in it is expanded only by the shell, so
