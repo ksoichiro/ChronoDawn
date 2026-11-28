@@ -11,7 +11,7 @@ Minecraft 26.3 with NeoForge. The mixin injects into `SnowAndFreezeFeature.place
 
 ## Method
 
-Nothing is added to the mod. `scripts/freeze_profile/freeze-profile.patch` is a temporary patch:
+Nothing is added to the mod. `scripts/freeze_profile/freeze-profile.patch` (26.x) and `freeze-profile-shared.patch` (1.21.x, `common/shared`) are temporary patches:
 
 - `FreezeProfile` (a new helper) reads the system property `chronodawn.freezeProfile`:
   `on` (default) records one CSV line per handler call, `off` disables both handlers (vanilla
@@ -164,7 +164,44 @@ as a search hint, and an exact tie between two biomes is resolved by the previou
 code keeps the answer of the first lookup of each quart. This changes at most 12 of 2,304 samples
 in 2% of the `FULL` chunks (a tie on a biome border), and only one side of such a tie.
 
+## Minecraft 1.21.1 (`common/shared`), NeoForge (2026-11-29)
+
+`common/shared` is the copy that every 1.21.x module compiles, so this run covers 1.21.1 to
+1.21.11 for the sampling cost. It uses `biomeSource.getNoiseBiome` with `Climate.Sampler` instead of
+the 26.x `BiomeResolver`, but the loop and the constants are the same.
+
+`scripts/freeze_profile/freeze-profile-shared.patch` is the port of the 26.3 patch. It applies
+to the code before and after the quart change. It also records the two array hashes at the end of
+a `FULL` call. Steps are the ones above, with `:neoforge:scenarioCheck -Ptarget_mc_version=1.21.1`,
+`on` mode only. The old code is `common/shared` at the parent of the quart commit, the new code is
+the quart commit. Same scenario, same seed: `locate` found the snowy biome at `-352 1616`, as on
+26.3, and the number of calls is identical to 26.3 (2,646 `place` calls, 2,368 skipped at `HEAD`,
+127 `EARLY`, 151 `FULL`).
+
+| Run | `FULL` sampling, median | `FULL` sampling, mean | Max | Summed mixin time |
+| --- | ---: | ---: | ---: | ---: |
+| old | 22.2 ms | 22.8 ms | 41.9 ms | 4.41 s |
+| new | 1.6 ms | 1.7 ms | 4.3 ms | 1.39 s |
+
+The sampling part of a `FULL` call falls to about 1/14 (the snowy region and the far squares
+agree: 22.8 and 21.8 ms before, 1.62 and 1.64 ms after). The boundary check (0.13 to 0.15 ms)
+and the passes (0.14 ms) did not change. The old per-call cost is higher than on 26.3 (12.7 ms)
+because the 1.21.1 lookup goes through `Climate.Sampler` for each block.
+
+Wall time of the five counted regions was 42.9 s (old) and 44.3 s (new), one run each. The wall
+time is dominated by the rest of chunk generation, and the difference is inside the noise, so it
+does not show an effect in either direction. Use the per-call figures. An earlier run of the old
+code (a repeat of the same scenario) gave the same sample hashes in all 151 chunks, so the old
+code is deterministic for this seed.
+
+Output: the sample hashes agree in 148 of 151 chunks. The 3 that differ are `x = -6256, -6240,
+-6224` at `z = -5968`, the same chunks as on 26.3. A dump of the `snowySamples` arrays shows 12
+samples that differ in each (3 block columns of one quart row, old `non-snowy`, new `snowy`), and
+`precipitationSamples` agree. The first lookup of the quart gives `snowy` there, so this matches the
+tie-by-previous-query case described above, not a new kind of difference.
+
 ## Not measured
 
-- The 1.21.x copy (`common/shared`) has the same change but was not measured: the patch and the
-  scenario are for 26.3 only.
+- Fabric 1.21.1 and the 1.21.2 to 1.21.11 modules. They compile the same `common/shared` code, but
+  the biome source calls differ by Minecraft version and only 1.21.1 NeoForge was run.
+- Forge 1.20.1 and the Fabric 26.x loaders (the mixin code is the same as the measured copies).
