@@ -100,9 +100,8 @@ thread), so the `on` gaps are an upper bound.
 
 ## Limits
 
-- Measured only on 26.3 NeoForge, one machine, 2 runs per mode. The 1.21.x copy (`common/shared`)
-  has the same constants and was not measured (the task says to measure it only when 26.3 shows a
-  significant cost, which is the case, so it is a follow-up).
+- Measured on 26.3 NeoForge (2 runs per mode) and, after the quart change, on 1.21.1 NeoForge
+  (see the last section), one machine.
 - `if loaded` on the corners and the center is a proxy for "the square is generated". Features of
   the edge chunks may still run after it, so a part of the cost can fall into the next region.
 - A player moving through the world forces chunks one ring at a time, not 225 at once. The
@@ -125,7 +124,7 @@ There is no threshold in the task, so this is a proposal for the owner:
   0.7 ms per `FULL` call). Calling `createUncachedResolver` once per `place` instead of twice
   would save a little more.
 - Recommendation: fix it (a small change with identical output), then measure the 1.21.x copy
-  with the same patch when porting. A follow-up task is filed for that.
+  with the same patch when porting (done, see the 1.21.1 section).
 
 ## After the fix: one lookup per quart (2026-11-29)
 
@@ -166,15 +165,25 @@ in 2% of the `FULL` chunks (a tie on a biome border), and only one side of such 
 
 ## Minecraft 1.21.1 (`common/shared`), NeoForge (2026-11-29)
 
-`common/shared` is the copy that every 1.21.x module compiles, so this run covers 1.21.1 to
-1.21.11 for the sampling cost. It uses `biomeSource.getNoiseBiome` with `Climate.Sampler` instead of
+`common/shared` is the copy that 1.21.x modules compile (Forge 1.20.1 does too), so this run
+measures that code on 1.21.1 NeoForge. It uses `biomeSource.getNoiseBiome` with `Climate.Sampler` instead of
 the 26.x `BiomeResolver`, but the loop and the constants are the same.
 
 `scripts/freeze_profile/freeze-profile-shared.patch` is the port of the 26.3 patch. It applies
 to the code before and after the quart change. It also records the two array hashes at the end of
-a `FULL` call. Steps are the ones above, with `:neoforge:scenarioCheck -Ptarget_mc_version=1.21.1`,
-`on` mode only. The old code is `common/shared` at the parent of the quart commit, the new code is
-the quart commit. Same scenario, same seed: `locate` found the snowy biome at `-352 1616`, as on
+a `FULL` call. Steps, `on` mode only:
+
+```bash
+git apply scripts/freeze_profile/freeze-profile-shared.patch
+W=$PWD; mkdir -p build/freeze-profile
+SCENARIO_CHECK_SCENARIOS_DIR=$W/scripts/freeze_profile/scenarios \
+JAVA_TOOL_OPTIONS="-Dchronodawn.freezeProfile=on -Dchronodawn.freezeProfile.out=$W/build/freeze-profile/new-on.csv" \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1 -Pscenario_check_scenarios=freeze-profile-far
+```
+
+For the old code, first check out `common/shared/.../FreezeTopLayerMixin.java` from the parent of
+the quart commit (`95907e2e7~1`), then apply the same patch and run again with another csv name.
+Revert both files afterwards. Same scenario, same seed: `locate` found the snowy biome at `-352 1616`, as on
 26.3, and the number of calls is identical to 26.3 (2,646 `place` calls, 2,368 skipped at `HEAD`,
 127 `EARLY`, 151 `FULL`).
 
@@ -203,5 +212,5 @@ tie-by-previous-query case described above, not a new kind of difference.
 ## Not measured
 
 - Fabric 1.21.1 and the 1.21.2 to 1.21.11 modules. They compile the same `common/shared` code, but
-  the biome source calls differ by Minecraft version and only 1.21.1 NeoForge was run.
+  only 1.21.1 NeoForge was run, so the per-call figures are not confirmed for the later versions.
 - Forge 1.20.1 and the Fabric 26.x loaders (the mixin code is the same as the measured copies).
