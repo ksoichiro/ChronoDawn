@@ -1210,7 +1210,7 @@ Architectury Loom remaps Mixin targets directly in production JARs. Its legacy
 Mixin annotation processor is disabled, so a configured refmap name would point
 to a file that is not generated.
 
-See `AGENTS.md` → "Mixin Configuration" for full details. After changing Mixin
+See the `mixin-guide` skill and `AGENTS.md` → "Mixin Configuration" for details. After changing Mixin
 config, run the headless `prodSmokeTest` (Fabric/NeoForge, see "Production
 Smoke Test" above, and the `verification-commands` skill). `runGameTest`/`runGameTestServer` run in Loom's
 dev/mapped environment and can mask production remapping or injection failures.
