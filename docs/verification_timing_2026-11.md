@@ -100,19 +100,25 @@ gantt
 - The push run on main (46024618094) has the same shape: 3 m 31 s in total,
   prod-smoke 1.21.1 the slowest at 2 m 32 s.
 
-## CI after starting the matrix without waiting for `validate` (one pull request run)
+## CI after starting the matrix without waiting for `validate`
 
 Candidate 1 below was applied: `build`, `prod-smoke` and `gametest` need only
-`changes`. One pull request run (46127364007):
+`changes`. Pull request runs that used the old `ci.yml` (four runs on other
+branches) are compared with two runs of the changed one (46127364007 and
+46130802450). Times are seconds from the first job's start to the last job's end.
 
-- The matrix jobs start 19 s after the run starts (59 s before), and `validate`
-  (32 s) runs beside them. All nine jobs passed, and no Maven 429 appeared.
-- Total 3 m 29 s. That is not shorter than the 3 m 18 s before, because
-  prod-smoke 1.21.1 took 3 m 10 s in this run (2 m 18 s at most before) while
-  every other job finished within 2 m 10 s of the matrix start. Without that
-  outlier the run would end about 2 m 20 s after the start.
-- One run cannot separate the 40 s saved from the variance of prod-smoke.
-  Compare several runs before drawing a conclusion.
+| | Runs | Total | prod-smoke 1.21.1 | prod-smoke 26.3 |
+| --- | --- | --- | --- | --- |
+| Old `ci.yml` | 4 | 189 to 216 (mean 201) | 126 to 162 (mean 143) | 93 to 125 |
+| Matrix without `validate` | 2 | 190 and 209 (mean 200) | 176 and 190 | 95 and 101 |
+
+- The matrix jobs start 14 to 19 s after the run starts (59 s before), and
+  `validate` (32 s) runs beside them. All jobs passed and no Maven 429 appeared.
+- The total did not get shorter. prod-smoke 1.21.1 became about 40 s slower,
+  which cancels the start time that was saved. The cause is not known: the
+  jobs run on separate runners, and two runs are too few to tell it from noise.
+- Without a measured gain, the change gives up fail-fast for nothing. Reverting
+  it, or collecting more runs first, is the safe choice.
 
 ## nightly.yml (one scheduled run, 4 m 16 s)
 
