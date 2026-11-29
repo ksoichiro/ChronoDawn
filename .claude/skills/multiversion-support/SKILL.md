@@ -89,49 +89,14 @@ Version-specific directories (`resources-1.20.1/`, `resources-1.21.1/`) switched
 
 ## Run Client Commands
 
-Auto-generated from `gradle/subproject-run-tasks.gradle`:
+`./gradlew runClientFabric<version>`, `runClientNeoForge<version>` (1.21.x and 26.x only) and `runClientForge1_20_1`, for example `runClientFabric1_21_1`. The version list is in `gradle/shared/multi-version-tasks.gradle`. See the `verification-commands` skill.
 
-### Fabric
-
-```bash
-# Run Fabric client for 1.20.1
-./gradlew fabric:runClient1_20_1
-
-# Run Fabric client for 1.21.1
-./gradlew fabric:runClient1_21_1
-```
-
-### NeoForge/Forge
-
-```bash
-# Run NeoForge/Forge client for 1.20.1
-./gradlew neoforge:runClient1_20_1
-
-# Run NeoForge client for 1.21.1
-./gradlew neoforge:runClient1_21_1
-```
-
-### Alternative Method (Explicit Version)
-
-```bash
-# Fabric with explicit version
-./gradlew :fabric:runClient -Ptarget_mc_version=1.20.1
-
-# NeoForge with explicit version
-./gradlew :neoforge:runClient -Ptarget_mc_version=1.21.1
-```
-
-### Adding New Versions
-
-Edit `supportedVersions` list in `gradle/subproject-run-tasks.gradle`
-
-After the new version builds and passes GameTest, also run
+After a new version builds and passes GameTest, also run
 `./gradlew :fabric:prodSmokeTest -Ptarget_mc_version=<v>` and
 `:neoforge:prodSmokeTest -Ptarget_mc_version=<v>` (headless, no display
-required) to confirm the mod actually boots and creates a world under a real
-production server for that version - GameTest runs in Loom's dev/mapped
-environment and can miss production-only failures (Mixin refmap issues,
-installer/loader incompatibilities). See the `verification-commands` skill, "Production smoke test".
+required) to confirm the mod boots and creates a world under a real
+production server. GameTest runs in Loom's dev/mapped environment and can miss
+production-only failures. See the `verification-commands` skill, "Production smoke test".
 
 ---
 
