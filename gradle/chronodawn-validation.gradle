@@ -1567,7 +1567,9 @@ tasks.register('validateMixinConfigs') {
 //   - every @<path> import line exists;
 //   - every backticked repo-relative path under docs/, scripts/, .claude/,
 //     .codex/, .agents/, .github/, gradle/, props/ (and bare root *.md names)
-//     exists. Skipped: placeholders and globs (<, >, *, {, spaces), local or
+//     exists. Words of a command span are checked one by one, and a #anchor or
+//     :line suffix is cut. Markdown links and fenced blocks are not scanned.
+//     Skipped: placeholders and globs (<, >, *, {), local or
 //     generated files (build/, *.local.*), `.claude/hooks` (named only as a
 //     sandbox-protected directory, the repo has no such directory), and module directories such as
 //     common/ or neoforge/1.21.3, which are prose about the layout;
@@ -1584,6 +1586,10 @@ tasks.register('validateAgentInstructionRefs') {
         def optionalPaths = ['.claude/hooks'] as Set
         def pathRoots = ['docs/', 'scripts/', '.claude/', '.codex/', '.agents/', '.github/', 'gradle/', 'props/']
         ['AGENTS.md', 'CLAUDE.md'].each { String name ->
+            if (!new File(rootDir, name).isFile()) {
+                errors << "${name} does not exist"
+                return
+            }
             def lines = new File(rootDir, name).readLines('UTF-8')
             lines.eachWithIndex { String line, int i ->
                 def where = "${name}:${i + 1}"
@@ -1594,16 +1600,20 @@ tasks.register('validateAgentInstructionRefs') {
                         errors << "${where}: import @${imp.group(1)} does not exist"
                     }
                 }
+                // A span may hold a command (`python3 scripts/x.py --flag`), so each
+                // whitespace-separated word is checked. A #anchor or :line suffix is cut.
                 (line =~ /`([^`]+)`/).each { match ->
-                    String token = match[1]
-                    if (token =~ /[<>*{}\s]/ || token.startsWith('build/') || token.contains('.local.') ||
-                            optionalPaths.contains(token)) return
-                    boolean rooted = pathRoots.any { token.startsWith(it) }
-                    boolean rootMd = token ==~ /[A-Za-z0-9_.-]+\.md/
-                    if (!rooted && !rootMd) return
-                    checked++
-                    if (!new File(rootDir, token).exists()) {
-                        errors << "${where}: `${token}` does not exist"
+                    (match[1] as String).split(/\s+/).each { String word ->
+                        String token = word.replaceFirst(/(#.*|:\d+)$/, '')
+                        if (token =~ /[<>*{}]/ || token.startsWith('build/') || token.contains('.local.') ||
+                                optionalPaths.contains(token)) return
+                        boolean rooted = pathRoots.any { token.startsWith(it) }
+                        boolean rootMd = token ==~ /[A-Za-z0-9_.-]+\.md/
+                        if (!rooted && !rootMd) return
+                        checked++
+                        if (!new File(rootDir, token).exists()) {
+                            errors << "${where}: `${token}` does not exist"
+                        }
                     }
                 }
             }
