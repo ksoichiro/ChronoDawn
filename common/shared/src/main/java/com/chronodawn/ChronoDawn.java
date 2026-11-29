@@ -19,6 +19,7 @@ package com.chronodawn;
 
 import com.chronodawn.config.ChronoDawnConfig;
 import com.chronodawn.config.ConfigLoader;
+import com.chronodawn.core.diagnostics.MixinAuditHook;
 import com.chronodawn.core.dimension.ChronoDawnBiomeProvider;
 import com.chronodawn.core.dimension.ChronoDawnDimension;
 import com.chronodawn.core.portal.PortalPersistenceManager;
@@ -61,6 +62,9 @@ public class ChronoDawn {
         java.nio.file.Path configDir = OverlayPackPlatform.getConfigDirectory();
         ChronoDawnConfig config = ConfigLoader.load(configDir);
         OverlayPackBootstrap.writeOverlay(configDir, config);
+
+        // Opt-in Mixin audit for prodSmokeTest (no-op unless requested)
+        MixinAuditHook.register();
 
         // Initialize registries (Phase 2 - Foundational)
         ModFluids.register();

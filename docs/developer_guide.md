@@ -899,6 +899,15 @@ mismatch. Fix the cause where you can. Add a commented regex to the ignore
 file only for known issues, and remove it together with the fix. Pass
 `-Pprod_smoke_log_check=false` to skip the check for a single run.
 
+The test also forces every Mixin to be applied. A Mixin is applied only when
+its target class is loaded, and a server that starts and stops never loads some
+targets, so a wrong target or a remap failure would pass. `prodSmokeTest` writes
+the marker file `chronodawn-mixin-audit` into the server directory, and
+`MixinAuditHook` then calls `MixinEnvironment.audit()` while the server starts.
+A failure is logged as an ERROR and fails the log check above. The audit adds
+about one second. Pass `-Pprod_smoke_mixin_audit=false` to skip it for a single
+run. Client Mixins are not covered, because a dedicated server never loads them.
+
 ### Disk space with parallel work
 
 Plan for 2 concurrent checkouts (main plus one worktree, or two worktrees).

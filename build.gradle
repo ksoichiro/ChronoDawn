@@ -150,6 +150,15 @@ subprojects {
             project.ext.prodWriteServerConfig = { File installDir ->
                 writeSmokeConfig(installDir)
                 new File(installDir, 'server.properties').append("server-port=${smokePort}\n")
+                // Ask the mod to force-apply every Mixin (MixinAuditHook). A marker file is used
+                // because the shared prod-run.gradle cannot add JVM arguments per project. The
+                // install dir survives between runs, so the marker is rewritten or removed each time.
+                def auditMarker = new File(installDir, 'chronodawn-mixin-audit')
+                if (project.findProperty('prod_smoke_mixin_audit')?.toString()?.toBoolean() != false) {
+                    auditMarker.text = "mixin audit requested by prodSmokeTest\n"
+                } else {
+                    auditMarker.delete()
+                }
             }
         }
         // run/ is gitignored, so a fresh worktree has no options.txt and the
