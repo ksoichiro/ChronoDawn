@@ -13,10 +13,14 @@ import re
 import sys
 from pathlib import Path
 
-USES_RE = re.compile(r"^(\s*)(-\s+)?uses:\s*(\S+)(.*)$")
+# `uses:` can also appear in flow style (`- { uses: x@v1 }`), so it is searched
+# anywhere on the line, not only at the start.
+USES_RE = re.compile(r"(?:^|[\s{,])uses:\s*['\"]?([^\s'\",}]+)['\"]?(.*)$")
 PINNED_RE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
-VERSION_COMMENT_RE = re.compile(r"^\s*#\s*\S")
-RUNS_ON_RE = re.compile(r"^\s*(?:-\s+)?runs-on:\s*(\S.*?)\s*(?:#.*)?$")
+VERSION_COMMENT_RE = re.compile(r"^[\s}]*#\s*\S")
+RUNS_ON_RE = re.compile(r"(?:^|[\s{,])runs-on:\s*(.*?)\s*$")
+# A floating label anywhere (matrix lists, flow style) is caught by the label itself.
+LATEST_RE = re.compile(r"\b(?:ubuntu|macos|windows)-latest\b")
 # A fixed image has a version number. Floating labels end in -latest, and an
 # expression or a custom label cannot be checked from the text.
 FIXED_IMAGE_RE = re.compile(r"^(ubuntu|macos|windows)-\d+(\.\d+)?(-arm|-intel|-xlarge)?$")
@@ -44,31 +48,60 @@ def _indent(line):
 
 def check_workflow(rel, text):
     errors = []
+
+    def add(msg):
+        if msg not in errors:
+            errors.append(msg)
+
     lines = text.splitlines()
     for i, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped.startswith("#"):
+        if line.strip().startswith("#"):
             continue
-        m = USES_RE.match(line)
+        code = line.split(" #", 1)[0]
+        m = USES_RE.search(line)
         if m:
-            target, rest = m.group(3).strip("'\""), m.group(4)
+            target, rest = m.group(1), m.group(2)
             if not target.startswith("./"):
                 if not PINNED_RE.match(target):
-                    errors.append(
-                        f"{rel}:{i + 1}: `uses: {target}` is not pinned to a full commit SHA. "
+                    add(f"{rel}:{i + 1}: `uses: {target}` is not pinned to a full commit SHA. "
                         "Run `pinact run -u` to pin it with the version as a trailing comment")
                 elif not VERSION_COMMENT_RE.match(rest):
-                    errors.append(
-                        f"{rel}:{i + 1}: `uses: {target}` has no trailing version comment. "
+                    add(f"{rel}:{i + 1}: `uses: {target}` has no trailing version comment. "
                         "Add `# vX.Y.Z` after the SHA (`pinact run -u` does it)")
                 if "upload-artifact" in target.split("@")[0]:
-                    errors.extend(_check_artifact(rel, lines, i, _indent(line) - (2 if m.group(2) else 0)))
-        r = RUNS_ON_RE.match(line)
-        if r and not FIXED_IMAGE_RE.match(r.group(1).strip("'\"")):
-            errors.append(
-                f"{rel}:{i + 1}: `runs-on: {r.group(1)}` is not a fixed image. "
-                "Use `ubuntu-24.04`, never a `-latest` label")
+                    # The step starts at its `-`, or at the key when `uses` is not first.
+                    indent = line.index("-") if re.match(r"\s*-\s", line) else _indent(line)
+                    for e in _check_artifact(rel, lines, i, indent):
+                        add(e)
+        r = RUNS_ON_RE.search(code)
+        if r:
+            labels = _runs_on_labels(lines, i, r.group(1))
+            for label in labels:
+                if not FIXED_IMAGE_RE.match(label):
+                    add(f"{rel}:{i + 1}: `runs-on` value `{label}` is not a fixed image. "
+                        "Use a versioned image such as `ubuntu-24.04`, not a `-latest` label or an expression")
+        for lm in ([] if r and not r.group(1).startswith('[') and r.group(1) else LATEST_RE.finditer(code)):
+            add(f"{rel}:{i + 1}: `{lm.group(0)}` is a floating runner label. Use `ubuntu-24.04`")
     return errors
+
+
+def _runs_on_labels(lines, i, value):
+    """Returns the runner labels of a `runs-on` key: inline, flow list, block list or block scalar."""
+    value = value.strip().strip("'\"")
+    if value.startswith("["):
+        return [v.strip().strip("'\"") for v in value.strip("[]").split(",") if v.strip()]
+    if value and not re.match(r"^[>|][+-]?$", value):
+        return [value]
+    labels = []
+    base = _indent(lines[i])
+    for k in range(i + 1, len(lines)):
+        nxt = lines[k]
+        if not nxt.strip() or nxt.strip().startswith("#"):
+            continue
+        if _indent(nxt) <= base:
+            break
+        labels.append(nxt.strip().lstrip("-").strip().split(" #", 1)[0].strip().strip("'\""))
+    return [label for label in labels if label]
 
 
 def _check_artifact(rel, lines, uses_index, step_indent):
@@ -83,12 +116,14 @@ def _check_artifact(rel, lines, uses_index, step_indent):
             end = j
             break
     for j in range(uses_index, end):
-        pm = re.match(r"^(\s*)path:\s*(.*)$", lines[j])
+        # `path:` may sit in a flow mapping (`with: {path: x}`), so search the line.
+        pm = re.search(r"(?:^|[\s{,])path:\s*(.*)$", lines[j])
         if not pm:
             continue
-        value = [pm.group(2)]
+        value = [pm.group(1)]
+        key_indent = _indent(lines[j])
         for k in range(j + 1, end):
-            if lines[k].strip() and _indent(lines[k]) <= len(pm.group(1)):
+            if lines[k].strip() and _indent(lines[k]) <= key_indent:
                 break
             value.append(lines[k])
         joined = "\n".join(value)

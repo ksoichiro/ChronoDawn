@@ -40,6 +40,28 @@ class WorkflowTests(unittest.TestCase):
     def test_commented_uses_ignored(self):
         self.assertEqual(workflow(GOOD + "      # uses: foo/bar@v1\n"), [])
 
+    def test_flow_style_uses_fails(self):
+        errs = workflow(GOOD + "      - { uses: actions/cache@v4 }\n")
+        self.assertEqual(len(errs), 1)
+
+    def test_runs_on_list_and_matrix_fail(self):
+        self.assertEqual(len(workflow(GOOD.replace("runs-on: ubuntu-24.04", "runs-on:\n      - ubuntu-latest"))), 2)
+        self.assertEqual(len(workflow(GOOD + "    strategy:\n      matrix:\n        os: [ubuntu-latest]\n")), 1)
+
+    def test_runs_on_block_scalar_reports_value(self):
+        errs = workflow(GOOD.replace("runs-on: ubuntu-24.04", "runs-on: >-\n      ubuntu-latest"))
+        self.assertTrue(any("`ubuntu-latest`" in e for e in errs))
+
+    def test_flow_style_artifact_path_fails(self):
+        text = GOOD + f"      - uses: actions/upload-artifact@{SHA} # v4\n        with: {{name: x, path: build/mod.jar}}\n"
+        self.assertEqual(len(workflow(text)), 1)
+
+    def test_artifact_error_is_reported_once(self):
+        self.assertEqual(len(workflow(self.artifact('          path: "run"'))), 1)
+
+    def test_tab_separated_url_fails(self):
+        self.assertEqual(len(check.check_gradle("b.gradle", "  url\t'https://x'\n")), 1)
+
     def artifact(self, path_block):
         return GOOD + (
             f"      - uses: actions/upload-artifact@{SHA} # v4\n"
