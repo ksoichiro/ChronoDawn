@@ -140,3 +140,34 @@ change.
 
 Not worth doing now: the `validate*` tasks (19 s in total), `verifyFormalModels`
 (8 s), and the nightly (already one job per version).
+
+## Result: `buildAll` `maxParallel` 3 to 4 (not adopted)
+
+Four runs of `./gradlew buildAll -Pbuildall_run_tests=true` on the same Apple M2
+Pro (10 cores, 16 GB), one at a time, alternating the value, with the Gradle
+build cache off (`GRADLE_OPTS=-Dorg.gradle.caching=false`, no `FROM-CACHE` line
+in any per-version log). All 14 versions passed every time and no log has
+"Could not store compilation result".
+
+| Run | `maxParallel` | Wall time |
+| --- | --- | --- |
+| 1 | 3 | 234 s |
+| 2 | 4 | 241 s |
+| 3 | 3 | 224 s |
+| 4 | 4 | 239 s |
+
+Mean 229 s with 3 and 240 s with 4: 4 is about 11 s (5%) slower, with no saving.
+The ideal 1271 s / 4 estimate does not hold. The effective parallelism was
+already 2.8 of 3, and the cause of the small slowdown was not measured (no
+memory or swap data was collected, and no run showed an out-of-memory error).
+The 7 m 28 s baseline above is much slower than these runs, and the reason was
+not investigated (the cache state of that run is unknown), so only the
+same-condition 3 versus 4 pairs count here.
+
+Earlier runs that are not used: a first run with 4 took 10 m 21 s with the
+cache state not controlled, and a second run took 2 m 0 s because the build
+cache served most tasks.
+
+- Decision: keep `maxParallel = 3`. No change to `gradle/shared`.
+- Open point: four runs are a small sample, and the 5% gap is near the run to
+  run spread (224 to 234 s with 3). The result is "no gain", not "proven loss".
