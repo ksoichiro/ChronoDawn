@@ -1590,6 +1590,7 @@ def convRunsOnLabels(List<String> lines, int i, String value) {
 }
 
 def convArtifactErrors(String rel, List<String> lines, int usesIndex, int stepIndent) {
+    int begin = usesIndex
     // Patterns match the `path:` of upload-artifact: Mojang's property (JARs,
     // mappings) and a player's world data must not be saved as CI artifacts.
     def patterns = [
@@ -1609,7 +1610,17 @@ def convArtifactErrors(String rel, List<String> lines, int usesIndex, int stepIn
             break
         }
     }
-    for (int j = usesIndex; j < end; j++) {
+    // `uses` need not be the first key of its step, so scan from the step's `-`.
+    for (int j = usesIndex - 1; j >= 0; j--) {
+        def l = lines[j]
+        if (!l.trim()) continue
+        if (convIndent(l) < convIndent(lines[usesIndex]) && l.trim().startsWith('-') && (l.indexOf('-') == stepIndent)) {
+            begin = j
+            break
+        }
+        if (convIndent(l) < stepIndent) break
+    }
+    for (int j = begin; j < end; j++) {
         // `path:` may sit in a flow mapping (`with: {path: x}`), so search the line.
         def pm = (lines[j] =~ /(?:^|[\s{,])path:\s*(.*)$/)
         if (!pm.find()) continue
@@ -1632,8 +1643,14 @@ def convArtifactErrors(String rel, List<String> lines, int usesIndex, int stepIn
 def convWorkflowErrors(String rel, String text) {
     def errors = new LinkedHashSet<String>()
     def lines = text.readLines()
+    int skipAbove = -1 // lines indented deeper than this belong to a `run: |` script, not to the workflow keys
     lines.eachWithIndex { String line, int i ->
         if (line.trim().startsWith('#')) return
+        if (skipAbove >= 0) {
+            if (!line.trim() || convIndent(line) > skipAbove) return
+            skipAbove = -1
+        }
+        if ((line =~ /(?:^|[\s{,-])run:\s*[>|][+-]?\s*$/).find()) skipAbove = convIndent(line)
         def code = line.split(' #')[0]
         // `uses:` can also appear in flow style (`- { uses: x@v1 }`).
         def m = (line =~ /(?:^|[\s{,])uses:\s*['"]?([^\s'",}]+)['"]?(.*)$/)
@@ -1648,7 +1665,7 @@ def convWorkflowErrors(String rel, String text) {
                 }
                 if (target.split('@')[0].contains('upload-artifact')) {
                     // The step starts at its `-`, or at the key when `uses` is not first.
-                    int stepIndent = (line =~ /^\s*-\s/).find() ? line.indexOf('-') : convIndent(line)
+                    int stepIndent = (line =~ /^\s*-\s/).find() ? line.indexOf('-') : convIndent(line) - 2
                     errors.addAll(convArtifactErrors(rel, lines, i, stepIndent))
                 }
             }
@@ -1677,9 +1694,19 @@ def convGradleErrors(String rel, String text) {
     // Groovy DSL: `url 'https://...'` is the deprecated method-call form. Gradle 9
     // warns and Gradle 10 removes it, so the property assignment is required.
     def errors = []
+    boolean inBlockComment = false
     text.readLines().eachWithIndex { String line, int i ->
+        if (inBlockComment) {
+            if (line.contains('*/')) inBlockComment = false
+            return
+        }
+        if (line.trim().startsWith('/*') && !line.contains('*/')) {
+            inBlockComment = true
+            return
+        }
         if (line.trim().startsWith('//')) return
-        if ((line =~ /(?<![\w.])url\s+['"]/).find()) {
+        // `url '...'`, `url(...)` and `url someValue` are all the deprecated call form.
+        if ((line =~ /(?<![\w.])[u]rl(?:\s*\(|\s+[^\s=])/).find()) {
             errors << "${rel}:${i + 1}: use `url = '...'` instead of the call form (Gradle 9 deprecates the method-call form and Gradle 10 removes it)".toString()
         }
     }
@@ -1688,7 +1715,7 @@ def convGradleErrors(String rel, String text) {
 
 tasks.register('validateRepoConventions') {
     group = 'verification'
-    description = 'Verify workflow pins, runner images, CI artifacts and Groovy url assignments'
+    description = 'Verify workflow pins, runner images, CI artifacts and Groovy URL assignments'
     doLast {
         // Self-test: each known-bad sample must produce exactly the expected number of errors.
         def sha = '3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -1707,6 +1734,8 @@ tasks.register('validateRepoConventions') {
             [artifact('          path: "run"'), 1],
             [artifact("          path: |\n            build/reports\n            run/world"), 2],
             [good + "      - uses: actions/upload-artifact@${sha} # v4\n        with: {name: x, path: build/mod.jar}\n", 1],
+            [good + "      - name: up\n        with:\n          path: build/x.jar\n        uses: actions/upload-artifact@${sha} # v4\n", 1],
+            [good + "      - run: |\n          echo\n          uses: a/b@v1\n", 0],
         ]
         samples.eachWithIndex { sample, int n ->
             def got = convWorkflowErrors('sample.yml', sample[0]).size()
@@ -1715,7 +1744,8 @@ tasks.register('validateRepoConventions') {
         // Built from parts so that this file does not contain the forbidden form itself.
         def u = 'ur' + 'l'
         [["maven { ${u} = 'https://x' }", 0], ["maven { ${u} 'https://x' }", 1], ["  ${u}\t\"https://x\"", 1],
-         ["// ${u} 'https://x'", 0], ["maven.${u} = 'y'", 0]].eachWithIndex { sample, int n ->
+         ["// ${u} 'https://x'", 0], ["maven.${u} = 'y'", 0], ["maven { ${u}('https://x') }", 1],
+         ["maven { ${u} uri('https://x') }", 1], ["/*\n  ${u} 'x'\n*/", 0]].eachWithIndex { sample, int n ->
             def got = convGradleErrors('sample.gradle', sample[0].toString() + '\n').size()
             if (got != sample[1]) throw new GradleException("validateRepoConventions self-test: gradle sample ${n} gave ${got} errors, expected ${sample[1]}")
         }
