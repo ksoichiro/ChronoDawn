@@ -460,6 +460,10 @@ class GateTest(unittest.TestCase):
         command = "cat <<A\ngit push body\nA\ncat <<B\ngit push origin main"
         self.assertEqual(len(gate.find_commands(command)), 1)
 
+    def test_closed_heredoc_body_is_dropped_when_a_later_one_on_the_line_is_open(self):
+        command = "cat <<A <<B\nx git push body\nA\ny\nz"
+        self.assertEqual(gate.find_commands(command), [])
+
     def test_unclosed_quote_is_denied_with_skip_hint(self):
         for command in ("git push origin 'feature", "echo \"x; gh pr create --fill"):
             message = self.repo.evaluate(command)

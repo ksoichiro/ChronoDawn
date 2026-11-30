@@ -216,18 +216,21 @@ def strip_heredocs(command):
     (a left shift the scanners above missed, or a `<<` inside quotes), so the lines after it are kept and
     gated. A real heredoc that is never closed is a shell syntax error, so gating its text costs nothing.
     """
-    out, pending, dropped = [], [], []
+    out, pending, bodies = [], [], []  # bodies[i] holds the lines read so far for pending[i]
     for line in command.split("\n"):
         if pending:
-            dropped.append(line)
             if line.strip() == pending[0]:
                 pending.pop(0)
-                if not pending:
-                    dropped = []
+                bodies.pop(0)
+            else:
+                bodies[0].append(line)
             continue
         out.append(line)
-        pending.extend(m.group(2) for m in _HEREDOC.finditer(_blank_arithmetic(line)))
-    return "\n".join(out + dropped)
+        found = [m.group(2) for m in _HEREDOC.finditer(_blank_arithmetic(line))]
+        pending.extend(found)
+        bodies.extend([] for _ in found)
+    # Bodies whose delimiter never came are not heredocs. Keep their text so it is gated.
+    return "\n".join(out + [l for body in bodies for l in body])
 
 
 class UnparseableCommand(Exception):
