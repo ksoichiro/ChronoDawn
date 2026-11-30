@@ -137,8 +137,9 @@ in any per-version log). All 14 versions passed every time and no log has
 | 4 | 4 | 239 s |
 
 Mean 229 s with 3 and 240 s with 4: 4 is about 11 s (5%) slower, with no saving.
-The ideal 1271 s / 4 estimate does not hold, because the effective parallelism
-was already 2.8 of 3 and the machine has 16 GB for four JVMs plus daemons.
+The ideal 1271 s / 4 estimate does not hold. The effective parallelism was
+already 2.8 of 3, and the cause of the small slowdown was not measured (no
+memory or swap data was collected, and no run showed an out-of-memory error).
 The 7 m 28 s baseline above is much slower than these runs, and the reason was
 not investigated (the cache state of that run is unknown), so only the
 same-condition 3 versus 4 pairs count here.
