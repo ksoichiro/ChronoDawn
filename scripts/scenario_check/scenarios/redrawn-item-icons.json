@@ -19,6 +19,8 @@
     "give ${player} chronodawn:cooked_glide_fish",
     "give ${player} chronodawn:temporal_amber_leggings",
     "give ${player} chronodawn:temporal_amber_boots",
+    {"command": "clear ${player} chronodawn:glide_fish 0", "match": "Found 1 matching", "await": true, "timeout": 10},
+    {"command": "clear ${player} chronodawn:temporal_amber_boots 0", "match": "Found 1 matching", "await": true, "timeout": 10},
     "execute in minecraft:overworld run tp ${player} 72.5 201 8.5 0 30",
     {"settle": 60},
     {"input": "use"},

@@ -1,11 +1,15 @@
 ---
 name: texture-creation
-description: Guide for creating textures using vanilla texture reuse and color transformation
+description: Guide for creating item and block textures. New art is drawn from scratch, vanilla recolors are not final art (legacy recolor recipe kept below)
 ---
 
 # Texture Creation Guide
 
-**Purpose**: Guide for creating mod textures using vanilla texture reuse and color transformation.
+**Purpose**: Guide for creating mod textures. Draw new textures from scratch. The vanilla-recolor recipe below is legacy.
+
+Keep or redraw rule for a texture that borrows a vanilla silhouette: redraw it when
+the borrowed shape is recognizable at a glance (swords, armor, fish). Keep it when
+the shape itself names the kind (bottles, bowls, arrows) and the details are original.
 
 **How it works**: This skill is automatically activated when you mention tasks related to:
 - Creating textures for custom blocks or items
