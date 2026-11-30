@@ -146,11 +146,31 @@ otherwise fails only when the game starts.
 Reproduction: add a `refmap` property, or list a class that does not exist,
 in `fabric/1.21.1/src/main/resources/chronodawn-fabric.mixins.json`.
 
+### validateAgentInstructionRefs
+
+`AGENTS.md` and `CLAUDE.md` point agents at documents, scripts and skills. A
+renamed or deleted target leaves an instruction nobody can follow, and nothing
+else notices. The check fails when:
+
+- an `@<path>` import does not exist,
+- a backticked path under `docs/`, `scripts/`, `.claude/`, `.codex/`,
+  `.agents/`, `.github/`, `gradle/` or `props/` (or a bare root `*.md` name)
+  does not exist. Placeholders, globs, `build/` and `*.local.*` paths are
+  skipped, as is `.claude/hooks`, which is named only as a protected directory,
+- a skill listed under "Project Skills" has no `.claude/skills/<name>/SKILL.md`,
+- `.agents/skills` is not a symlink to `.claude/skills`.
+
+The messages give the file, the line and the missing path. Paths inside each
+`SKILL.md` are not checked, because they hold many examples and placeholders.
+
+Reproduction: rename `docs/merge_policy.md`, or remove a skill directory that
+`AGENTS.md` lists.
+
 ## Where the checks run
 
 | Place | What runs | Notes |
 |---|---|---|
-| `checkAll` and `validateAll` | Every task in `checkall_extra_tasks`, including the five above | `validateAll` is the same list without the builds |
+| `checkAll` and `validateAll` | Every task in `checkall_extra_tasks`, including the ones above | `validateAll` is the same list without the builds |
 | CI (`.github/workflows/ci.yml`) | `validateAll` | Picks up new tasks from `checkall_extra_tasks` without a workflow change. Only checks that need no Minecraft runtime run there |
 | Nightly (`.github/workflows/nightly.yml`) | `build` (compile and unit tests) of the 12 versions that CI skips | Runs at 03:00 JST only when code changed on `main` since the last successful scheduled run (docs-only diffs and no new commit skip, and the step summary says which). The morning check reads a failed run and files a task |
 | Git pre-commit hook | `scripts/hooks/pre-commit` | Runs `validateAll` when the commit touches modules, build scripts or `scripts/`, and rejects em dashes and semicolons in added `CHANGELOG.md` lines |
