@@ -100,6 +100,26 @@ gantt
 - The push run on main (46024618094) has the same shape: 3 m 31 s in total,
   prod-smoke 1.21.1 the slowest at 2 m 32 s.
 
+## Trying candidate 1: matrix without waiting for `validate`
+
+Candidate 1 below was tried and not kept. `build`, `prod-smoke` and `gametest`
+needed only `changes`, so they started beside `validate`. Pull request runs that
+used the old `ci.yml` (four runs on other branches) are compared with two runs of
+the changed one. Times are seconds from the first job's start to the last job's end.
+
+| | Runs | Total | prod-smoke 1.21.1 | prod-smoke 26.3 |
+| --- | --- | --- | --- | --- |
+| Old `ci.yml` | 4 | 189 to 216 (mean 201) | 126 to 162 (mean 143) | 93 to 125 |
+| Matrix without `validate` | 2 | 190 and 209 (mean 200) | 176 and 190 | 95 and 101 |
+
+- The matrix jobs started 14 to 19 s after the run started (59 s before), and
+  `validate` (32 s) ran beside them. All jobs passed and no Maven 429 appeared.
+- The total did not get shorter. prod-smoke 1.21.1 became about 40 s slower,
+  which cancels the start time that was saved. The cause is not known: the
+  jobs run on separate runners, and two runs are too few to tell it from noise.
+- Without a measured gain, the change gave up fail-fast for nothing, so the
+  pull request was closed and `ci.yml` stays as it is.
+
 ## nightly.yml (one scheduled run, 4 m 16 s)
 
 Twelve version jobs run at once, each is setup (about 15 to 25 s) plus
@@ -114,7 +134,7 @@ change.
 
 | # | Candidate | Affects | Expected saving | Risk or open point |
 | --- | --- | --- | --- | --- |
-| 1 | Start the CI build, GameTest and prod-smoke jobs without waiting for `validate` (and run `changes` only where needed) | CI wall time of every PR | up to about 50 s of 3 m 18 s (about 25%) | Invalid PRs spend runner minutes on jobs that would have been skipped. Needs a decision on fail-fast versus speed |
+| 1 | Start the CI build, GameTest and prod-smoke jobs without waiting for `validate` (and run `changes` only where needed) | CI wall time of every PR | up to about 50 s of 3 m 18 s (about 25%) | Invalid PRs spend runner minutes on jobs that would have been skipped. Tried and not kept, see the section above: no measured gain |
 | 2 | Raise `gameTestAll` `maxParallel` from 2 to 3 (`gradle/shared/multi-version-tasks.gradle`) | `checkAll`, `gameTestAll` | up to about 2 m of 5 m 25 s (613 s / 3 = 204 s) | Memory on a 16 GB machine (a GameTest JVM per group), and the 1.21.2 plus 1.21.3 pair stays a 2 m 20 s floor. The submodule is shared, so the change goes through `gradle/shared` |
 | 3 | Raise `buildAll` `maxParallel` from 3 to 4 | `checkAll`, `buildAll`, `release` | up to about 2 m 10 s of 7 m 28 s (1271 s / 4 = 318 s) | Same memory limit, plus concurrent writes to the shared Gradle cache. Return may be small because the effective parallelism is already 2.8 of 3 |
 
