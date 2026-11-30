@@ -12,6 +12,15 @@ there instead of keeping a list here. `<version>` below is the dotted version
 (`1.21.1`) in `-Ptarget_mc_version=` and the underscored form (`1_21_1`) in task
 names.
 
+## Setup and invocation rules
+
+- After a clone, and inside every new git worktree before any `./gradlew` command (a worktree starts with an empty `gradle/shared/`): `git submodule update --init`.
+- Each Gradle invocation selects one target version. Do not combine tasks from different versioned projects in one invocation. Run a separate command with the matching `-Ptarget_mc_version` for each version.
+- Do not run Gradle invocations for the same version concurrently: their resource processing tasks share output directories and can interfere with each other.
+- `checkAll` is expensive. For small changes, run the narrowest build, test or validation command that covers the affected version and loader.
+- When changing a NeoForge version, run the affected project's `clean` task before `prodSmokeTest`. The installed server cache is keyed by Minecraft version and can otherwise reuse the previous NeoForge runtime.
+- Minecraft 26.x development clients can outlive the game main method because launcher threads remain active. Shutdown workarounds that wait for the main thread must capture it from a runtime client event, not a parallel mod-loading event, and must be enabled only by the development run configuration.
+
 ## Command patterns
 
 - Clean: `./gradlew clean<version>` (for example `clean1_21_1`, `clean26_3`), or `./gradlew cleanAll`. `cleanAll` excludes 1.21.3.
