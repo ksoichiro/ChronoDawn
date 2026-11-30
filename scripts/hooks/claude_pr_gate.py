@@ -24,7 +24,10 @@ reason stays in the transcript for the owner to read.
 
 The procedure for agents is in .claude/skills/pr-gate/SKILL.md. Internal
 errors fail open (exit 0 without a decision), so a broken gate never blocks
-work, it only stops guarding.
+work, it only stops guarding. A command that mentions git or gh but that the
+gate cannot parse (an unclosed quote) fails closed: it is denied with a pointer
+to CHRONODAWN_PR_GATE_SKIP. A `<<` whose delimiter line never follows is not
+a heredoc, so the text after it is still checked.
 """
 import json
 import os
@@ -207,16 +210,28 @@ def _blank_arithmetic(line):
 
 
 def strip_heredocs(command):
-    """Drop heredoc bodies. They are data (a PR body, a file), not commands to gate."""
-    out, pending = [], []
+    """Drop heredoc bodies. They are data (a PR body, a file), not commands to gate.
+
+    A body counts only when its delimiter line follows. When it never does, the `<<` was not a heredoc
+    (a left shift the scanners above missed, or a `<<` inside quotes), so the lines after it are kept and
+    gated. A real heredoc that is never closed is a shell syntax error, so gating its text costs nothing.
+    """
+    out, pending, dropped = [], [], []
     for line in command.split("\n"):
         if pending:
+            dropped.append(line)
             if line.strip() == pending[0]:
                 pending.pop(0)
+                if not pending:
+                    dropped = []
             continue
         out.append(line)
         pending.extend(m.group(2) for m in _HEREDOC.finditer(_blank_arithmetic(line)))
-    return "\n".join(out)
+    return "\n".join(out + dropped)
+
+
+class UnparseableCommand(Exception):
+    """The command cannot be split into words, so the gate cannot tell what it runs."""
 
 
 def _shell_tokens(text):
@@ -226,8 +241,8 @@ def _shell_tokens(text):
     lexer.whitespace_split = True
     try:
         return list(lexer)
-    except ValueError:
-        return text.split()
+    except ValueError as e:
+        raise UnparseableCommand(str(e)) from e
 
 
 def _is_operator(token):
@@ -600,7 +615,17 @@ def pr_head(root, args):
 
 def evaluate(command, cwd):
     """Return the deny message for a Bash command, or None to let it run."""
-    found = find_commands(command)
+    try:
+        found = find_commands(command)
+    except UnparseableCommand as e:
+        # Only a command that could run git or gh matters. Others pass, as before.
+        if not re.search(r"\b(git|gh)\b", command) or re.search(SKIP_VAR + r"=[\"']?[^\"'\n]{10,}", command):
+            return None
+        return (
+            f"The PR gate (scripts/hooks/claude_pr_gate.py) cannot parse this command ({e}), so it cannot tell "
+            f"whether it runs `git push` or `gh pr create`. Simplify the command (close every quote), or prefix "
+            f"it with {SKIP_VAR}=\"<reason>\" when the owner asked for it."
+        )
     problems = []
     for kind, args, git_dir, skip in found:
         if skip is not None:
