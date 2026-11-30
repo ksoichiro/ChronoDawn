@@ -157,6 +157,17 @@ are in `.claude/tasks.local.md` when that local file is present.
 - Registry IDs and resource names should follow existing lowercase naming
   conventions.
 
+## Technology Choices
+
+- Keep the existing technology and mechanism. Extend what the project already
+  uses before adding something new.
+- Ask the owner before adding a language, tool, framework or runtime
+  dependency, and say what it replaces or why the existing stack cannot do it.
+- Do not add to what a contributor must install locally. Anything that
+  `validateAll`, the pre-commit hook or a normal build needs must stay within
+  Java and Gradle (Groovy DSL). Python scripts exist for CI and agent tooling
+  only, and a new one must not be required by those paths.
+
 ## Common Commands
 
 Setup after clone, and inside every new git worktree before any `./gradlew`
