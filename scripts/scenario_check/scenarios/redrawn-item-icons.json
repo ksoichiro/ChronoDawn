@@ -1,0 +1,31 @@
+{
+  "description": "A player opens a crafting table with the twelve redrawn item icons in the inventory (three lanterns, two soups, baked root, seeds, lumen polyp, two fish, amber leggings and boots).",
+  "steps": [
+    "execute in minecraft:overworld run forceload add 64 0 79 15",
+    {"command": "execute in minecraft:overworld if loaded 72 200 8", "match": "Test passed", "await": true, "timeout": 60},
+    "execute in minecraft:overworld run fill 68 200 4 76 200 12 minecraft:white_concrete",
+    "execute in minecraft:overworld run setblock 72 201 10 minecraft:crafting_table",
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "give ${player} chronodawn:dawn_lantern",
+    "give ${player} chronodawn:dusk_lantern",
+    "give ${player} chronodawn:temporal_lantern",
+    "give ${player} chronodawn:timeless_mushroom_soup",
+    "give ${player} chronodawn:temporal_root_stew",
+    "give ${player} chronodawn:baked_temporal_root",
+    "give ${player} chronodawn:time_wheat_seeds",
+    "give ${player} chronodawn:lumen_polyp",
+    "give ${player} chronodawn:glide_fish",
+    "give ${player} chronodawn:cooked_glide_fish",
+    "give ${player} chronodawn:temporal_amber_leggings",
+    "give ${player} chronodawn:temporal_amber_boots",
+    "execute in minecraft:overworld run tp ${player} 72.5 201 8.5 0 30",
+    {"settle": 60},
+    {"input": "use"},
+    {"screen": "Crafting", "check": "crafting-screen-opened"},
+    {"shot": "redrawn-item-icons", "note": "The hotbar and the inventory of the crafting screen show twelve icons: three lanterns (round blue, diamond pink, purple hourglass), two bowls, a split baked root with steam, a blue seed pile, a green glowing polyp, two fish with a wing fin (blue and golden), and amber leggings with a belt and boots. None of them looks like the vanilla soul lantern, mushroom stew, beetroot, wheat seeds, sea pickle, cod, netherite leggings or diamond boots."},
+    {"input": "close"},
+    {"screen": "^$", "check": "crafting-screen-closed"},
+    "execute in minecraft:overworld run forceload remove 64 0 79 15"
+  ]
+}

@@ -17,6 +17,12 @@ Simply describe what you want to do, and Claude will reference the appropriate g
 
 ---
 
+> **Policy (2026-12):** A recolor of a vanilla PNG is still a copy of its pixel
+> layout, so do not ship one as final art. Draw new item textures from scratch
+> (TexelSmith `write_grid` / `finish_texture`) or leave them to the maintainer.
+> The recipe below is kept only as history and for tint-in-code cases that do
+> not copy a vanilla layout.
+
 ## Reusing Vanilla Textures with Color Transformation (2025-11-15)
 
 **Approach**: For custom wood variants, extract vanilla textures and apply color transformation to maintain visual consistency while ensuring rapid texture creation.
