@@ -149,7 +149,7 @@ in `fabric/1.21.1/src/main/resources/chronodawn-fabric.mixins.json`.
 ### validateRepoConventions
 
 Checks four AGENTS.md rules that were prose only, with
-`scripts/conventions/check.py`:
+the Groovy task in `gradle/chronodawn-validation.gradle`, which also self-tests its patterns on bad samples:
 
 - every `uses:` in `.github/workflows/` is pinned to a full commit SHA with the
   version as a trailing comment (local `./` actions are exempt),
@@ -167,7 +167,7 @@ Each error says how to fix it. Reproduction: change a pin in `ci.yml` to
 | Place | What runs | Notes |
 |---|---|---|
 | `checkAll` and `validateAll` | Every task in `checkall_extra_tasks`, including the five above | `validateAll` is the same list without the builds |
-| CI (`.github/workflows/ci.yml`) | `validateAll` (so `.github/`-only changes get `validateRepoConventions` too, and the Merge tier workflow runs its unit tests) | Picks up new tasks from `checkall_extra_tasks` without a workflow change. Only checks that need no Minecraft runtime run there |
+| CI (`.github/workflows/ci.yml`) | `validateAll` (so `.github/`-only changes get `validateRepoConventions` too) | Picks up new tasks from `checkall_extra_tasks` without a workflow change. Only checks that need no Minecraft runtime run there |
 | Nightly (`.github/workflows/nightly.yml`) | `build` (compile and unit tests) of the 12 versions that CI skips | Runs at 03:00 JST only when code changed on `main` since the last successful scheduled run (docs-only diffs and no new commit skip, and the step summary says which). The morning check reads a failed run and files a task |
 | Git pre-commit hook | `scripts/hooks/pre-commit` | Runs `validateAll` when the commit touches modules, build scripts, `scripts/` or `.github/`, and rejects em dashes and semicolons in added `CHANGELOG.md` lines |
 | Claude Code PostToolUse hook | `scripts/hooks/claude_version_sync_hint.py` | After an edit to a version module file, lists the versions whose copy was identical and now differs |
