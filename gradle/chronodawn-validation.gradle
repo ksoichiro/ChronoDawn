@@ -20,6 +20,7 @@
 //   validateLoaderEntityRegistration — entity ↔ renderer/registration per loader
 //   validateMixinConfigs            — mixin config entries ↔ classes, no refmap
 //   validateRepoConventions         — workflow SHA pins, runner image, artifacts, Groovy url form
+//   validateAgentInstructionRefs    — paths and skills named in AGENTS.md/CLAUDE.md exist
 //
 // docs/bug_prevention.md maps past bug classes to these tasks.
 //
@@ -1774,6 +1775,106 @@ tasks.register('validateRepoConventions') {
         } else {
             errors.each { logger.error("  ERROR: ${it}") }
             throw new GradleException("Repository convention validation failed with ${errors.size()} error(s)")
+        }
+    }
+}
+
+// ============================================================
+// Task: validateAgentInstructionRefs
+// ------------------------------------------------------------
+// AGENTS.md and CLAUDE.md tell agents to read documents, run scripts and
+// load skills. When one of those is renamed or deleted, the instruction
+// cannot be followed and nothing else notices. Checks:
+//   - every @<path> import line exists;
+//   - every backticked repo-relative path under docs/, scripts/, .claude/,
+//     .codex/, .agents/, .github/, gradle/, props/ (and bare root *.md names)
+//     exists. Words of a command span are checked one by one, and a #anchor or
+//     :line suffix is cut. Markdown links and fenced blocks are not scanned.
+//     Skipped: placeholders and globs (<, >, *, {), local or
+//     generated files (build/, *.local.*), `.claude/hooks` (named only as a
+//     sandbox-protected directory, the repo has no such directory), and module directories such as
+//     common/ or neoforge/1.21.3, which are prose about the layout;
+//   - every skill listed under "Project Skills" has .claude/skills/<name>/SKILL.md;
+//   - .agents/skills is a symlink to .claude/skills (where Codex looks).
+// ============================================================
+tasks.register('validateAgentInstructionRefs') {
+    group = 'verification'
+    description = 'Verify files and skills named in AGENTS.md and CLAUDE.md exist'
+    doLast {
+        def root = rootDir.toPath()
+        def errors = []
+        int checked = 0
+        def optionalPaths = ['.claude/hooks'] as Set
+        def pathRoots = ['docs/', 'scripts/', '.claude/', '.codex/', '.agents/', '.github/', 'gradle/', 'props/']
+        ['AGENTS.md', 'CLAUDE.md'].each { String name ->
+            if (!new File(rootDir, name).isFile()) {
+                errors << "${name} does not exist"
+                return
+            }
+            def lines = new File(rootDir, name).readLines('UTF-8')
+            lines.eachWithIndex { String line, int i ->
+                def where = "${name}:${i + 1}"
+                def imp = line =~ /^@(\S+)\s*$/
+                if (imp.matches()) {
+                    checked++
+                    if (!new File(rootDir, imp.group(1)).exists()) {
+                        errors << "${where}: import @${imp.group(1)} does not exist"
+                    }
+                }
+                // A span may hold a command (`python3 scripts/x.py --flag`), so each
+                // whitespace-separated word is checked. A #anchor or :line suffix is cut.
+                (line =~ /`([^`]+)`/).each { match ->
+                    (match[1] as String).split(/\s+/).each { String word ->
+                        String token = word.replaceFirst(/(#.*|:\d+)$/, '')
+                        if (token =~ /[<>*{}]/ || token.startsWith('build/') || token.contains('.local.') ||
+                                optionalPaths.contains(token)) return
+                        boolean rooted = pathRoots.any { token.startsWith(it) }
+                        boolean rootMd = token ==~ /[A-Za-z0-9_.-]+\.md/
+                        if (!rooted && !rootMd) return
+                        checked++
+                        if (!new File(rootDir, token).exists()) {
+                            errors << "${where}: `${token}` does not exist"
+                        }
+                    }
+                }
+            }
+        }
+        // Skill names: bullets of the form "- `name`: ..." under "## Project Skills".
+        def agentLines = new File(rootDir, 'AGENTS.md').readLines('UTF-8')
+        int start = agentLines.findIndexOf { it.trim() == '## Project Skills' }
+        if (start < 0) {
+            errors << 'AGENTS.md: section "## Project Skills" not found'
+        } else {
+            int end = agentLines.size()
+            for (int j = start + 1; j < agentLines.size(); j++) {
+                if (agentLines[j].startsWith('## ')) { end = j; break }
+            }
+            int skills = 0
+            for (int j = start + 1; j < end; j++) {
+                def m = agentLines[j] =~ /^- `([a-z0-9-]+)`/
+                if (m.find()) {
+                    skills++
+                    checked++
+                    if (!new File(rootDir, ".claude/skills/${m.group(1)}/SKILL.md").isFile()) {
+                        errors << "AGENTS.md:${j + 1}: skill ${m.group(1)} has no .claude/skills/${m.group(1)}/SKILL.md"
+                    }
+                }
+            }
+            if (skills == 0) errors << 'AGENTS.md: no skills listed under "## Project Skills"'
+        }
+        def link = root.resolve('.agents/skills')
+        checked++
+        def target = root.resolve('.claude/skills')
+        if (!java.nio.file.Files.isSymbolicLink(link)) {
+            errors << '.agents/skills must be a symlink to .claude/skills'
+        } else if (!java.nio.file.Files.exists(target) || !java.nio.file.Files.isSameFile(link, target)) {
+            errors << ".agents/skills does not resolve to .claude/skills"
+        }
+        if (errors.isEmpty()) {
+            logger.lifecycle("Agent instruction reference validation passed: ${checked} references.")
+        } else {
+            errors.each { logger.error("  ERROR: ${it}") }
+            throw new GradleException("Agent instruction reference validation failed with ${errors.size()} error(s)")
         }
     }
 }
