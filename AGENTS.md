@@ -107,7 +107,7 @@ not the exact tool names.
   platform bridges.
 - Use Mojang class names such as `Level`, `BlockPos`, and `Registry`; do not use
   Yarn names.
-- Build files are Groovy DSL. Assign properties with `=`, as in `maven { url = 'https://...' }` and `{ transitive = false }`. Gradle 9 deprecates the `url 'https://...'` form, and Gradle 10 removes it.
+- Build files are Groovy DSL. Assign properties with `=`, as in `maven { url = 'https://...' }` and `{ transitive = false }`. Gradle 9 deprecates the `url 'https://...'` form, and Gradle 10 removes it. Checked by `validateRepoConventions`.
 - Keep documentation consistent when changing versions, dependencies, features,
   commands, metadata, or release behavior. Update related files such as
   `README.md`, `docs/player_guide.md`, `docs/developer_guide.md`,
@@ -128,6 +128,8 @@ not the exact tool names.
   trailing comment, and pin `runs-on` to a fixed image (`ubuntu-24.04`), never
   `@vN` or `ubuntu-latest`.
 - Never save Minecraft JARs, mappings or world data as CI artifacts.
+  `validateRepoConventions` checks the pins, runner images, artifacts and the
+  Groovy `url` form.
 
 ## Support Priority
 

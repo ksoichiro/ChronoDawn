@@ -19,6 +19,7 @@
 //   validateBlockLootTables         — block ID ↔ loot table
 //   validateLoaderEntityRegistration — entity ↔ renderer/registration per loader
 //   validateMixinConfigs            — mixin config entries ↔ classes, no refmap
+//   validateRepoConventions         — workflow SHA pins, runner image, artifacts, Groovy url form
 //
 // docs/bug_prevention.md maps past bug classes to these tasks.
 //
@@ -1554,6 +1555,32 @@ tasks.register('validateMixinConfigs') {
             errors.each { logger.error("  ERROR: ${it}") }
             throw new GradleException("Mixin config validation failed with ${errors.size()} error(s)")
         }
+    }
+}
+
+// ============================================================
+// Task: validateRepoConventions
+// ------------------------------------------------------------
+// AGENTS.md rules that were only prose: GitHub Actions `uses:` pinned to a
+// full commit SHA with a version comment, `runs-on` a fixed image, no Minecraft
+// JARs, mappings or world data in CI artifacts, and `url = '...'` instead of
+// `url '...'` in Groovy build files. The logic lives in
+// scripts/conventions/check.py so that the Merge tier workflow can run it too.
+// ============================================================
+tasks.register('validateRepoConventions') {
+    group = 'verification'
+    description = 'Verify workflow pins, runner images, CI artifacts and Groovy url assignments'
+    doLast {
+        def pb = new ProcessBuilder(['python3', "${rootDir}/scripts/conventions/check.py".toString(),
+                '--repo', rootDir.absolutePath.toString()]*.toString())
+        pb.redirectErrorStream(true)
+        def proc = pb.start()
+        def output = proc.inputStream.text
+        if (proc.waitFor() != 0) {
+            output.readLines().each { logger.error("  ${it}") }
+            throw new GradleException('Repository convention validation failed')
+        }
+        logger.lifecycle(output.trim())
     }
 }
 
