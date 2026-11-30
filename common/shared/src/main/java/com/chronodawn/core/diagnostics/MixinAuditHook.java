@@ -48,8 +48,8 @@ public final class MixinAuditHook {
         if (!isRequested(Paths.get(MARKER_FILE))) {
             return;
         }
-        // SERVER_STARTING fires before the "Done" line, so a failure is in the log before the
-        // smoke test sends "stop".
+        // The audit runs synchronously on the server thread before the first tick, so the smoke
+        // test's "stop" command cannot be handled until it has finished and logged its result.
         LifecycleEvent.SERVER_STARTING.register(server -> runAudit());
     }
 
