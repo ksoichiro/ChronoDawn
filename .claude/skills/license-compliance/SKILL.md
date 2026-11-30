@@ -1,6 +1,6 @@
 ---
 name: license-compliance
-description: LGPL-3.0 license compliance guidelines
+description: Use when adding or updating a dependency, bundling or copying third-party code or assets, checking license compatibility, editing THIRD_PARTY_LICENSES.md, or preparing a distribution of Chrono Dawn (LGPL-3.0). Compatible and incompatible licenses, static versus dynamic linking, license headers.
 ---
 
 # License Compliance
