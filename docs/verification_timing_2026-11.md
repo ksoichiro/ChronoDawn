@@ -130,9 +130,12 @@ compilation result" in the per-version logs. The baseline above with
 `maxParallel = 3` is 7 m 28 s, so 4 was about 2 m 50 s slower, not the up to
 2 m 10 s faster that the estimate allowed.
 
-- The run was the only one: a second run was not possible because free disk
-  fell to 10 GB, under the 20 GB `min_free_disk_gb` limit. The baseline may also
-  have had warmer caches, so the gap is a hint and not a proven cost of 4.
+- A second run with `maxParallel = 4` finished in 2 m 0 s, but it is not
+  comparable: the per-version logs show `FROM-CACHE` for compile, remap and test
+  tasks, so the Gradle build cache that run 1 filled served most of the work.
+  A fair comparison needs `--no-build-cache` on every run, and the 7 m 28 s
+  baseline may also have had warm caches. So the 2 m 50 s gap is a hint and not a
+  proven cost of 4.
 - The likely cause is the 16 GB memory limit (four JVMs plus daemons) and I/O
   contention, on top of the effective parallelism being already 2.8 of 3. This
   was not confirmed by a memory measurement.
