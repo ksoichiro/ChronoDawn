@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,15 +21,20 @@ def hooks_for(event):
 
 
 def commands_for(event, tool):
-    """Commands of every hook group whose matcher selects the tool, as Claude Code applies it."""
-    import re
+    """Commands of every command hook whose group matcher selects the tool, as Claude Code applies it."""
+    commands = []
+    for group in hooks_for(event):
+        matcher = group.get("matcher", "")
+        # An empty or "*" matcher selects every tool.
+        if matcher not in ("", "*") and not re.fullmatch(matcher, tool):
+            continue
+        commands += [h["command"] for h in group["hooks"] if h.get("type") == "command"]
+    return commands
 
-    return [
-        h["command"]
-        for group in hooks_for(event)
-        if re.fullmatch(group["matcher"], tool)
-        for h in group["hooks"]
-    ]
+
+def runs_script(command, name):
+    """True when the command runs the script with python3, not merely mentions its path."""
+    return f'python3 "$CLAUDE_PROJECT_DIR/scripts/hooks/{name}"' in command
 
 
 class SettingsWiringTest(unittest.TestCase):
@@ -36,13 +42,13 @@ class SettingsWiringTest(unittest.TestCase):
 
     def test_pr_gate_runs_for_bash(self):
         commands = commands_for("PreToolUse", "Bash")
-        self.assertTrue(any("scripts/hooks/claude_pr_gate.py" in c for c in commands), commands)
+        self.assertTrue(any(runs_script(c, "claude_pr_gate.py") for c in commands), commands)
 
     def test_version_sync_hint_runs_for_edit_and_write(self):
         for tool in ("Edit", "Write", "MultiEdit"):
             commands = commands_for("PostToolUse", tool)
             self.assertTrue(
-                any("scripts/hooks/claude_version_sync_hint.py" in c for c in commands),
+                any(runs_script(c, "claude_version_sync_hint.py") for c in commands),
                 (tool, commands),
             )
 
