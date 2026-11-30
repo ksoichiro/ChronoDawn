@@ -100,7 +100,7 @@ not the exact tool names.
   platform bridges.
 - Use Mojang class names such as `Level`, `BlockPos`, and `Registry`; do not use
   Yarn names.
-- Build files are Groovy DSL: assign properties with `=` (`url = '...'`).
+- Build files are Groovy DSL: assign properties with `=` (`url = '...'`). Checked by `validateRepoConventions`.
 - Keep documentation consistent when changing versions, dependencies, features,
   commands, metadata, or release behavior. Update related files such as
   `README.md`, `docs/player_guide.md`, `docs/developer_guide.md`,
@@ -114,7 +114,7 @@ not the exact tool names.
 - Seed-dependent portal inconsistencies: follow
   `docs/portal-floating-investigation-1.21.1.md`.
 - GitHub Actions pinning and the ban on saving Minecraft files as CI artifacts
-  are in the `verification-commands` skill.
+  are in the `verification-commands` skill and are checked by `validateRepoConventions`.
 
 ## Support Priority
 

@@ -166,14 +166,30 @@ The messages give the file, the line and the missing path. Paths inside each
 Reproduction: rename `docs/merge_policy.md`, or remove a skill directory that
 `AGENTS.md` lists.
 
+### validateRepoConventions
+
+Checks four AGENTS.md rules that were prose only, with
+the Groovy task in `gradle/chronodawn-validation.gradle`, which also self-tests its patterns on bad samples:
+
+- every `uses:` in `.github/workflows/` is pinned to a full commit SHA with the
+  version as a trailing comment (local `./` actions are exempt),
+- `runs-on` is a fixed image such as `ubuntu-24.04`, never `-latest`,
+- the `path` of an `upload-artifact` step names no JAR, mappings, `run/`, world
+  or saves (Minecraft files must not be saved as CI artifacts),
+- Groovy `*.gradle` files assign `url = '...'` and never call `url '...'`
+  (Gradle 9 deprecates the call form and Gradle 10 removes it).
+
+Each error says how to fix it. Reproduction: change a pin in `ci.yml` to
+`@v4`, or write `url 'https://example.com'` in a `build.gradle`.
+
 ## Where the checks run
 
 | Place | What runs | Notes |
 |---|---|---|
 | `checkAll` and `validateAll` | Every task in `checkall_extra_tasks`, including the ones above | `validateAll` is the same list without the builds |
-| CI (`.github/workflows/ci.yml`) | `validateAll` | Picks up new tasks from `checkall_extra_tasks` without a workflow change. Only checks that need no Minecraft runtime run there |
+| CI (`.github/workflows/ci.yml`) | `validateAll` (so `.github/`-only changes get `validateRepoConventions` too) | Picks up new tasks from `checkall_extra_tasks` without a workflow change. Only checks that need no Minecraft runtime run there |
 | Nightly (`.github/workflows/nightly.yml`) | `build` (compile and unit tests) of the 12 versions that CI skips | Runs at 03:00 JST only when code changed on `main` since the last successful scheduled run (docs-only diffs and no new commit skip, and the step summary says which). The morning check reads a failed run and files a task |
-| Git pre-commit hook | `scripts/hooks/pre-commit` | Runs `validateAll` when the commit touches modules, build scripts or `scripts/`, and rejects em dashes and semicolons in added `CHANGELOG.md` lines |
+| Git pre-commit hook | `scripts/hooks/pre-commit` | Runs `validateAll` when the commit touches modules, build scripts, `scripts/` or `.github/`, and rejects em dashes and semicolons in added `CHANGELOG.md` lines |
 | Claude Code PostToolUse hook | `scripts/hooks/claude_version_sync_hint.py` | After an edit to a version module file, lists the versions whose copy was identical and now differs |
 
 ### Installing the pre-commit hook
