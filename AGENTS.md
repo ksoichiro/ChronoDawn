@@ -159,14 +159,17 @@ are in `.claude/tasks.local.md` when that local file is present.
 
 ## Technology Choices
 
-- Keep the existing technology and mechanism. Extend what the project already
-  uses before adding something new.
-- Ask the owner before adding a language, tool, framework or runtime
-  dependency, and say what it replaces or why the existing stack cannot do it.
-- Do not add to what a contributor must install locally. Anything that
-  `validateAll`, the pre-commit hook or a normal build needs must stay within
-  Java and Gradle (Groovy DSL). Python scripts exist for CI and agent tooling
-  only, and a new one must not be required by those paths.
+- Keep the existing technology and mechanism as far as possible. Extend what
+  the project already uses before adding something new.
+- Ask the owner before adding a language, tool, framework, runtime dependency,
+  script or CI service, and say what it replaces or why the existing stack
+  cannot do it.
+- Keep what a contributor must set up locally small. The normal build,
+  `validateAll` and the pre-commit hook need only Java and Gradle (Groovy
+  DSL), so write new checks there. Python is already used by asset and
+  structure scripts, the merge tier and PR gate tooling, and the
+  `upgradeTest` and `scenarioCheck` tasks. Do not widen that use, and do not
+  add another language or tool beside it.
 
 ## Common Commands
 
