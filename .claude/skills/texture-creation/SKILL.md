@@ -7,13 +7,8 @@ description: Guide for creating item and block textures. New art is drawn from s
 
 **Purpose**: Guide for creating mod textures. Draw new textures from scratch. The vanilla-recolor recipe below is legacy.
 
-Keep or redraw rule for a texture that borrows a vanilla silhouette: redraw it when
-the borrowed shape is recognizable at a glance (swords, armor, fish). Keep it when
-the shape itself names the kind (bottles, bowls, arrows) and the details are original.
-
 **How it works**: This skill is automatically activated when you mention tasks related to:
 - Creating textures for custom blocks or items
-- Reusing vanilla textures with color modifications
 - Using ImageMagick for texture processing
 - Creating wood variant textures (doors, trapdoors, etc.)
 
@@ -24,8 +19,8 @@ Simply describe what you want to do, and Claude will reference the appropriate g
 > **Policy (2026-12):** A recolor of a vanilla PNG is still a copy of its pixel
 > layout, so do not ship one as final art. Draw new item textures from scratch
 > or leave them to the maintainer.
-> The recipe below is kept only as history and for tint-in-code cases that do
-> not copy a vanilla layout.
+> This applies to item and block textures alike. The recipe below is kept only
+> as history and for tint-in-code cases that do not copy a vanilla layout.
 
 ## Reusing Vanilla Textures with Color Transformation (2025-11-15)
 
