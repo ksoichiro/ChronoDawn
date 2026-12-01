@@ -438,7 +438,8 @@ def pr_body(args, cwd, command):
                 # also search the command, which holds a heredoc it reads.
                 return value + "\n" + command if "$(" in value else value
             value = m.group(2)
-        if value == "-":
+        from_stdin = value == "-"
+        if from_stdin:
             redirects = [a.removeprefix("\x00stdin=") for a in args if a.startswith("\x00stdin=")]
             if len(redirects) != 1 or re.search(r"[$`*?\[\]]", redirects[0]):
                 return ""
@@ -448,7 +449,7 @@ def pr_body(args, cwd, command):
         # A file the same command writes first (`cat > body.md <<EOF ...; gh pr create
         # --body-file body.md`) does not exist yet, but its heredoc is in the command.
         if re.search(r">\s*['\"]?" + re.escape(value) + r"['\"]?(\s|$)", command):
-            return command
+            return "" if from_stdin else command
         path = Path(value) if os.path.isabs(value) else Path(cwd) / value
         try:
             return path.read_text(encoding="utf-8")
