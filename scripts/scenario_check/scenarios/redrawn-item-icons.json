@@ -1,5 +1,5 @@
 {
-  "description": "A player opens a crafting table with the twelve redrawn item icons in the inventory (three lanterns, two soups, baked root, seeds, lumen polyp, two fish, amber leggings and boots).",
+  "description": "A player opens a crafting table with the twelve item icons that used to be vanilla recolors in the inventory (three lanterns, two soups, baked root, seeds, lumen polyp, two fish, amber leggings and boots).",
   "steps": [
     "execute in minecraft:overworld run forceload add 64 0 79 15",
     {"command": "execute in minecraft:overworld if loaded 72 200 8", "match": "Test passed", "await": true, "timeout": 60},
@@ -25,7 +25,7 @@
     {"settle": 60},
     {"input": "use"},
     {"screen": "Crafting", "check": "crafting-screen-opened"},
-    {"shot": "redrawn-item-icons", "note": "The hotbar and the inventory of the crafting screen show twelve icons: three lanterns (round blue, diamond pink, purple hourglass), two bowls, a split baked root with steam, a blue seed pile, a green glowing polyp, two fish with a wing fin (blue and golden), and amber leggings with a belt and boots. None of them looks like the vanilla soul lantern, mushroom stew, beetroot, wheat seeds, sea pickle, cod, netherite leggings or diamond boots."},
+    {"shot": "redrawn-item-icons", "note": "The hotbar and the inventory of the crafting screen show twelve icons: three lanterns, two soups, a baked root, a seed pile, a polyp, two fish, amber leggings and boots. None of them looks like its vanilla counterpart (soul lantern, mushroom stew, beetroot, wheat seeds, sea pickle, cod, netherite leggings, diamond boots)."},
     {"input": "close"},
     {"screen": "^$", "check": "crafting-screen-closed"},
     "execute in minecraft:overworld run forceload remove 64 0 79 15"

@@ -17,12 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Twelve item icons that were recolors of vanilla icons are now drawn from
-  scratch: the Dawn, Dusk and Temporal Lanterns, Timeless Mushroom Soup,
-  Temporal Root Stew, Baked Temporal Root, Time Wheat Seeds, Lumen Polyp, Glide
-  Fish, Cooked Glide Fish, Temporal Amber Leggings and Temporal Amber Boots.
-  Only the icons change, nothing else about the items.
-
 - New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
   transition now looks up each 4 x 4 block biome cell once instead of once per
   block, which cuts the work of the snow edge pass in these chunks to about
