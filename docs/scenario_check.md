@@ -50,10 +50,11 @@ the screen is locked or other windows cover the game window. Both loaders
 were checked on a locked Mac.
 
 The same agent also acts as the player. It clicks the game's own use and
-attack key mappings, reads the title of the open screen, and clicks, scrolls
+attack key mappings, presses and holds the movement, jump, sneak, sprint and
+inventory keys, reads the title of the open screen, and clicks, scrolls
 and hovers inside it, so player input needs no Accessibility permission
-either and works on a locked Mac. Screen input is supported on 1.21.1 only:
-26.x changed the click methods.
+either and works on a locked Mac. Key steps work on 1.21.1 and 26.3. Clicks inside a
+screen are supported on 1.21.1 only: 26.x changed the click methods.
 
 The agent calls Minecraft by name: Mojang names on NeoForge and intermediary
 names on Fabric 1.21.1. Minecraft 26.x is unobfuscated, so both loaders use
@@ -104,8 +105,8 @@ first-pass image check flags a screenshot.
 3. The agent attaches `sheet.png` to the PR or the task and keeps working
    through the PR. It does not wait for the owner.
 4. The owner answers OK or NG for each shot when they review the PR. Checks
-   a scenario cannot cover (typing, key presses, dragging, held or
-   repeated input such as mining in survival, other Minecraft versions) are
+   a scenario cannot cover (typing, dragging, held mouse buttons such as
+   mining in survival, other Minecraft versions) are
    listed in the PR as manual checks.
 
 ## Writing a scenario
@@ -178,6 +179,27 @@ These step types act in the client instead of over RCON:
   `SETUP FAILED`. `sapling-root-dirt` uses it to bone-meal each sapling until
   the tree grows, instead of a fixed number of clicks.
 
+- `{"key": "inventory"}` presses a key once. The names are `forward`, `back`,
+  `left`, `right`, `jump`, `sneak`, `sprint` and `inventory`. The key is the
+  game's own mapping, so the step opens the inventory with no crafting table.
+  Pair it with a `screen` step. It fails while a screen is open. Only
+  `inventory` can be pressed once: the other keys are read while held, so
+  they need `hold` or `until`.
+- `{"key": ["sneak", "forward"], "hold": 2}` holds the keys for that many
+  seconds and releases them, also when the step fails.
+- `{"key": "forward", "until": "command", "match": "regex", "timeout": 10}`
+  holds the key and runs the command every quarter second until the reply
+  matches, then releases. Running out of time is `SETUP FAILED`. Prefer it to
+  `hold` for walking to a place: the arrival test is a command such as
+  `execute if entity @p[name=${player},x=14,dx=30,y=199,dy=3,z=-3,dz=6]`,
+  so it does not depend on the walking speed. Use `hold` when the time is
+  what matters, for example how far a sneaking player gets in a second.
+  Set the game mode the check needs first (`gamemode creative ${player}` or
+  `survival`), since jumping and sneaking mean different things in
+  spectator. Teleport the player
+  facing the way to walk (`tp ${player} x y z yaw pitch`) and add a `settle`
+  before the key step, since the client applies a teleport a moment late.
+
 - `{"click": [dx, dy], "button": 0}` clicks inside the open screen. The
   coordinates are GUI-scaled and relative to the screen center (x right, y
   down), so they do not depend on the window size. The step fails when
@@ -197,8 +219,8 @@ These step types act in the client instead of over RCON:
 To click a list, work out the positions from the screen's code and check them
 on a shot. `chronicle-wayside-features.json` explains the Chronicle layout in
 its description, and a trader's offer buttons are 20 high from y -56 at x -90.
-There is no step for a key press, so open a container screen by using a block
-or entity, and use a crafting table to show the inventory.
+Open a container screen by using a block or entity. The player inventory
+opens with `{"key": "inventory"}`.
 
 Spectators cannot use or attack, so switch the player first with
 `"gamemode creative ${player}"` (or `survival`). Aim by teleporting the
@@ -366,7 +388,7 @@ scenario.
 
 Write a `Manual checks:` line in the PR (`docs/merge_policy.md`) only for
 what hits one of the limits below, and name the limit as the reason:
-key presses, moving the player, held input (mining in survival, drawing a
+held mouse buttons (mining in survival, drawing a
 bow), typing, dragging, clicks inside a screen on 26.3, more than one player,
 and Minecraft versions other than 1.21.1 and 26.3.
 
@@ -393,7 +415,8 @@ and Minecraft versions other than 1.21.1 and 26.3.
   `tick sprint 1500` for its tick-counting placer and awaits `tick query`
   instead.
 - Toasts (advancements, recipes) can appear in the top-right corner.
-- Input is one click at a time. Holding a button (mining in survival,
-  drawing a bow), moving, typing, key presses and dragging are not supported.
+- Mouse input is one click at a time. Holding a button (mining in survival,
+  drawing a bow), typing and dragging are not supported. Keys can be pressed
+  and held (`key` step), but only the names the step lists.
   Clicks, slot clicks, scrolling and hovering inside a screen work on 1.21.1
   only. 26.3 answers `error:` for them until its click methods are mapped.

@@ -138,6 +138,20 @@ class LoadTest(unittest.TestCase):
             with self.subTest(step=step), self.assertRaises(ScenarioError):
                 load_scenario(self._write({"steps": [step]}))
 
+    def test_accepts_key_steps(self):
+        scenario = load_scenario(self._write({"steps": [
+            {"key": "inventory"}, {"key": "jump", "hold": 0.3}, {"key": ["sneak", "forward"], "hold": 1.5},
+            {"key": "forward", "until": "x", "match": "y", "timeout": 5}]}))
+        self.assertEqual(len(scenario.steps), 4)
+
+    def test_rejects_invalid_key_steps(self):
+        for step in ({"key": "fly"}, {"key": []}, {"key": "forward"}, {"key": "jump"}, {"key": 5}, {"key": [1]}, {"key": ["jump", "inventory"]},
+                     {"key": "forward", "hold": 1, "until": "x", "match": "y"}, {"key": "forward", "hold": 0},
+                     {"key": "forward", "until": "x"}, {"key": "forward", "hold": 1, "timeout": 3},
+                     {"key": "forward", "until": "x", "match": "("}, {"key": "jump", "extra": 1}):
+            with self.subTest(step=step), self.assertRaises(ScenarioError):
+                load_scenario(self._write({"steps": [step]}))
+
     def test_rejects_unknown_input(self):
         with self.assertRaises(ScenarioError):
             load_scenario(self._write({"steps": [{"input": "jump"}]}))
@@ -310,6 +324,43 @@ class ClientStepTest(unittest.TestCase):
         self.assertEqual(client.sent, ["use"] * 3)
         self.assertEqual(outcome.results, [])
         self.assertIn("say after", rcon.sent)
+
+    def test_key_press_is_sent_once(self):
+        client = FakeClient()
+        _runner(FakeRcon({}), client=client).run(Scenario("s", "", [{"key": "inventory"}]))
+        self.assertEqual(client.sent, ["key inventory press"])
+
+    def test_key_hold_presses_waits_and_releases(self):
+        client = FakeClient()
+        clock = FakeClock()
+        _runner(FakeRcon({}), clock=clock, client=client).run(
+            Scenario("s", "", [{"key": ["sneak", "forward"], "hold": 2}]))
+        self.assertEqual(client.sent, ["key sneak down", "key forward down", "key sneak up", "key forward up"])
+        self.assertGreaterEqual(clock.now, 2)
+
+    def test_key_until_holds_until_the_command_matches(self):
+        client = FakeClient()
+        rcon = FakeRcon({"arrived": ["no", "no", "yes"]})
+        outcome = _runner(rcon, client=client).run(Scenario("s", "", [
+            {"key": "forward", "until": "arrived", "match": "yes"}, "say after"]))
+        self.assertEqual(client.sent, ["key forward down", "key forward up"])
+        self.assertEqual(rcon.sent.count("arrived"), 3)
+        self.assertEqual(outcome.results, [])
+        self.assertIn("say after", rcon.sent)
+
+    def test_key_until_timeout_releases_and_fails(self):
+        client = FakeClient()
+        outcome = _runner(FakeRcon({"arrived": "no"}), client=client).run(Scenario("s", "", [
+            {"key": "forward", "until": "arrived", "match": "yes", "timeout": 2}, "say never"]))
+        self.assertEqual(outcome.results[0][0], "SETUP FAILED")
+        self.assertEqual(client.sent[-1], "key forward up")
+
+    def test_key_error_stops_the_scenario(self):
+        client = FakeClient(errors=["key inventory press"])
+        rcon = FakeRcon({})
+        outcome = _runner(rcon, client=client).run(Scenario("s", "", [{"key": "inventory"}, "say never"]))
+        self.assertEqual(outcome.results[0][0], "SETUP FAILED")
+        self.assertNotIn("say never", rcon.sent)
 
     def test_input_until_runs_out_of_clicks(self):
         client = FakeClient()
