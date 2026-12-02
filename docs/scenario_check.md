@@ -112,7 +112,9 @@ first-pass image check flags a screenshot.
 
 A scenario is a JSON file in `scripts/scenario_check/scenarios/` with a
 `description` and a list of `steps`. The full step reference is in the
-docstring of `scripts/scenario_check/scenario.py`. In short:
+docstring of `scripts/scenario_check/scenario.py`. To check one change
+without adding a bundled scenario, write a scratch scenario instead (see
+"Scratch scenarios" below). In short:
 
 ```json
 {
@@ -265,6 +267,108 @@ can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
 (`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), and x 196 to 247, z -4 to 47 in both dimensions
 (`sapling-root-dirt`).
+
+## Scratch scenarios: reproduce a bug and check the fix
+
+"No scenario covers this" is not a reason to skip an in-game check. When no
+existing scenario runs the change, write a scratch scenario, run it before
+and after the fix, and keep it only when it is worth running again.
+
+### Where to put it
+
+Put the JSON in `build/scratch-scenarios/` at the repository root. The root
+`build/` is ignored by git, so the file cannot be committed by accident and
+it goes away with a clean checkout. Write it like a bundled scenario: the same
+step types, and the same rules for waiting on conditions instead of fixed
+sleeps (the `scenario-check` skill). Use a block area that no bundled scenario
+uses (see the list after the Existing scenarios table).
+
+### Running it
+
+`SCENARIO_CHECK_SCENARIOS_DIR` points the driver at another directory. Pass
+it as an absolute path, as in `docs/tick_profile.md`:
+
+```bash
+W=$PWD
+SCENARIO_CHECK_SCENARIOS_DIR=$W/build/scratch-scenarios \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1
+```
+
+Without `-Pscenario_check_scenarios` every JSON file directly in that
+directory runs (subdirectories are not read). Pass the names only when the
+directory holds more than one scenario and you want some of them.
+
+The output is the same as for a bundled scenario, under
+`<loader>/<version>/build/scenario-check/`:
+
+- `report.txt`: one `PASS`/`FAIL`/`SETUP FAILED` line per `check`. This is
+  the file to compare.
+- `summary.md`: the report, the time per scenario, and each shot with its
+  automatic checks.
+- `sheet.png`: the shots on one image, to attach to the PR.
+- `<scenario>/transcript.txt`: every command and reply. Read it first when a
+  step fails, to see what the server answered.
+
+A failed run keeps all output, including the server and client directories.
+
+### Showing that the fix fixes it
+
+1. Write a `check` that fails when the bug is there. A check that passes
+   either way shows nothing. Prefer a command whose reply differs: `execute
+   if block`, `execute if entity @a[name=${player},advancements={<id>=true}]`
+   for recipe and advancement unlocks, `clear ${player} <item> 0` for the
+   inventory. When only the look of the frame changes, try a shot `expect`
+   (`colors`, `min_brightness`) before falling back to comparing shots by
+   eye.
+2. Run it on a build without the fix. Either pass a released JAR that
+   predates the fix with `-Pupgrade_test_candidate_jar=<path>` (the upgrade
+   test caches the releases it downloads under
+   `~/.cache/chronodawn/run-prod-cache/upgrade-test/jars/<mc_version>/<loader>/<source>/`),
+   or build the commit before the fix. The target lines must be `FAIL`.
+3. Copy the output away before the next run overwrites it:
+
+   ```bash
+   mkdir -p build/scratch-scenarios/before
+   cp neoforge/1.21.1/build/scenario-check/{report.txt,summary.md} build/scratch-scenarios/before/
+   ```
+
+   `sheet.png` is written only when a shot was taken. A failed check skips
+   the shots after it, so the run without the fix often has none. Copy it
+   in a separate command when it is there.
+
+4. Run it again on the build with the fix and compare:
+
+   ```bash
+   diff build/scratch-scenarios/before/report.txt neoforge/1.21.1/build/scenario-check/report.txt
+   ```
+
+   The target lines must change from `FAIL` to `PASS`. Put the diff and the
+   command in the PR body, and attach both `sheet.png` files when the shots
+   show the difference.
+5. Run the fixed build on the loaders and versions that AGENTS.md asks for
+   (both 1.21.1 loaders, and both 26.3 loaders when 26.3 is affected).
+
+### Keeping it or not
+
+Move the scenario to `scripts/scenario_check/scenarios/` and add a row to the
+Existing scenarios table only when the same bug can come back: worldgen and
+structure placement, rendering, progression gates such as recipe unlocks,
+and anything a refactor or a Minecraft update could break again. Every
+bundled scenario adds to every `scenarioCheck` run and to the nightly job, so
+drop a scratch scenario that only confirmed a one-off fix. Drop it too when a
+unit test added with the fix already fails on the same regression, as
+`AdvancementValidationTest` does for a recipe advancement criterion. Before moving it,
+make sure its fixed waits stay under the 10 second limit of
+`testScenarioCheckScripts` and its block area does not overlap another
+scenario.
+
+### When a scenario cannot run it
+
+Write a `Manual checks:` line in the PR (`docs/merge_policy.md`) only for
+what hits one of the limits below, and name the limit as the reason:
+key presses, moving the player, held input (mining in survival, drawing a
+bow), typing, dragging, clicks inside a screen on 26.3, more than one player,
+and Minecraft versions other than 1.21.1 and 26.3.
 
 ## Limits
 

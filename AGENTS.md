@@ -225,6 +225,12 @@ Before a PR:
   on both 1.21.1 loaders (and both 26.3 loaders when 26.3 is affected), and
   attach `sheet.png` to the PR or task. List as manual checks only what a
   scenario cannot cover, with the reason, and continue.
+- "No existing scenario covers it" is not such a reason. Write a scratch
+  scenario in `build/scratch-scenarios/`, and for a bug fix run it before the
+  fix (`FAIL`) and after it (`PASS`) ("Scratch scenarios" in
+  `docs/scenario_check.md`). Only the limits listed there (key presses,
+  movement, held input, typing, 26.3 screen clicks, more than one player,
+  other Minecraft versions) go to a `Manual checks:` line.
 - Run `checkAll` for all versions unless the impact is clearly confined to
   specific versions, and say so in the PR body.
 - Run the independent verification: a fresh reviewer that sees only the diff,

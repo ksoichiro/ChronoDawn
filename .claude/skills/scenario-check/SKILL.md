@@ -1,6 +1,6 @@
 ---
 name: scenario-check
-description: Use when adding or editing a scenarioCheck scenario (scripts/scenario_check/scenarios/*.json) or its driver, or when a scenario check run is slow. Rules for waiting on conditions instead of fixed sleeps, and for checking how long a scenario takes.
+description: Use when adding or editing a scenarioCheck scenario (scripts/scenario_check/scenarios/*.json) or its driver, when a change needs an in-game check that no existing scenario covers (a scratch scenario in build/scratch-scenarios/, run before and after a fix), or when a scenario check run is slow. Rules for waiting on conditions instead of fixed sleeps, and for checking how long a scenario takes.
 ---
 
 # Scenario check: keep scenarios fast
@@ -9,6 +9,20 @@ description: Use when adding or editing a scenarioCheck scenario (scripts/scenar
 step type. This skill has the rules that keep a scenario from sitting idle.
 A whole run boots a real server and client, so every fixed second in a
 scenario costs that second on every loader and version it runs on.
+
+## No scenario is not a reason to skip
+
+Do not answer "no scenario covers this" for an in-game check. Write a
+scratch scenario in `build/scratch-scenarios/` (ignored by git) and run it
+with `SCENARIO_CHECK_SCENARIOS_DIR=$PWD/build/scratch-scenarios`. For a bug
+fix, make a `check` fail on a build without the fix, keep that
+`report.txt`, and show the same line as `PASS` after the fix. The steps,
+how to get a build without the fix and when to move the scenario into
+`scripts/scenario_check/scenarios/` are under "Scratch scenarios" in
+`docs/scenario_check.md`. Only what hits a limit listed there (key presses,
+movement, held input, typing, 26.3 screen clicks, more than one player,
+versions other than 1.21.1 and 26.3) goes to a `Manual checks:` line with
+that limit as the reason. Scratch scenarios follow the rules below too.
 
 ## Rules
 
