@@ -148,7 +148,9 @@ class LoadTest(unittest.TestCase):
         for step in ({"key": "fly"}, {"key": []}, {"key": "forward"}, {"key": "jump"}, {"key": 5}, {"key": [1]}, {"key": ["jump", "inventory"]},
                      {"key": "forward", "hold": 1, "until": "x", "match": "y"}, {"key": "forward", "hold": 0},
                      {"key": "forward", "until": "x"}, {"key": "forward", "hold": 1, "timeout": 3},
-                     {"key": "forward", "until": "x", "match": "("}, {"key": "jump", "extra": 1}):
+                     {"key": "forward", "until": "x", "match": "("}, {"key": "forward", "until": 5, "match": "a"},
+                     {"key": "forward", "hold": float("inf")}, {"key": ["forward", "forward"], "hold": 1},
+                     {"key": "inventory", "until": "x", "match": "a"}, {"key": "jump", "extra": 1}):
             with self.subTest(step=step), self.assertRaises(ScenarioError):
                 load_scenario(self._write({"steps": [step]}))
 

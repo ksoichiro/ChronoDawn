@@ -247,6 +247,10 @@ def _validate_key(where, step):
     bad = [n for n in names if n not in KEYS]
     if not names or bad:
         raise ScenarioError(f"{where}: key is one or a list of {list(KEYS)}, got {step['key']!r}")
+    if len(set(names)) != len(names):
+        raise ScenarioError(f"{where}: key lists the same key twice: {step['key']!r}")
+    if not all(isinstance(step.get(o, ""), str) for o in ("until", "match")):
+        raise ScenarioError(f"{where}: until and match are strings")
     if "hold" in step and "until" in step:
         raise ScenarioError(f"{where}: hold and until are alternatives")
     if ("until" in step) != ("match" in step):
@@ -254,7 +258,7 @@ def _validate_key(where, step):
     if "timeout" in step and "until" not in step:
         raise ScenarioError(f"{where}: timeout needs until and match")
     for option in ("hold", "timeout"):
-        if option in step and (not _is_number(step[option]) or step[option] <= 0):
+        if option in step and (not _is_number(step[option]) or not 0 < step[option] < float("inf")):
             raise ScenarioError(f"{where}: {option} is a number of seconds above 0")
     if "match" in step:
         try:
@@ -262,6 +266,8 @@ def _validate_key(where, step):
         except re.error as e:
             raise ScenarioError(f"{where}: invalid match regex: {e}") from e
     held = "hold" in step or "until" in step
+    if held and "inventory" in names:
+        raise ScenarioError(f"{where}: inventory is pressed once, hold and until do not apply")
     if not held and len(names) != 1:
         raise ScenarioError(f"{where}: press one key at a time, or add hold or until to hold several")
     # A single press only bumps the click count that consumeClick() reads, so

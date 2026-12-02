@@ -273,6 +273,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `wolf-spawn-forest` | Wolves generate in the forest (a 240 block square is force-loaded, since a chunk gets a creature pack with only about a 10% chance). It locates the forest from -1120 1184, the largest forest within 1536 blocks of 0 0 with the scenario seed. Around the forest nearest to 0 0 only about 12% of the square is forest, and on 26.3 no wolf spawned there on any platform. Spawns made with the chunks depend only on the seed and the chunk, so a run on one Minecraft version always gets the same wolves. Also checks that Temporal Grass is in `minecraft:wolves_spawnable_on`. There is no Dark Forest scenario: its canopy leaves the ground below light level 9, so no wolf spawns there |
 | `time-keeper-trade` | Right-clicking a Time Keeper opens its trading screen |
 | `time-keeper-chronite-trade` | The Chronite Shard buy-back trades (Emerald, Clockstone) complete in the trading screen |
+| `player-keys` | The `key` step: the inventory key opens the inventory, a held forward key walks the player onto a marked strip, and a held jump leaves the ground |
 | `daylight-detector-craft` | The Chronite Daylight Detector recipe crafts at a crafting table |
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
@@ -287,7 +288,7 @@ Dawn in a world, so every scenario that goes there enters at `0 0` first.
 Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
-(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), and x 196 to 247, z -4 to 47 in both dimensions
+(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), and x 196 to 247, z -4 to 47 in both dimensions
 (`sapling-root-dirt`).
 
 ## Scratch scenarios: reproduce a bug and check the fix
