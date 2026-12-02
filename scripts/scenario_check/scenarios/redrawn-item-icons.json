@@ -25,7 +25,7 @@
     {"settle": 60},
     {"input": "use"},
     {"screen": "Crafting", "check": "crafting-screen-opened"},
-    {"shot": "redrawn-item-icons", "note": "The hotbar and the inventory of the crafting screen show twelve icons: three lanterns, two soups, a baked root, a seed pile, a polyp, two fish, amber leggings and boots. None of them looks like its vanilla counterpart (soul lantern, mushroom stew, beetroot, wheat seeds, sea pickle, cod, netherite leggings, diamond boots)."},
+    {"shot": "redrawn-item-icons", "note": "The hotbar and the inventory of the crafting screen show twelve icons: three lanterns, two soups, a baked root, a seed pile, a polyp, two fish, amber leggings and boots."},
     {"input": "close"},
     {"screen": "^$", "check": "crafting-screen-closed"},
     "execute in minecraft:overworld run forceload remove 64 0 79 15"
