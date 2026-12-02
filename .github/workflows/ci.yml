@@ -141,7 +141,8 @@ jobs:
       # all but the newest entries of each key family (the key without its
       # trailing commit sha or content hash). The Gradle home of each job and
       # Minecraft version is a family of its own. The build cache has one entry
-      # per Minecraft version under a content hash, so keep two of those.
+      # per Minecraft version under a content hash, and the dependencies cache
+      # has a few variants, so keep two of each.
       - if: github.event_name == 'push' && needs.changes.outputs.docs_only != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -151,7 +152,7 @@ jobs:
             jq -r '
               map(. + {family: (.key | sub("-[0-9a-f]{32,40}$"; ""))})
               | group_by(.family)[]
-              | (if .[0].family | startswith("gradle-build-cache") then 2 else 1 end) as $keep
+              | (if .[0].family | test("^gradle-(build-cache|dependencies)") then 2 else 1 end) as $keep
               | .[$keep:][].id' |
             while read -r id; do
               # The other matrix job may have deleted the same entry already.

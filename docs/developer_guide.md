@@ -890,7 +890,8 @@ restored. On 2026-12-02 the cache was back at 11.7 GB (87 entries, 7 GB of them
 `build` Gradle homes). A step at the end of the `build` job (pushes to `main`
 only) now deletes every entry except the newest of each key family, with the
 trailing commit sha or content hash removed from the key. It keeps two for
-`gradle-build-cache`, which has one entry per Minecraft version. The job has
+`gradle-build-cache` (one entry per Minecraft version) and for
+`gradle-dependencies` (a few variants). The job has
 `actions: write` for this. The first push to `main` after the change clears the
 old backlog, and the expected total is about 3 GB plus the entries the push
 saves. Check the usage a few days after the merge.
