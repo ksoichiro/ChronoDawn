@@ -110,6 +110,10 @@ jobs:
     needs: [changes, validate]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      # Only for the cache cleanup step, which runs on pushes to main.
+      actions: write
     strategy:
       fail-fast: false
       matrix:
@@ -131,6 +135,28 @@ jobs:
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
       - if: needs.changes.outputs.docs_only != 'true'
         run: ./gradlew build -Ptarget_mc_version=${{ matrix.mc }}
+      # setup-gradle saves a new cache entry for every commit on main and never
+      # removes the old ones, and an older commit's entry is not restored once a
+      # newer one exists. Before the job's post step saves the new entry, delete
+      # all but the newest entries of each key family (the key without its
+      # trailing commit sha or content hash). The Gradle home of each job and
+      # Minecraft version is a family of its own. The build cache has one entry
+      # per Minecraft version under a content hash, so keep two of those.
+      - if: github.event_name == 'push' && needs.changes.outputs.docs_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref refs/heads/main --limit 1000 \
+              --sort created_at --order desc --json id,key |
+            jq -r '
+              map(. + {family: (.key | sub("-[0-9a-f]{32,40}$"; ""))})
+              | group_by(.family)[]
+              | (if .[0].family | startswith("gradle-build-cache") then 2 else 1 end) as $keep
+              | .[$keep:][].id' |
+            while read -r id; do
+              # The other matrix job may have deleted the same entry already.
+              gh cache delete "$id" --repo "$GITHUB_REPOSITORY" || true
+            done
 
   # Boots a real installer-provisioned dedicated server for each loader, so
   # Mixin remapping and injection problems that Loom's dev environment hides
