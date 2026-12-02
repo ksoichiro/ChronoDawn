@@ -27,6 +27,10 @@ import java.util.function.Consumer;
  *   <li>{@code use}, {@code attack}: click the use (right) or attack (left)
  *       mouse button once. The game acts on it in its next tick, on whatever
  *       the crosshair points at.</li>
+ *   <li>{@code use_down}, {@code attack_down}: click the button, then hold it
+ *       until {@code use_up} or {@code attack_up}, for mining a block in
+ *       survival or drawing a bow. The driver decides when to release. A
+ *       screen releases the button on its own.</li>
  *   <li>{@code close}: close the open screen, telling the server when it is a
  *       container screen.</li>
  *   <li>{@code screen}: report the title of the open screen, empty when none.</li>
@@ -66,6 +70,7 @@ public final class ScenarioShotAgent {
                          String screenshot, String grab,
                          String options, String player, String screen,
                          String keyUse, String keyAttack, String keyMapping, String click, String getDefaultKey,
+                         String setDown,
                          String screenClass, String getTitle, String closeContainer,
                          String levelRenderer, String level, String getChunkSource, String hasChunk,
                          String getLoadedChunksCount, String getBlockX, String getBlockZ,
@@ -77,6 +82,7 @@ public final class ScenarioShotAgent {
                     "net.minecraft.client.Screenshot", "grab",
                     "options", "player", "screen",
                     "keyUse", "keyAttack", "net.minecraft.client.KeyMapping", "click", "getDefaultKey",
+                    "setDown",
                     "net.minecraft.client.gui.screens.Screen", "getTitle", "closeContainer",
                     "levelRenderer", "level", "getChunkSource", "hasChunk",
                     "getLoadedChunksCount", "getBlockX", "getBlockZ",
@@ -85,6 +91,7 @@ public final class ScenarioShotAgent {
                     "net.minecraft.class_318", "method_22690",
                     "field_1690", "field_1724", "field_1755",
                     "field_1904", "field_1886", "net.minecraft.class_304", "method_1420", "method_1429",
+                    "method_23481",
                     "net.minecraft.class_437", "method_25440", "method_7346",
                     "field_1769", "field_1687", "method_2935", "method_12123",
                     "method_14151", "method_31477", "method_31479",
@@ -174,7 +181,7 @@ public final class ScenarioShotAgent {
 
     private record Target(Object minecraft, Names names, Getter renderTarget, Method grab, boolean grabTakesDownscale,
                           Field options, Field player, Getter screen,
-                          Field keyUse, Field keyAttack, Method click, Method getDefaultKey,
+                          Field keyUse, Field keyAttack, Method click, Method getDefaultKey, Method setDown,
                           Method getTitle, Method closeContainer) {
         static Target find(Instrumentation instrumentation) throws ReflectiveOperationException {
             for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
@@ -209,6 +216,7 @@ public final class ScenarioShotAgent {
                             options, player, screen,
                             optionsClass.getField(names.keyUse()), optionsClass.getField(names.keyAttack()),
                             click, getDefaultKey,
+                            keyMapping.getMethod(names.setDown(), boolean.class),
                             screenClass.getMethod(names.getTitle()),
                             player.getType().getMethod(names.closeContainer()));
                 }
@@ -242,6 +250,10 @@ public final class ScenarioShotAgent {
                         case "", "shot" -> shoot(dir, name);
                         case "use" -> writeDone(dir, name, click(keyUse));
                         case "attack" -> writeDone(dir, name, click(keyAttack));
+                        case "use_down" -> writeDone(dir, name, hold(keyUse, true));
+                        case "use_up" -> writeDone(dir, name, hold(keyUse, false));
+                        case "attack_down" -> writeDone(dir, name, hold(keyAttack, true));
+                        case "attack_up" -> writeDone(dir, name, hold(keyAttack, false));
                         case "close" -> writeDone(dir, name, close());
                         case "screen" -> writeDone(dir, name, title());
                         case "click", "slot", "hover", "hover_slot", "scroll" ->
@@ -278,6 +290,26 @@ public final class ScenarioShotAgent {
             // the one in effect.
             Object mapping = key.get(options.get(minecraft));
             click.invoke(null, getDefaultKey.invoke(mapping));
+            return "ok";
+        }
+
+        /**
+         * Hold or release a mouse button. Holding clicks once first, because
+         * the game starts breaking a block or drawing a bow on the click and
+         * only keeps going while the button stays down.
+         */
+        private String hold(Field key, boolean down) throws ReflectiveOperationException {
+            Object mapping = key.get(options.get(minecraft));
+            if (!down) {
+                // Releasing is always allowed, so a failed step can clean up.
+                setDown.invoke(mapping, false);
+                return "ok";
+            }
+            String error = click(key);
+            if (!error.equals("ok")) {
+                return error;
+            }
+            setDown.invoke(mapping, true);
             return "ok";
         }
 

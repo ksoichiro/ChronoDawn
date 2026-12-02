@@ -50,7 +50,7 @@ the screen is locked or other windows cover the game window. Both loaders
 were checked on a locked Mac.
 
 The same agent also acts as the player. It clicks the game's own use and
-attack key mappings, reads the title of the open screen, and clicks, scrolls
+attack key mappings (one click, or held down until a condition is met), reads the title of the open screen, and clicks, scrolls
 and hovers inside it, so player input needs no Accessibility permission
 either and works on a locked Mac. Screen input is supported on 1.21.1 only:
 26.x changed the click methods.
@@ -104,9 +104,11 @@ first-pass image check flags a screenshot.
 3. The agent attaches `sheet.png` to the PR or the task and keeps working
    through the PR. It does not wait for the owner.
 4. The owner answers OK or NG for each shot when they review the PR. Checks
-   a scenario cannot cover (typing, key presses, dragging, held or
-   repeated input such as mining in survival, other Minecraft versions) are
-   listed in the PR as manual checks.
+   a scenario cannot cover (typing, key presses, dragging, drawing a bow
+   or another hold with no command that tells when to let go, other
+   Minecraft versions) are listed in the PR as manual checks. Mining a block
+   in survival is not one of them: use a held `attack` (see "Player input and
+   screens").
 
 ## Writing a scenario
 
@@ -177,6 +179,21 @@ These step types act in the client instead of over RCON:
   the reply matches, at most `repeat` times. Running out of clicks is
   `SETUP FAILED`. `sapling-root-dirt` uses it to bone-meal each sapling until
   the tree grows, instead of a fixed number of clicks.
+- `{"input": "attack", "hold": true, "until": "command", "match": "regex", "timeout": 30}`
+  presses the button, keeps it down while running the command every quarter
+  second, and releases it when the reply matches (also when the step fails).
+  `use` works the same way. Running out of time is `SETUP FAILED`, `timeout`
+  defaults to 30 seconds and `until` and `match` are required, so the end is
+  a condition and never a fixed time. A single click only starts mining, so
+  this is how a block breaks in survival and the loot table runs (creative
+  skips it). Check the drop with `clear ${player} <item> 0` (`Found N` or
+  `No items were found`), as `time-keeper-chronite-trade` does. Items drift
+  after a break, so `tp` them to the player first, as `survival-mining-drops`
+  does. It fails at once when a screen is open, and a screen that opens during the
+  hold releases the button, so the step then runs out of time.
+  Holding `use` also eats food (`survival-mining-drops` eats a golden apple
+  and ends on its count). A bow has no such end condition: the arrow only
+  exists after the release, so drawing one is a manual check.
 
 - `{"click": [dx, dy], "button": 0}` clicks inside the open screen. The
   coordinates are GUI-scaled and relative to the screen center (x right, y
@@ -255,6 +272,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
 | `time-compass-needle` | The Time Compass needle points at its target while the player faces north, east, south and west, and is not locked on anything with no target (fast spinning needs a look in game) |
+| `survival-mining-drops` | Mining Chronite Ore and a potted Unstable Fungus in survival (held `attack`) drops the right items, and held `use` eats a golden apple |
 | `time-keeper-village` | The village placed near the first entry into Chrono Dawn |
 | `plains-surface`, `mountain-surface` | The surface of the Plains and Mountain biomes |
 | `forgotten-library` | `/locate` speed for the Forgotten Library, and a shot of it from above |
@@ -265,7 +283,7 @@ Dawn in a world, so every scenario that goes there enters at `0 0` first.
 Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
-(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), and x 196 to 247, z -4 to 47 in both dimensions
+(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), 128-143 with z 0 to 15 (`survival-mining-drops`), and x 196 to 247, z -4 to 47 in both dimensions
 (`sapling-root-dirt`).
 
 ## Scratch scenarios: reproduce a bug and check the fix
@@ -366,7 +384,7 @@ scenario.
 
 Write a `Manual checks:` line in the PR (`docs/merge_policy.md`) only for
 what hits one of the limits below, and name the limit as the reason:
-key presses, moving the player, held input (mining in survival, drawing a
+key presses, moving the player, a hold with no command that tells when to let go (drawing a
 bow), typing, dragging, clicks inside a screen on 26.3, more than one player,
 and Minecraft versions other than 1.21.1 and 26.3.
 
@@ -393,7 +411,9 @@ and Minecraft versions other than 1.21.1 and 26.3.
   `tick sprint 1500` for its tick-counting placer and awaits `tick query`
   instead.
 - Toasts (advancements, recipes) can appear in the top-right corner.
-- Input is one click at a time. Holding a button (mining in survival,
-  drawing a bow), moving, typing, key presses and dragging are not supported.
+- Input is one click at a time, or a mouse button held until a command
+  matches (`hold`). Moving, typing, key presses and dragging are not
+  supported, and neither is a hold with no command to end it, such as
+  drawing a bow.
   Clicks, slot clicks, scrolling and hovering inside a screen work on 1.21.1
   only. 26.3 answers `error:` for them until its click methods are mapped.
