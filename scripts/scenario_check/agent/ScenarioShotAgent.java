@@ -294,8 +294,8 @@ public final class ScenarioShotAgent {
 
         /**
          * Input inside an open screen. These names are looked up when first
-         * used, because Minecraft 26.x changed the click methods and only the
-         * 1.21.1 shape is supported.
+         * used. Minecraft 26.x changed the click methods, so a click tries the
+         * 1.21.1 shape first and falls back to the 26.x one.
          */
         private String screenInput(String[] args) throws ReflectiveOperationException {
             Object localPlayer = player.get(minecraft);
@@ -332,10 +332,15 @@ public final class ScenarioShotAgent {
             switch (op) {
                 case "click" -> {
                     int button = args.length > 3 ? Integer.parseInt(args[3]) : 0;
-                    Method clicked = lookup(screenClass, "mouseClicked", "method_25402", double.class, double.class, int.class);
-                    Method released = lookup(screenClass, "mouseReleased", "method_25406", double.class, double.class, int.class);
-                    boolean handled = (boolean) clicked.invoke(current, x, y, button);
-                    released.invoke(current, x, y, button);
+                    boolean handled;
+                    try {
+                        Method clicked = lookup(screenClass, "mouseClicked", "method_25402", double.class, double.class, int.class);
+                        Method released = lookup(screenClass, "mouseReleased", "method_25406", double.class, double.class, int.class);
+                        handled = (boolean) clicked.invoke(current, x, y, button);
+                        released.invoke(current, x, y, button);
+                    } catch (NoSuchMethodException notThisVersion) {
+                        handled = clickWithEvent(current, screenClass, x, y, button);
+                    }
                     return handled ? "ok" : "error: nothing at " + args[1] + " " + args[2] + " took the click";
                 }
                 case "scroll" -> {
@@ -358,6 +363,32 @@ public final class ScenarioShotAgent {
             }
         }
 
+        /**
+         * Minecraft 26.x passes the click as a {@code MouseButtonEvent} and
+         * numbers the buttons from 1 (left 1, middle 2, right 3), where the
+         * scenarios and 1.21.1 count left 0, right 1, middle 2.
+         */
+        private boolean clickWithEvent(Object current, Class<?> screenClass, double x, double y, int button)
+                throws ReflectiveOperationException {
+            Class<?> infoClass = Class.forName("net.minecraft.client.input.MouseButtonInfo", true,
+                    minecraft.getClass().getClassLoader());
+            Class<?> eventClass = Class.forName("net.minecraft.client.input.MouseButtonEvent", true,
+                    minecraft.getClass().getClassLoader());
+            int mapped = switch (button) {
+                case 0 -> 1;
+                case 1 -> 3;
+                case 2 -> 2;
+                default -> button + 1;
+            };
+            Object info = infoClass.getConstructor(int.class, int.class).newInstance(mapped, 0);
+            Object event = eventClass.getConstructor(double.class, double.class, infoClass).newInstance(x, y, info);
+            Method clicked = lookup(screenClass, "mouseClicked", "method_25402", eventClass, boolean.class);
+            Method released = lookup(screenClass, "mouseReleased", "method_25406", eventClass);
+            boolean handled = (boolean) clicked.invoke(current, event, false);
+            released.invoke(current, event);
+            return handled;
+        }
+
         private String slotClick(Object localPlayer, String[] args) throws ReflectiveOperationException {
             int index = Integer.parseInt(args[1]);
             int button = args.length > 2 ? Integer.parseInt(args[2]) : 0;
@@ -369,15 +400,16 @@ public final class ScenarioShotAgent {
             Method handle = null;
             for (Method candidate : gameMode.getClass().getMethods()) {
                 Class<?>[] types = candidate.getParameterTypes();
-                if ((candidate.getName().equals("handleInventoryMouseClick") || candidate.getName().equals("method_2906"))
+                if ((candidate.getName().equals("handleInventoryMouseClick") || candidate.getName().equals("method_2906")
+                        || candidate.getName().equals("handleContainerInput"))
                         && types.length == 5 && types[3].isEnum()) {
                     handle = candidate;
                 }
             }
             if (handle == null) {
-                return "error: no handleInventoryMouseClick on this version";
+                return "error: no handleInventoryMouseClick or handleContainerInput on this version";
             }
-            // PICKUP and QUICK_MOVE are the first two constants of ClickType.
+            // PICKUP and QUICK_MOVE are the first two constants of ClickType (ContainerInput on 26.x).
             int ordinal = switch (action) {
                 case "pickup" -> 0;
                 case "quick_move" -> 1;
