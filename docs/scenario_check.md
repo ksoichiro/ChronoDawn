@@ -322,15 +322,19 @@ A failed run keeps all output, including the server and client directories.
    eye.
 2. Run it on a build without the fix. Either pass a released JAR that
    predates the fix with `-Pupgrade_test_candidate_jar=<path>` (the upgrade
-   test caches old releases under
-   `~/.cache/chronodawn/run-prod-cache/upgrade-test/jars/<loader>/<version>/`),
+   test caches the releases it downloads under
+   `~/.cache/chronodawn/run-prod-cache/upgrade-test/jars/<mc_version>/<loader>/<source>/`),
    or build the commit before the fix. The target lines must be `FAIL`.
 3. Copy the output away before the next run overwrites it:
 
    ```bash
    mkdir -p build/scratch-scenarios/before
-   cp neoforge/1.21.1/build/scenario-check/{report.txt,summary.md,sheet.png} build/scratch-scenarios/before/
+   cp neoforge/1.21.1/build/scenario-check/{report.txt,summary.md} build/scratch-scenarios/before/
    ```
+
+   `sheet.png` is written only when a shot was taken. A failed check skips
+   the shots after it, so the run without the fix often has none. Copy it
+   in a separate command when it is there.
 
 4. Run it again on the build with the fix and compare:
 
