@@ -188,7 +188,7 @@ These step types act in the client instead of over RCON:
   this is how a block breaks in survival and the loot table runs (creative
   skips it). Check the drop with `clear ${player} <item> 0` (`Found N` or
   `No items were found`), as `time-keeper-chronite-trade` does. Items drift
-  after a break, so `tp` them to the player first, as `survival-mining-drops`
+  after a break, so `tp` them to the player first with `execute as @e[type=item] run tp @s`, which is no error when the player already picked them up, as `survival-mining-drops`
   does. It fails at once when a screen is open, and a screen that opens during the
   hold releases the button, so the step then runs out of time.
   Holding `use` also eats food (`survival-mining-drops` eats a golden apple

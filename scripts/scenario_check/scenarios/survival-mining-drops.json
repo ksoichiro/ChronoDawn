@@ -28,7 +28,7 @@
       "timeout": 30
     },
     "tp ${player} 131.5 201 3.5",
-    "tp @e[type=item,x=128,y=200,z=0,dx=15,dy=10,dz=15] ${player}",
+    "execute as @e[type=item,x=128,y=200,z=0,dx=15,dy=10,dz=15] run tp @s ${player}",
     {
       "command": "clear ${player} chronodawn:chronite_shard 0",
       "match": "Found",
@@ -48,7 +48,7 @@
       "timeout": 30
     },
     "tp ${player} 131.5 201 8.5",
-    "tp @e[type=item,x=128,y=200,z=0,dx=15,dy=10,dz=15] ${player}",
+    "execute as @e[type=item,x=128,y=200,z=0,dx=15,dy=10,dz=15] run tp @s ${player}",
     {
       "command": "clear ${player} minecraft:flower_pot 0",
       "match": "Found",
