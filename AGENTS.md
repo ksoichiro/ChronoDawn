@@ -229,7 +229,7 @@ Before a PR:
   scenario in `build/scratch-scenarios/`, and for a bug fix run it before the
   fix (`FAIL`) and after it (`PASS`) ("Scratch scenarios" in
   `docs/scenario_check.md`). Only the limits listed there (held mouse
-  buttons, typing, 26.3 screen clicks, more than one player,
+  buttons, typing, more than one player,
   other Minecraft versions) go to a `Manual checks:` line.
 - Run `checkAll` for all versions unless the impact is clearly confined to
   specific versions, and say so in the PR body.

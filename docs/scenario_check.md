@@ -53,8 +53,10 @@ The same agent also acts as the player. It clicks the game's own use and
 attack key mappings, presses and holds the movement, jump, sneak, sprint and
 inventory keys, reads the title of the open screen, and clicks, scrolls
 and hovers inside it, so player input needs no Accessibility permission
-either and works on a locked Mac. Key steps work on 1.21.1 and 26.3. Clicks inside a
-screen are supported on 1.21.1 only: 26.x changed the click methods.
+either and works on a locked Mac. Screen input tries the 1.21.1 click
+methods first and falls back to the 26.x ones (`MouseButtonEvent`, buttons
+numbered from 1). Scenarios keep counting buttons the 1.21.1 way (left 0).
+Key steps work on 1.21.1 and 26.3.
 
 The agent calls Minecraft by name: Mojang names on NeoForge and intermediary
 names on Fabric 1.21.1. Minecraft 26.x is unobfuscated, so both loaders use
@@ -390,7 +392,7 @@ scenario.
 Write a `Manual checks:` line in the PR (`docs/merge_policy.md`) only for
 what hits one of the limits below, and name the limit as the reason:
 held mouse buttons (mining in survival, drawing a
-bow), typing, dragging, clicks inside a screen on 26.3, more than one player,
+bow), typing, dragging, more than one player,
 and Minecraft versions other than 1.21.1 and 26.3.
 
 ## Limits
@@ -402,10 +404,9 @@ and Minecraft versions other than 1.21.1 and 26.3.
   and 26.3. It follows the rules of `nightly.yml` (runs on days when main
   changed code, skips docs-only changes), can be started by hand with
   `workflow_dispatch` (optionally with scenario names), and is not a required
-  check. It does not run `upgradeTest`. On 26.3 it skips the scenarios that
-  use `click`, `slot`, `hover`, `hover_slot` or `scroll` steps (see the last
-  item of this list). It uploads no artifacts, so no screenshots are kept.
-  The log has the report, the image-check numbers and the log tails. To see
+  check. It does not run `upgradeTest`. It uploads no artifacts, so no
+  screenshots are kept. The log has the report, the image-check numbers and
+  the log tails. To see
   the images, rerun the scenario on a Mac (`docs/linux-ci-client-trial.md`).
 - In spectator mode the crosshair shows only when it points at an entity or
   a container, so it is usually not in the shots.
@@ -419,5 +420,3 @@ and Minecraft versions other than 1.21.1 and 26.3.
 - Mouse input is one click at a time. Holding a button (mining in survival,
   drawing a bow), typing and dragging are not supported. Keys can be pressed
   and held (`key` step), but only the names the step lists.
-  Clicks, slot clicks, scrolling and hovering inside a screen work on 1.21.1
-  only. 26.3 answers `error:` for them until its click methods are mapped.

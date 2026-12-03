@@ -130,12 +130,6 @@ jobs:
         run: |
           if [ -n "$INPUT" ]; then
             list=$INPUT
-          elif [ "$MC" = 26.3 ]; then
-            # 26.3 does not support clicks, slot clicks, scrolling and hovering
-            # inside a screen yet (docs/scenario_check.md, Limits), so skip the
-            # scenarios whose steps use them.
-            list=$(cd scripts/scenario_check/scenarios \
-              && grep -L -E '"(click|slot|hover|hover_slot|scroll)"' *.json | sed 's/\.json$//' | paste -sd, -)
           else
             list=
           fi
