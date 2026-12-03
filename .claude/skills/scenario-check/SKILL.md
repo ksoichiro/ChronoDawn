@@ -20,7 +20,7 @@ fix, make a `check` fail on a build without the fix, keep that
 how to get a build without the fix and when to move the scenario into
 `scripts/scenario_check/scenarios/` are under "Scratch scenarios" in
 `docs/scenario_check.md`. Only what hits a limit listed there (key presses,
-movement, a hold with no end condition, typing, 26.3 screen clicks, more than one player,
+movement, a hold with no end condition, typing, more than one player,
 versions other than 1.21.1 and 26.3) goes to a `Manual checks:` line with
 that limit as the reason. Scratch scenarios follow the rules below too.
 

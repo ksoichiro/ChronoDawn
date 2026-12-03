@@ -30,7 +30,7 @@ The trial uploads nothing. It prints text only (report, log tails, timings).
 
 What works on Linux: compiling `ScenarioShotAgent.java` and loading it with
 `-javaagent`, framebuffer screenshots (1280x720), `use`/`attack` input, `screen`
-title reads, and the 1.21.1 in-screen clicks and slot clicks (the
+title reads, and the in-screen clicks and slot clicks (the
 `time-keeper-*`, `chronicle-wayside-features` and `daylight-detector-craft`
 scenarios pass on Fabric 1.21.1).
 
@@ -67,7 +67,6 @@ is needed.
 
 `nightly-scenario.yml` runs `scenarioCheck` on both loaders for 1.21.1 and
 26.3, nightly on days when main changed code and on demand. It is not a
-required check and does not run `upgradeTest`. 26.3 skips the scenarios that
-use screen clicks, slot clicks, hovering or scrolling. It uploads nothing, so
+required check and does not run `upgradeTest`. It uploads nothing, so
 screenshots are not kept. A person who needs the images reruns the scenario on
 a Mac.
