@@ -195,6 +195,17 @@ class LoadTest(unittest.TestCase):
             with self.subTest(step=step), self.assertRaises(ScenarioError):
                 load_scenario(self._write({"steps": [step]}))
 
+    def test_hold_input_rules(self):
+        until = {"until": "x", "match": "y"}
+        for step in ({"input": "attack", "hold": True}, {"input": "attack", "hold": False, **until},
+                     {"input": "close", "hold": True, **until}, {"input": "attack", "hold": True, "repeat": 3, **until},
+                     {"input": "attack", "timeout": 5, **until}, {"input": "attack", "hold": True, "timeout": 0, **until},
+                     {"input": "attack", "hold": True, "timeout": "5", **until}):
+            with self.subTest(step=step), self.assertRaises(ScenarioError):
+                load_scenario(self._write({"steps": [step]}))
+        scenario = load_scenario(self._write({"steps": [{"input": "attack", "hold": True, "timeout": 5, **until}]}))
+        self.assertEqual(len(scenario.steps), 1)
+
     def test_bundled_scenarios_keep_fixed_waits_short(self):
         # A guard against a scenario slipping back into long fixed sleeps.
         for scenario in load_scenarios(SCENARIOS_DIR):
@@ -370,6 +381,45 @@ class ClientStepTest(unittest.TestCase):
         outcome = _runner(rcon, client=client).run(Scenario("s", "", [
             {"input": "use", "until": "unless block", "match": "Test passed", "repeat": 4}]))
         self.assertEqual(client.sent, ["use"] * 4)
+        self.assertEqual(outcome.results[0][0], "SETUP FAILED")
+
+
+class HoldInputTest(unittest.TestCase):
+    def test_hold_presses_polls_and_releases(self):
+        client = FakeClient()
+        rcon = FakeRcon({"unless block": ["Test failed", "Test failed", "Test passed"]})
+        outcome = _runner(rcon, client=client).run(Scenario("s", "", [
+            {"input": "attack", "hold": True, "until": "unless block", "match": "Test passed"}, "say after"]))
+        self.assertEqual(client.sent, ["attack_down", "attack_up"])
+        self.assertEqual(rcon.sent.count("unless block"), 3)
+        self.assertEqual(outcome.results, [])
+        self.assertIn("say after", rcon.sent)
+
+    def test_hold_times_out_and_still_releases(self):
+        client = FakeClient()
+        rcon = FakeRcon({"unless block": "Test failed"})
+        outcome = _runner(rcon, client=client).run(Scenario("s", "", [
+            {"input": "use", "hold": True, "until": "unless block", "match": "Test passed", "timeout": 2}]))
+        self.assertEqual(client.sent, ["use_down", "use_up"])
+        self.assertEqual(outcome.results[0][0], "SETUP FAILED")
+
+    def test_hold_releases_when_the_command_fails(self):
+        class Broken(FakeRcon):
+            def command(self, cmd):
+                raise RuntimeError("rcon down")
+        client = FakeClient()
+        with self.assertRaises(RuntimeError):
+            _runner(Broken({}), client=client).run(Scenario("s", "", [
+                {"input": "attack", "hold": True, "until": "unless block", "match": "Test passed"}]))
+        self.assertEqual(client.sent, ["attack_down", "attack_up"])
+
+    def test_hold_error_does_not_poll(self):
+        client = FakeClient(errors=["attack_down"])
+        rcon = FakeRcon({})
+        outcome = _runner(rcon, client=client).run(Scenario("s", "", [
+            {"input": "attack", "hold": True, "until": "unless block", "match": "Test passed"}]))
+        self.assertEqual(client.sent, ["attack_down"])
+        self.assertEqual(rcon.sent, [])
         self.assertEqual(outcome.results[0][0], "SETUP FAILED")
 
 

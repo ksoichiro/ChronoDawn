@@ -27,6 +27,10 @@ import java.util.function.Consumer;
  *   <li>{@code use}, {@code attack}: click the use (right) or attack (left)
  *       mouse button once. The game acts on it in its next tick, on whatever
  *       the crosshair points at.</li>
+ *   <li>{@code use_down}, {@code attack_down}: click the button, then hold it
+ *       until {@code use_up} or {@code attack_up}, for mining a block in
+ *       survival or eating. The driver decides when to release. A screen
+ *       releases the button on its own.</li>
  *   <li>{@code key <name> press|down|up}: press one of the keys listed in
  *       {@link #KEYS} once ({@code press}, for example to open the inventory),
  *       or hold it ({@code down}) until {@code up}. Held keys move the player
@@ -259,6 +263,10 @@ public final class ScenarioShotAgent {
                         case "", "shot" -> shoot(dir, name);
                         case "use" -> writeDone(dir, name, click(keyUse));
                         case "attack" -> writeDone(dir, name, click(keyAttack));
+                        case "use_down" -> writeDone(dir, name, hold(keyUse, true));
+                        case "use_up" -> writeDone(dir, name, hold(keyUse, false));
+                        case "attack_down" -> writeDone(dir, name, hold(keyAttack, true));
+                        case "attack_up" -> writeDone(dir, name, hold(keyAttack, false));
                         case "key" -> writeDone(dir, name, key(args));
                         case "close" -> writeDone(dir, name, close());
                         case "screen" -> writeDone(dir, name, title());
@@ -296,6 +304,27 @@ public final class ScenarioShotAgent {
             // the one in effect.
             Object mapping = key.get(options.get(minecraft));
             click.invoke(null, getDefaultKey.invoke(mapping));
+            return "ok";
+        }
+
+        /**
+         * Hold or release a mouse button. Holding clicks once first, because
+         * the game starts breaking a block or using an item on the click and
+         * only keeps going while the button stays down.
+         */
+        private String hold(Field key, boolean down) throws ReflectiveOperationException {
+            Object mapping = key.get(options.get(minecraft));
+            Method setDown = lookup(mapping.getClass(), "setDown", "method_23481", boolean.class);
+            if (!down) {
+                // Releasing is always allowed, so a failed step can clean up.
+                setDown.invoke(mapping, false);
+                return "ok";
+            }
+            String error = click(key);
+            if (!error.equals("ok")) {
+                return error;
+            }
+            setDown.invoke(mapping, true);
             return "ok";
         }
 

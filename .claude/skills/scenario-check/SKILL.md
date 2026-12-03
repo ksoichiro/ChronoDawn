@@ -19,8 +19,8 @@ fix, make a `check` fail on a build without the fix, keep that
 `report.txt`, and show the same line as `PASS` after the fix. The steps,
 how to get a build without the fix and when to move the scenario into
 `scripts/scenario_check/scenarios/` are under "Scratch scenarios" in
-`docs/scenario_check.md`. Only what hits a limit listed there (held mouse
-buttons, typing, more than one player,
+`docs/scenario_check.md`. Only what hits a limit listed there (a hold with no end condition,
+typing, more than one player,
 versions other than 1.21.1 and 26.3) goes to a `Manual checks:` line with
 that limit as the reason. Scratch scenarios follow the rules below too.
 
@@ -37,6 +37,7 @@ that limit as the reason. Scratch scenarios follow the rules below too.
    | A screen opened or closed | `screen` |
    | The player at a place after walking | `key` with `until` and `match` on an `execute if entity @p[...]` that describes the place. Not `hold` plus a guess of the speed |
    | Repeated clicks until something changes (bone meal) | `input` with `until`, `match`, and `repeat` |
+   | A button held down until something changes (mining in survival, eating) | `input` with `hold`, `until`, `match` and `timeout` |
 
 2. A fixed wait (`sleep`, or `wait` on a shot) needs a `reason` that says why
    no condition above can replace it. The loader rejects one without it, and
