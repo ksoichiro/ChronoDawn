@@ -440,8 +440,8 @@ class GateTest(unittest.TestCase):
                       ">/dev/null let x=1<<n", "2>&1 let x=1<<n", "exec let x=1<<n",
                       "if let x=1<<n; then :", "while let x=1<<n", "FOO=1 let x=1<<n", "time let x=1<<n",
                       "builtin let x=1<<n", "! let x=1<<n"):
-            commands = gate.find_commands(f"{first}\ngit push origin main")
-            self.assertEqual(len([c for c in commands if c[0] == "push"]), 1, first)
+            # strip_heredocs, not find_commands: some of these use `$'..'`, which shlex cannot split.
+            self.assertTrue(gate.strip_heredocs(f"{first}\ngit push origin main").endswith("git push origin main"), first)
 
     def test_heredoc_after_let_or_bracket_still_strips_body(self):
         for first in ("let x=1<<2; cat <<EOF", "echo $[1 << 2] | cat <<EOF", "let x=1 && cat <<EOF",
@@ -449,6 +449,32 @@ class GateTest(unittest.TestCase):
                       "echo \"do let it\" <<EOF", "echo 'a;let b' <<EOF", "echo \"so; let users\" <<EOF"):
             command = f"{first}\ngit push\nEOF\ngit push origin main"
             self.assertEqual(len(gate.find_commands(command)), 1, first)
+
+    def test_unterminated_heredoc_is_not_dropped(self):
+        for first in ("git commit -m x && let \"a = 1 << 2\"", "echo \"a << b\"", "echo '<<EOF'",
+                      "echo $(( 1 << 2 )) $(( 3 <<n ))"):
+            commands = gate.find_commands(f"{first}; git push origin main\ngit push origin main")
+            self.assertEqual(len([c for c in commands if c[0] == "push"]), 2, first)
+
+    def test_unterminated_heredoc_after_closed_one_keeps_only_the_open_tail(self):
+        command = "cat <<A\ngit push body\nA\ncat <<B\ngit push origin main"
+        self.assertEqual(len(gate.find_commands(command)), 1)
+
+    def test_closed_heredoc_body_is_dropped_when_a_later_one_on_the_line_is_open(self):
+        command = "cat <<A <<B\nx git push body\nA\ny\nz"
+        self.assertEqual(gate.find_commands(command), [])
+
+    def test_unclosed_quote_is_denied_with_skip_hint(self):
+        for command in ("git push origin 'feature", "echo \"x; gh pr create --fill"):
+            message = self.repo.evaluate(command)
+            self.assertIn("CHRONODAWN_PR_GATE_SKIP", message or "", command)
+
+    def test_unclosed_quote_without_git_or_gh_passes(self):
+        self.assertIsNone(self.repo.evaluate("echo don't"))
+
+    def test_unclosed_quote_passes_with_skip_reason(self):
+        command = 'CHRONODAWN_PR_GATE_SKIP="owner asked for it" git push origin \'feature'
+        self.assertIsNone(self.repo.evaluate(command))
 
     def test_heredoc_in_nested_subshells_is_not_arithmetic(self):
         command = "((cat <<EOF) | (cat))\ngit push body\nEOF\necho ok"
