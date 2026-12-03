@@ -438,4 +438,8 @@ and Minecraft versions other than 1.21.1 and 26.3.
 - Mouse input is one click at a time, or a button held until a command
   matches (`hold`). A hold with no command to end it (drawing a bow), typing
   and dragging are not supported. Keys can be pressed and held (`key` step),
-  but only the names the step lists.
+  but only the names the step lists. The `key` step assumes the default key
+  bindings and hold-to-sprint, which hold because the driver rewrites
+  `options.txt` on every run. Adding `key_` entries or `toggleSprint:true` to
+  `_CLIENT_OPTIONS` in `run.py` breaks that assumption. A `sprint` hold has not
+  been checked on all four loader and version pairs yet.
