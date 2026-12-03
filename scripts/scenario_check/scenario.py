@@ -548,9 +548,6 @@ class Runner:
             except Exception:
                 pass
 
-    def _settle(self, label, timeout, outcome):
-        """Wait until the client reports the world around the player loaded and built."""
-
     def _key_step(self, step, variables, outcome):
         names = key_names(step)
         if "hold" not in step and "until" not in step:
