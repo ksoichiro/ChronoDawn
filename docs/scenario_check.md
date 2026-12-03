@@ -276,6 +276,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `time-keeper-trade` | Right-clicking a Time Keeper opens its trading screen |
 | `time-keeper-chronite-trade` | The Chronite Shard buy-back trades (Emerald, Clockstone) complete in the trading screen |
 | `player-keys` | The `key` step: the inventory key opens the inventory, a held forward key walks the player onto a marked strip, and a held jump leaves the ground |
+| `sentinel-outpost-stairs` | A survival player walks up both flights of the Sentinel Outpost's interior stairs with a held forward key (the structure template is placed in the overworld, so terrain does not matter) |
 | `daylight-detector-craft` | The Chronite Daylight Detector recipe crafts at a crafting table |
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
@@ -290,7 +291,7 @@ Dawn in a world, so every scenario that goes there enters at `0 0` first.
 Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
-(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), and x 196 to 247, z -4 to 47 in both dimensions
+(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), x 128-159, z 0-31 (`sentinel-outpost-stairs`), and x 196 to 247, z -4 to 47 in both dimensions
 (`sapling-root-dirt`).
 
 ## Scratch scenarios: reproduce a bug and check the fix
