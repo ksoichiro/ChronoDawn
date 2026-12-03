@@ -440,7 +440,7 @@ def pr_body(args, cwd, command):
             value = m.group(2)
         from_stdin = value == "-"
         if from_stdin:
-            if ">" in command:
+            if ">" in command or len(_simple_commands(_shell_tokens(strip_heredocs(command)))) != 1:
                 return ""
             redirects = [a.removeprefix("\x00stdin=") for a in args if a.startswith("\x00stdin=")]
             if len(redirects) != 1 or re.search(r"[$`*?\[\]]", redirects[0]):

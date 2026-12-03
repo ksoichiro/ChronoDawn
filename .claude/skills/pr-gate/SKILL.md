@@ -53,7 +53,8 @@ and does not try to be a sandbox. Never route a push around it.
 
 Known limits: a body passed through a shell variable (`--body "$BODY"`) is
 not read. Pass it directly with `--body-file <path>`. A literal file redirected
-to stdin also works (`--body-file - < path`).
+to stdin also works (`--body-file - < path`) when the command has no other
+simple commands or output redirections. Use `--body-file <path>` otherwise.
 
 ## Satisfying the checks
 
