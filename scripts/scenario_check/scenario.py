@@ -76,6 +76,21 @@ Each step is one of:
                                  "clear ${player} <item> 0"), draw a bow, raise a
                                  shield. The test is the end condition, for
                                  example "execute if block x y z air" for a block.
+- {"key": "inventory"}           Press a key once, like a player: forward, back,
+                                 left, right, jump, sneak, sprint or inventory.
+                                 Only inventory can be pressed once, the rest
+                                 are held (see below). Needs no open screen.
+- {"key": ["sneak", "forward"], "hold": 2}
+                                 Hold the keys for that many seconds, then
+                                 release them (also when the step fails).
+- {"key": "forward", "until": "command", "match": "regex", "timeout": 10}
+                                 Hold the key and run the command every quarter
+                                 second until its reply matches, then release.
+                                 Running out of time is a SETUP FAILED. Use it to
+                                 walk to a spot: a command like "execute if
+                                 entity @p[x=..,y=..,z=..,distance=..1.5]" is the
+                                 arrival test. tp the player facing the way first
+                                 and settle, since the client applies a tp late.
 - {"screen": "regex", "check": "id", "timeout": 10}
                                  Wait until the title of the screen open in the
                                  client matches (an empty title means no
@@ -116,9 +131,12 @@ DEFAULT_AWAIT_TIMEOUT = 120
 DEFAULT_SHOT_SETTLE = 30
 DEFAULT_SCREEN_TIMEOUT = 10
 DEFAULT_INPUT_REPEAT = 30
-INPUTS = ("use", "attack", "close")
 DEFAULT_HOLD_TIMEOUT = 30
 HOLD_POLL_SECONDS = 0.25
+INPUTS = ("use", "attack", "close")
+KEYS = ("forward", "back", "left", "right", "jump", "sneak", "sprint", "inventory")
+DEFAULT_KEY_TIMEOUT = 10
+KEY_POLL_SECONDS = 0.25
 AWAIT_POLL_SECONDS = 0.5
 SCREEN_POLL_SECONDS = 0.25
 SETTLE_POLL_SECONDS = 0.25
@@ -185,6 +203,7 @@ _STEP_KEYS = {
     "settle": {"settle"},
     "sleep": {"sleep", "reason"},
     "input": {"input", "until", "match", "repeat", "hold", "timeout"},
+    "key": {"key", "hold", "until", "match", "timeout"},
     "screen": {"screen", "check", "timeout"},
     "click": {"click", "button"},
     "slot": {"slot", "button", "action"},
@@ -242,6 +261,51 @@ def _validate_hold(where, step):
         raise ScenarioError(f"{where}: timeout is a number of seconds above 0")
 
 
+
+def key_names(step):
+    return [step["key"]] if isinstance(step["key"], str) else list(step["key"])
+
+
+def _key_value_ok(value):
+    return isinstance(value, str) or (isinstance(value, list) and all(isinstance(v, str) for v in value))
+
+
+def _validate_key(where, step):
+    if not _key_value_ok(step["key"]):
+        raise ScenarioError(f"{where}: key is a name or a list of names, got {step['key']!r}")
+    names = key_names(step)
+    bad = [n for n in names if n not in KEYS]
+    if not names or bad:
+        raise ScenarioError(f"{where}: key is one or a list of {list(KEYS)}, got {step['key']!r}")
+    if len(set(names)) != len(names):
+        raise ScenarioError(f"{where}: key lists the same key twice: {step['key']!r}")
+    if not all(isinstance(step.get(o, ""), str) for o in ("until", "match")):
+        raise ScenarioError(f"{where}: until and match are strings")
+    if "hold" in step and "until" in step:
+        raise ScenarioError(f"{where}: hold and until are alternatives")
+    if ("until" in step) != ("match" in step):
+        raise ScenarioError(f"{where}: until and match go together")
+    if "timeout" in step and "until" not in step:
+        raise ScenarioError(f"{where}: timeout needs until and match")
+    for option in ("hold", "timeout"):
+        if option in step and (not _is_number(step[option]) or not 0 < step[option] < float("inf")):
+            raise ScenarioError(f"{where}: {option} is a number of seconds above 0")
+    if "match" in step:
+        try:
+            re.compile(step["match"])
+        except re.error as e:
+            raise ScenarioError(f"{where}: invalid match regex: {e}") from e
+    held = "hold" in step or "until" in step
+    if held and "inventory" in names:
+        raise ScenarioError(f"{where}: inventory is pressed once, hold and until do not apply")
+    if not held and len(names) != 1:
+        raise ScenarioError(f"{where}: press one key at a time, or add hold or until to hold several")
+    # A single press only bumps the click count that consumeClick() reads, so
+    # only the inventory key reacts to it. The others are read while held.
+    if not held and names != ["inventory"]:
+        raise ScenarioError(f"{where}: {step['key']!r} is a held key, add hold or until")
+
+
 def _validate_step(name, index, step):
     where = f"{name} step {index + 1}"
     if isinstance(step, str):
@@ -256,6 +320,8 @@ def _validate_step(name, index, step):
         raise ScenarioError(f"{where}: unknown keys {sorted(unknown)}")
     if kinds[0] == "input" and step["input"] not in INPUTS:
         raise ScenarioError(f"{where}: input is one of {list(INPUTS)}, got {step['input']!r}")
+    if kinds[0] == "key":
+        _validate_key(where, step)
     if kinds[0] in ("click", "hover", "scroll"):
         point = step[kinds[0]]
         if not (isinstance(point, list) and len(point) == 2 and all(_is_number(v) for v in point)):
@@ -417,6 +483,9 @@ class Runner:
         if "input" in step:
             self._input_step(step, variables, outcome)
             return
+        if "key" in step:
+            self._key_step(step, variables, outcome)
+            return
         if "screen" in step:
             self._screen_step(name, step, outcome)
             return
@@ -478,6 +547,47 @@ class Runner:
                 self.client(f"{button}_up")
             except Exception:
                 pass
+
+    def _settle(self, label, timeout, outcome):
+        """Wait until the client reports the world around the player loaded and built."""
+
+    def _key_step(self, step, variables, outcome):
+        names = key_names(step)
+        if "hold" not in step and "until" not in step:
+            self._key(names[0], "press", outcome)
+            return
+        until = substitute(step["until"], variables) if "until" in step else None
+        # Hold the keys down. The finally releases them even when a command fails.
+        try:
+            for name in names:
+                self._key(name, "down", outcome)
+            if until is None:
+                self.sleep(step["hold"])
+                return
+            timeout = step.get("timeout", DEFAULT_KEY_TIMEOUT)
+            start = self.clock()
+            while True:
+                if re.search(step["match"], self._command(until, outcome)):
+                    return
+                if self.clock() - start >= timeout:
+                    raise StepFailed("SETUP FAILED", f"{until!r} did not match /{step['match']}/ in {timeout}s of holding {names}")
+                self.sleep(KEY_POLL_SECONDS)
+        finally:
+            for name in names:
+                self._key(name, "up", outcome, release=True)
+
+    def _key(self, name, action, outcome, release=False):
+        operation = f"key {name} {action}"
+        if release:
+            # Releasing must not hide the error that got us here.
+            try:
+                self.client(operation)
+            except Exception:
+                pass
+            return
+        answer = self._client(operation, outcome)
+        if answer.startswith("error:"):
+            raise StepFailed("SETUP FAILED", f"{operation!r} -> {answer!r}")
 
     def _settle(self, label, timeout, outcome):
         """Wait until the client reports the world around the player loaded and built."""

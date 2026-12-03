@@ -45,6 +45,7 @@ later) weigh more when choosing what to automate.
 | Config and upgrade compatibility | ~4 | few | 0.14.0 | upgradeTest |
 | Thread safety and performance | ~7 | ~8 | 0.4.0-beta | Not covered, no recent cases |
 | Changelog house style (em dash, semicolon) | 0 | 1 | 2026-09 | **New: pre-commit hook** |
+| PR gate shell parsing holes (`claude_pr_gate.py`) | 0 | 13 in one week (2026-11-23 to 11-29) | 2026-11 | **New: fail closed.** An unterminated `<<` no longer drops the rest of the command, and a command with an unclosed quote that mentions git or gh is denied. The hand-written scanners stay as precision, not as the guard |
 
 ## New checks
 
@@ -165,6 +166,27 @@ The messages give the file, the line and the missing path. Paths inside each
 
 Reproduction: rename `docs/merge_policy.md`, or remove a skill directory that
 `AGENTS.md` lists.
+
+### PR gate fail closed (claude_pr_gate.py)
+
+The gate found `git push` and `gh pr create` with hand-written scanners that
+approximate the shell. `strip_heredocs` dropped every line after a `<<` until
+its delimiter line, so a left shift it took for a heredoc (`let "a = 1 << 2"`,
+`$[ ]`, `<<` in quotes) hid the rest of the command, and 13 fixes in one week
+closed such holes one case at a time. Now a `<<` whose delimiter line never
+follows is not a heredoc and the text stays checked, and `_shell_tokens` raises
+instead of falling back to `split()` on an unclosed quote. `evaluate` denies
+that command when it mentions `git` or `gh`, with a pointer to
+`CHRONODAWN_PR_GATE_SKIP`. Internal errors still fail open.
+
+Reproduction: on the tree before this change, the new tests
+`test_unterminated_heredoc_is_not_dropped`,
+`test_unterminated_heredoc_after_closed_one_keeps_only_the_open_tail`,
+`test_unclosed_quote_is_denied_with_skip_hint` and
+`test_unclosed_quote_passes_with_skip_reason` fail (4 failures), and
+`python3 -m unittest discover -s scripts/hooks/tests -t .` passes on the
+current tree (76 tests). By hand, `git commit -m "x" && let "a = 1 << 2"; git
+push` followed by a second line used to yield no `push` from `find_commands`.
 
 ### validateRepoConventions
 

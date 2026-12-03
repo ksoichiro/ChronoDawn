@@ -50,11 +50,13 @@ the screen is locked or other windows cover the game window. Both loaders
 were checked on a locked Mac.
 
 The same agent also acts as the player. It clicks the game's own use and
-attack key mappings (one click, or held down until a condition is met), reads the title of the open screen, and clicks, scrolls
+attack key mappings (one click, or held down until a condition is met), presses and holds the movement, jump, sneak, sprint and
+inventory keys, reads the title of the open screen, and clicks, scrolls
 and hovers inside it, so player input needs no Accessibility permission
 either and works on a locked Mac. Screen input tries the 1.21.1 click
 methods first and falls back to the 26.x ones (`MouseButtonEvent`, buttons
 numbered from 1). Scenarios keep counting buttons the 1.21.1 way (left 0).
+Key steps work on 1.21.1 and 26.3.
 
 The agent calls Minecraft by name: Mojang names on NeoForge and intermediary
 names on Fabric 1.21.1. Minecraft 26.x is unobfuscated, so both loaders use
@@ -105,7 +107,7 @@ first-pass image check flags a screenshot.
 3. The agent attaches `sheet.png` to the PR or the task and keeps working
    through the PR. It does not wait for the owner.
 4. The owner answers OK or NG for each shot when they review the PR. Checks
-   a scenario cannot cover (typing, key presses, dragging, drawing a bow
+   a scenario cannot cover (typing, dragging, drawing a bow
    or another hold with no command that tells when to let go, other
    Minecraft versions) are listed in the PR as manual checks. Mining a block
    in survival is not one of them: use a held `attack` (see "Player input and
@@ -196,6 +198,27 @@ These step types act in the client instead of over RCON:
   and ends on its count). A bow has no such end condition: the arrow only
   exists after the release, so drawing one is a manual check.
 
+- `{"key": "inventory"}` presses a key once. The names are `forward`, `back`,
+  `left`, `right`, `jump`, `sneak`, `sprint` and `inventory`. The key is the
+  game's own mapping, so the step opens the inventory with no crafting table.
+  Pair it with a `screen` step. It fails while a screen is open. Only
+  `inventory` can be pressed once: the other keys are read while held, so
+  they need `hold` or `until`.
+- `{"key": ["sneak", "forward"], "hold": 2}` holds the keys for that many
+  seconds and releases them, also when the step fails.
+- `{"key": "forward", "until": "command", "match": "regex", "timeout": 10}`
+  holds the key and runs the command every quarter second until the reply
+  matches, then releases. Running out of time is `SETUP FAILED`. Prefer it to
+  `hold` for walking to a place: the arrival test is a command such as
+  `execute if entity @p[name=${player},x=14,dx=30,y=199,dy=3,z=-3,dz=6]`,
+  so it does not depend on the walking speed. Use `hold` when the time is
+  what matters, for example how far a sneaking player gets in a second.
+  Set the game mode the check needs first (`gamemode creative ${player}` or
+  `survival`), since jumping and sneaking mean different things in
+  spectator. Teleport the player
+  facing the way to walk (`tp ${player} x y z yaw pitch`) and add a `settle`
+  before the key step, since the client applies a teleport a moment late.
+
 - `{"click": [dx, dy], "button": 0}` clicks inside the open screen. The
   coordinates are GUI-scaled and relative to the screen center (x right, y
   down), so they do not depend on the window size. The step fails when
@@ -215,8 +238,8 @@ These step types act in the client instead of over RCON:
 To click a list, work out the positions from the screen's code and check them
 on a shot. `chronicle-wayside-features.json` explains the Chronicle layout in
 its description, and a trader's offer buttons are 20 high from y -56 at x -90.
-There is no step for a key press, so open a container screen by using a block
-or entity, and use a crafting table to show the inventory.
+Open a container screen by using a block or entity. The player inventory
+opens with `{"key": "inventory"}`.
 
 Spectators cannot use or attack, so switch the player first with
 `"gamemode creative ${player}"` (or `survival`). Aim by teleporting the
@@ -269,6 +292,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `wolf-spawn-forest` | Wolves generate in the forest (a 240 block square is force-loaded, since a chunk gets a creature pack with only about a 10% chance). It locates the forest from -1120 1184, the largest forest within 1536 blocks of 0 0 with the scenario seed. Around the forest nearest to 0 0 only about 12% of the square is forest, and on 26.3 no wolf spawned there on any platform. Spawns made with the chunks depend only on the seed and the chunk, so a run on one Minecraft version always gets the same wolves. Also checks that Temporal Grass is in `minecraft:wolves_spawnable_on`. There is no Dark Forest scenario: its canopy leaves the ground below light level 9, so no wolf spawns there |
 | `time-keeper-trade` | Right-clicking a Time Keeper opens its trading screen |
 | `time-keeper-chronite-trade` | The Chronite Shard buy-back trades (Emerald, Clockstone) complete in the trading screen |
+| `player-keys` | The `key` step: the inventory key opens the inventory, a held forward key walks the player onto a marked strip, and a held jump leaves the ground |
 | `daylight-detector-craft` | The Chronite Daylight Detector recipe crafts at a crafting table |
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
@@ -284,7 +308,7 @@ Dawn in a world, so every scenario that goes there enters at `0 0` first.
 Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
-(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), 128-143 with z 0 to 15 (`survival-mining-drops`), and x 196 to 247, z -4 to 47 in both dimensions
+(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), 128-143 with z 0 to 15 (`survival-mining-drops`), and x 196 to 247, z -4 to 47 in both dimensions
 (`sapling-root-dirt`).
 
 ## Scratch scenarios: reproduce a bug and check the fix
@@ -385,7 +409,7 @@ scenario.
 
 Write a `Manual checks:` line in the PR (`docs/merge_policy.md`) only for
 what hits one of the limits below, and name the limit as the reason:
-key presses, moving the player, a hold with no command that tells when to let go (drawing a
+a hold with no command that tells when to let go (drawing a
 bow), typing, dragging, more than one player,
 and Minecraft versions other than 1.21.1 and 26.3.
 
@@ -411,7 +435,7 @@ and Minecraft versions other than 1.21.1 and 26.3.
   `tick sprint 1500` for its tick-counting placer and awaits `tick query`
   instead.
 - Toasts (advancements, recipes) can appear in the top-right corner.
-- Input is one click at a time, or a mouse button held until a command
-  matches (`hold`). Moving, typing, key presses and dragging are not
-  supported, and neither is a hold with no command to end it, such as
-  drawing a bow.
+- Mouse input is one click at a time, or a button held until a command
+  matches (`hold`). A hold with no command to end it (drawing a bow), typing
+  and dragging are not supported. Keys can be pressed and held (`key` step),
+  but only the names the step lists.
