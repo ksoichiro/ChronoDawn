@@ -264,6 +264,8 @@ def find_commands(command, base_dir=None):
                     inherited = redirects if k == "pr" and not any(t.startswith("\x00stdin=") for t in a) else []
                     if inherited and d != cd_dir:
                         inherited = ["\x00stdin="]
+                    if k == "pr" and len(_simple_commands(_shell_tokens(strip_heredocs(inner)))) != 1:
+                        a = a + ["\x00stdin="]
                     found.append((k, a + inherited, d, s if s is not None else skip))
                 break
             if token == "git":

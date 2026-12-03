@@ -285,6 +285,7 @@ class GateTest(unittest.TestCase):
         self.assertIsNotNone(self.repo.evaluate("printf invalid > build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
         self.assertIsNotNone(self.repo.evaluate("printf invalid > ./build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
         self.assertIsNotNone(self.repo.evaluate("cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("bash -c 'cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md'"))
 
     def test_variable_body_requests_direct_file(self):
         self.change_behavior()
