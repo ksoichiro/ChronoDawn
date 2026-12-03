@@ -27,6 +27,11 @@ import java.util.function.Consumer;
  *   <li>{@code use}, {@code attack}: click the use (right) or attack (left)
  *       mouse button once. The game acts on it in its next tick, on whatever
  *       the crosshair points at.</li>
+ *   <li>{@code key <name> press|down|up}: press one of the keys listed in
+ *       {@link #KEYS} once ({@code press}, for example to open the inventory),
+ *       or hold it ({@code down}) until {@code up}. Held keys move the player
+ *       or make it sneak, jump or sprint. The driver times the hold. A screen
+ *       releases every held key, so {@code down} fails while one is open.</li>
  *   <li>{@code close}: close the open screen, telling the server when it is a
  *       container screen.</li>
  *   <li>{@code screen}: report the title of the open screen, empty when none.</li>
@@ -89,6 +94,18 @@ public final class ScenarioShotAgent {
                     "field_1769", "field_1687", "method_2935", "method_12123",
                     "method_14151", "method_31477", "method_31479",
                     "method_3281", "method_3246"),
+    };
+
+    /** Key names a scenario may use: name, Mojang field, intermediary field in Options (1.21.1 Fabric). */
+    private static final String[][] KEYS = {
+            {"forward", "keyUp", "field_1894"},
+            {"back", "keyDown", "field_1881"},
+            {"left", "keyLeft", "field_1913"},
+            {"right", "keyRight", "field_1849"},
+            {"jump", "keyJump", "field_1903"},
+            {"sneak", "keyShift", "field_1832"},
+            {"sprint", "keySprint", "field_1867"},
+            {"inventory", "keyInventory", "field_1822"},
     };
 
     /** Mojang names that only Minecraft 26.x uses. */
@@ -242,6 +259,7 @@ public final class ScenarioShotAgent {
                         case "", "shot" -> shoot(dir, name);
                         case "use" -> writeDone(dir, name, click(keyUse));
                         case "attack" -> writeDone(dir, name, click(keyAttack));
+                        case "key" -> writeDone(dir, name, key(args));
                         case "close" -> writeDone(dir, name, close());
                         case "screen" -> writeDone(dir, name, title());
                         case "click", "slot", "hover", "hover_slot", "scroll" ->
@@ -278,6 +296,44 @@ public final class ScenarioShotAgent {
             // the one in effect.
             Object mapping = key.get(options.get(minecraft));
             click.invoke(null, getDefaultKey.invoke(mapping));
+            return "ok";
+        }
+
+        private String key(String[] args) throws ReflectiveOperationException {
+            if (args.length != 3) {
+                return "error: key <name> press|down|up";
+            }
+            if (player.get(minecraft) == null && !args[2].equals("up")) {
+                return "error: no player in a world";
+            }
+            String[] entry = null;
+            for (String[] candidate : KEYS) {
+                if (candidate[0].equals(args[1])) {
+                    entry = candidate;
+                }
+            }
+            if (entry == null) {
+                return "error: unknown key " + args[1];
+            }
+            boolean pressing = args[2].equals("press");
+            boolean down = args[2].equals("down");
+            if (!pressing && !down && !args[2].equals("up")) {
+                return "error: key action is press, down or up, got " + args[2];
+            }
+            Object mapping = fieldOf(options.getType(), entry[1], entry[2]).get(options.get(minecraft));
+            Class<?> keyMapping = mapping.getClass();
+            if (down && screen.get(minecraft) != null) {
+                return "error: a screen is open: " + title();
+            }
+            if (pressing) {
+                // Same as use and attack: the game handles it in its next tick.
+                if (screen.get(minecraft) != null) {
+                    return "error: a screen is open: " + title();
+                }
+                click.invoke(null, getDefaultKey.invoke(mapping));
+            } else {
+                lookup(keyMapping, "setDown", "method_23481", boolean.class).invoke(mapping, down);
+            }
             return "ok";
         }
 
