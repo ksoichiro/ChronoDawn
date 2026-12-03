@@ -66,6 +66,16 @@ Each step is one of:
                                  instead of a fixed number of clicks with sleeps,
                                  for example to bone-meal a sapling until it
                                  grows.
+- {"input": "attack", "hold": true, "until": "command", "match": "regex", "timeout": 30}
+                                 Press the button and keep it down, running the
+                                 command every quarter second until its reply
+                                 matches, then release it (also when the step
+                                 fails). Running out of time is a SETUP FAILED.
+                                 Use it for what a single click cannot do: break
+                                 a block in survival (then check the drop with
+                                 "clear ${player} <item> 0"), draw a bow, raise a
+                                 shield. The test is the end condition, for
+                                 example "execute if block x y z air" for a block.
 - {"key": "inventory"}           Press a key once, like a player: forward, back,
                                  left, right, jump, sneak, sprint or inventory.
                                  Only inventory can be pressed once, the rest
@@ -121,6 +131,8 @@ DEFAULT_AWAIT_TIMEOUT = 120
 DEFAULT_SHOT_SETTLE = 30
 DEFAULT_SCREEN_TIMEOUT = 10
 DEFAULT_INPUT_REPEAT = 30
+DEFAULT_HOLD_TIMEOUT = 30
+HOLD_POLL_SECONDS = 0.25
 INPUTS = ("use", "attack", "close")
 KEYS = ("forward", "back", "left", "right", "jump", "sneak", "sprint", "inventory")
 DEFAULT_KEY_TIMEOUT = 10
@@ -190,7 +202,7 @@ _STEP_KEYS = {
     "shot": {"shot", "wait", "note", "settle", "reason", "expect"},
     "settle": {"settle"},
     "sleep": {"sleep", "reason"},
-    "input": {"input", "until", "match", "repeat"},
+    "input": {"input", "until", "match", "repeat", "hold", "timeout"},
     "key": {"key", "hold", "until", "match", "timeout"},
     "screen": {"screen", "check", "timeout"},
     "click": {"click", "button"},
@@ -230,6 +242,24 @@ def _screen_operation(step):
 def _kinds(step):
     kinds = [k for k in _STEP_KEYS if k in step]
     return [k for k in kinds if k != "settle"] if "shot" in kinds else kinds
+
+
+def _validate_hold(where, step):
+    if step.get("hold", False) is not True and "hold" in step:
+        raise ScenarioError(f"{where}: hold is true, got {step['hold']!r}")
+    if "timeout" in step and "hold" not in step:
+        raise ScenarioError(f"{where}: timeout needs hold")
+    if "hold" not in step:
+        return
+    if step["input"] == "close":
+        raise ScenarioError(f"{where}: close cannot be held")
+    if "until" not in step or "match" not in step:
+        raise ScenarioError(f"{where}: hold needs until and match, it ends when the command matches")
+    if "repeat" in step:
+        raise ScenarioError(f"{where}: repeat does not apply to hold")
+    if "timeout" in step and (not _is_number(step["timeout"]) or not 0 < step["timeout"] < float("inf")):
+        raise ScenarioError(f"{where}: timeout is a number of seconds above 0")
+
 
 
 def key_names(step):
@@ -304,6 +334,8 @@ def _validate_step(name, index, step):
         raise ScenarioError(f"{where}: button is a mouse button number, got {step['button']!r}")
     if kinds[0] == "slot" and step.get("action", "pickup") not in SLOT_ACTIONS:
         raise ScenarioError(f"{where}: action is one of {list(SLOT_ACTIONS)}, got {step['action']!r}")
+    if kinds[0] == "input":
+        _validate_hold(where, step)
     if kinds[0] == "input" and ("until" in step) != ("match" in step):
         raise ScenarioError(f"{where}: until and match go together")
     if kinds[0] == "input" and "repeat" in step and "until" not in step:
@@ -477,6 +509,9 @@ class Runner:
         return answer
 
     def _input_step(self, step, variables, outcome):
+        if step.get("hold"):
+            self._hold_step(step, variables, outcome)
+            return
         until = substitute(step["until"], variables) if "until" in step else None
         repeat = step.get("repeat", DEFAULT_INPUT_REPEAT) if until else 1
         for _ in range(repeat):
@@ -489,6 +524,29 @@ class Runner:
             if re.search(step["match"], self._command(until, outcome)):
                 return
         raise StepFailed("SETUP FAILED", f"{until!r} did not match /{step['match']}/ after {repeat} {step['input']!r}")
+
+    def _hold_step(self, step, variables, outcome):
+        button = step["input"]
+        until = substitute(step["until"], variables)
+        timeout = step.get("timeout", DEFAULT_HOLD_TIMEOUT)
+        answer = self._client(f"{button}_down", outcome)
+        if answer.startswith("error:"):
+            raise StepFailed("SETUP FAILED", f"input {button!r} hold -> {answer!r}")
+        # The finally releases the button even when a command fails.
+        try:
+            start = self.clock()
+            while True:
+                if re.search(step["match"], self._command(until, outcome)):
+                    return
+                if self.clock() - start >= timeout:
+                    raise StepFailed("SETUP FAILED", f"{until!r} did not match /{step['match']}/ in {timeout}s of holding {button!r}")
+                self.sleep(HOLD_POLL_SECONDS)
+        finally:
+            # Releasing must not hide the error that got us here.
+            try:
+                self.client(f"{button}_up")
+            except Exception:
+                pass
 
     def _key_step(self, step, variables, outcome):
         names = key_names(step)

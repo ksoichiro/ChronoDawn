@@ -884,6 +884,18 @@ and `gametest` read it (`cache-read-only`). Check the usage with
 `gh api repos/ksoichiro/ChronoDawn/actions/cache/usage` and revisit the cache
 settings when it passes 8 GB.
 
+That was not enough. `setup-gradle` saves a new entry per commit and never
+removes the old ones, and once a newer entry exists an older one is never
+restored. On 2026-12-02 the cache was back at 11.7 GB (87 entries, 7 GB of them
+`build` Gradle homes). A step at the end of the `build` job (pushes to `main`
+only) now deletes every entry except the newest of each key family, with the
+trailing commit sha or content hash removed from the key. It keeps two for
+`gradle-build-cache` (one entry per Minecraft version) and for
+`gradle-dependencies` (a few variants). The job has
+`actions: write` for this. The first push to `main` after the change clears the
+old backlog, and the expected total is about 3 GB plus the entries the push
+saves. Check the usage a few days after the merge.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
