@@ -282,6 +282,7 @@ class GateTest(unittest.TestCase):
         self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md <<< invalid"))
         command = "printf invalid > build/new.md\ngh pr create --body-file - < build/new.md\nprintf '\\n## Verification\\nMerge tier: D\\n'"
         self.assertIsNotNone(self.repo.evaluate(command))
+        self.assertIsNotNone(self.repo.evaluate("printf invalid > build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
 
     def test_variable_body_requests_direct_file(self):
         self.change_behavior()

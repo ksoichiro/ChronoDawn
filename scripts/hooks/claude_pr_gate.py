@@ -448,7 +448,7 @@ def pr_body(args, cwd, command):
             return command
         # A file the same command writes first (`cat > body.md <<EOF ...; gh pr create
         # --body-file body.md`) does not exist yet, but its heredoc is in the command.
-        if re.search(r">\s*['\"]?" + re.escape(value) + r"['\"]?(\s|$)", command):
+        if re.search(r">\s*['\"]?" + re.escape(value) + r"['\"]?(?=\s|[;|&)]|$)", command):
             return "" if from_stdin else command
         path = Path(value) if os.path.isabs(value) else Path(cwd) / value
         try:
