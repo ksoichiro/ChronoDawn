@@ -311,8 +311,11 @@ def _match_gh_pr_create(tokens, j):
     return None
 
 
-# A substitution in an assignment that prefixes `gh`: `X=$(...) gh`, `X=`...` env Y=1 gh`.
-_PREFIX_SUBSTITUTION = re.compile(r"\b\w+=(?:\$\([^)]*\)|`[^`]*`)(?:\s+\w+=\S+)*\s+(?:[\w/.-]+\s+)?gh\b")
+# A command substitution or process substitution anywhere in the command. The tokenizer cuts words at
+# `(`, so spellings such as `--head=$(...)`, `X="$(...)" gh` or `2>$(...)` cannot be told apart per argument.
+_SUBSTITUTION = re.compile(r"\$\(|`|<\(|>\(")
+# The body's own `$(cat file)` or `$(cat <<'EOF' ... )` (the heredoc text is already stripped).
+_OWN_BODY_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+(?:<<-?\s*(['\"]?)\w+\1|['\"]?[^\s()'\"]+['\"]?)\s*\)")
 
 
 def find_commands(command, base_dir=None):
@@ -361,9 +364,10 @@ def find_commands(command, base_dir=None):
             if token == "gh":
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
-                    # `X=$(cp invalid.md body.md) gh pr create ...` runs the substitution before gh reads the
-                    # body, but the tokenizer splits it into a separate command. Mark it in args instead.
-                    prefix = ["$("] if _PREFIX_SUBSTITUTION.search(stripped) else []
+                    # Any other substitution in the command (`X=$(cp invalid.md body.md) gh pr create ...`) runs
+                    # before gh reads the body. Mark it in args so pr_body treats the body as unknown.
+                    other = _OWN_BODY_SUBSTITUTION.sub("", stripped)
+                    prefix = ["$("] if _SUBSTITUTION.search(other) else []
                     found.append(("pr", args + prefix, cd_dir, skip))
                     break
     return found
