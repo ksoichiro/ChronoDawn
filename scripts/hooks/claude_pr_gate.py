@@ -311,6 +311,10 @@ def _match_gh_pr_create(tokens, j):
     return None
 
 
+# A substitution in an assignment that prefixes `gh`: `X=$(...) gh`, `X=`...` env Y=1 gh`.
+_PREFIX_SUBSTITUTION = re.compile(r"\b\w+=(?:\$\([^)]*\)|`[^`]*`)(?:\s+\w+=\S+)*\s+(?:[\w/.-]+\s+)?gh\b")
+
+
 def find_commands(command, base_dir=None):
     """Return [(kind, args, git_dir, skip)] for each `git push` ("push") and `gh pr create` ("pr").
 
@@ -323,7 +327,8 @@ def find_commands(command, base_dir=None):
     """
     found = []
     cd_dir = base_dir
-    for tokens in _simple_commands(_shell_tokens(strip_heredocs(command))):
+    stripped = strip_heredocs(command)
+    for tokens in _simple_commands(_shell_tokens(stripped)):
         if tokens[0] in ("cd", "pushd") and len(tokens) > 1:
             cd_dir = _join(cd_dir, tokens[1])
             continue
@@ -356,7 +361,10 @@ def find_commands(command, base_dir=None):
             if token == "gh":
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
-                    found.append(("pr", args, cd_dir, skip))
+                    # `X=$(cp invalid.md body.md) gh pr create ...` runs the substitution before gh reads the
+                    # body, but the tokenizer splits it into a separate command. Mark it in args instead.
+                    prefix = ["$("] if _PREFIX_SUBSTITUTION.search(stripped) else []
+                    found.append(("pr", args + prefix, cd_dir, skip))
                     break
     return found
 

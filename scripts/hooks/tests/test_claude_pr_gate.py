@@ -277,7 +277,8 @@ class GateTest(unittest.TestCase):
                         'gh pr create --title "$(cp invalid.md body.md)" --body-file body.md',
                         'gh pr create --title "$(cp invalid.md body.md)" --body-file=body.md',
                         'gh pr create --body-file body.md --title "`cp invalid.md body.md`"',
-                        'gh pr create --title t --body "$(cat body.md)" --head "$(cp invalid.md body.md)"'):
+                        'gh pr create --title t --body "$(cat body.md)" --head "$(cp invalid.md body.md)"',
+                        'X=$(cp invalid.md body.md) gh pr create --title t --body-file body.md'):
             message = self.repo.evaluate(command)
             self.assertIn("`## Verification` section", message or "", command)
 
