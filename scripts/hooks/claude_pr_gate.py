@@ -507,6 +507,12 @@ def pr_body(args, cwd, command):
         if name not in ("--body-file", "-F", "--body", "-b"):
             continue
         value = inline if inline or "=" in arg else (args[i + 1] if i + 1 < len(args) else "")
+        # A substitution in another argument (`--title "$(cp invalid.md body.md)"`) runs before gh reads
+        # the body and can rewrite the file or stdin the hook is about to inspect. The body cannot be
+        # known then, so return the command text, which fails the check unless it carries the body itself.
+        skipped = {i} if inline or "=" in arg else {i, i + 1}
+        if any(re.search(r"\$\(|`|<\(|>\(", other) for j, other in enumerate(args) if j not in skipped):
+            return command
         if name in ("--body", "-b"):
             m = _BODY_FROM_CAT.match(value.strip())
             if not m:
