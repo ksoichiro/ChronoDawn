@@ -1,12 +1,11 @@
 {
-  "description": "A survival player can walk up the Sentinel Outpost's interior stairs by holding the forward key. The structure template is placed in the overworld at x 160-188, z 0-28, y 200 (floor top at y 202), so the walk does not depend on terrain. The template carries spawners for Clockwork Sentinels, which kill a survival player in seconds, so the spawners are replaced with air after placing. The stairs start at template (17, 2, 18) and climb north to a platform at template y 9, then a second flight starts at template (11, 10, 11) and climbs south. Walking in from the doorway does not work as built: the lintel block at template (17, 4, 19) leaves too little headroom to step onto the first stair (a step lifts the head 0.5), so the scenario removes that one block first and then checks the rest of the climb. The player walks the first flight, turns west with a rotation-only tp (no key turns the view), walks along the platform, is lined up with the second flight by a tp on the flat platform, and walks that flight. Uses overworld x 160-191, z 0-31.",
+  "description": "A survival player can walk up the Sentinel Outpost's interior stairs by holding the forward key. The structure template is placed in the overworld at x 160-188, z 0-28, y 200 (floor top at y 202), so the walk does not depend on terrain. The template carries spawners for Clockwork Sentinels, which kill a survival player in seconds, so the spawners are replaced with air after placing. The stairs start at template (17, 2, 18) and climb north to a platform at template y 9, then a second flight starts at template (11, 10, 11) and climbs south. The player walks the first flight, turns west with a rotation-only tp (no key turns the view), walks along the platform, is lined up with the second flight by a tp on the flat platform, and walks that flight. Uses overworld x 160-191, z 0-31.",
   "steps": [
     "forceload add 160 0 191 31",
     {"command": "execute if loaded 174 200 15", "match": "Test passed", "await": true, "timeout": 60},
     "place template chronodawn:sentinel_outpost 160 200 0",
     "fill 160 200 0 188 224 28 minecraft:air replace minecraft:spawner",
     "fill 160 225 0 188 248 28 minecraft:air replace minecraft:spawner",
-    "setblock 177 204 19 minecraft:air",
     "tp ${player} 177.5 202 19.5 180 0",
     "gamemode survival ${player}",
     {"settle": 60},

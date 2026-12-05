@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3 blocks of one, within one second of the hit. Marks that are never used no
   longer pile up on the server.
 
+- The Sentinel Outpost entrance no longer blocks you. A quartz block above the
+  south doorway left too little headroom, so walking in stopped you at the door
+  and you could not step onto the first stair. The doorway is now clear in
+  newly generated outposts.
+
 ### Changed
 
 - New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
