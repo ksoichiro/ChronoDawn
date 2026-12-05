@@ -351,10 +351,10 @@ _SUBSTITUTION = re.compile(r"\$\(|`|<\(|>\(")
 # The body's own `$(cat file)` or `$(cat <<'EOF' ... )` (the heredoc text is already stripped).
 _OWN_BODY_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+(?:<<-?\s*(['\"]?)\w+\1|['\"]?[^\s()'\"]+['\"]?)\s*\)")
 # A substitution inside a heredoc body whose delimiter is not quoted. A backslash-escaped one is text.
-_HEREDOC_SUBSTITUTION = re.compile(r"(?<!\\)(?:\\\\)*(?:\$\(|`)")
+_HEREDOC_SUBSTITUTION = re.compile(r"(?<!\\)(?:\\\\)*(?:\$\((?!\()|`)")
 # `gh` followed by a substitution and then `pr create`, as in `gh --repo=$(...) pr create`.
 _GH_SUBSTITUTION_BEFORE_PR = re.compile(
-    r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s[^\n;&|]*?(?:\$\(|`|<\(|>\()[^\n]*?\bpr\s+(?:create|new)\b")
+    r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s[^\n;&|]*?(?:\$\(|`|<\(|>\()[^;&|]*?\bpr\s+(?:create|new)\b")
 
 
 _SKIP_ASSIGNMENT = re.compile(SKIP_VAR + r"=(?:\"([^\"]*)\"|'([^']*)'|(\S+))")
@@ -428,11 +428,10 @@ def find_commands(command, base_dir=None):
     # simple command and the loop above never sees it. Treat it as a `gh pr create` with a substitution.
     # Quotes and line continuations are dropped first, as the shell does (`gh -R $(...) "pr" create`).
     joined = re.sub(r"\\\n", "", stripped)
-    flat = re.sub(r"[\"']", "", joined)
+    flat = re.sub(r"[\"']", " ", joined)  # same length as `joined`, so positions carry over
     for m in _GH_SUBSTITUTION_BEFORE_PR.finditer(flat):
-        # The skip reason keeps its quotes, so read it from the line of `joined` that holds this `gh`.
-        line = joined.split("\n")[flat.count("\n", 0, m.start() + 1)]
-        before = line[:re.search(r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s", line).start()]
+        # The skip reason keeps its quotes, so read it from `joined` (the text in front of this `gh`).
+        before = joined[joined.rfind("\n", 0, m.start() + 1) + 1:m.start()]
         assigned = _SKIP_ASSIGNMENT.findall(before)
         skip = "".join(assigned[-1]).strip() if assigned else None
         found.append(("pr", ["$("], cd_dir, skip))
