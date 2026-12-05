@@ -338,6 +338,13 @@ def _match_gh_pr_create(tokens, j):
     return None
 
 
+# A command substitution or process substitution anywhere in the command. The tokenizer cuts words at
+# `(`, so spellings such as `--head=$(...)`, `X="$(...)" gh` or `2>$(...)` cannot be told apart per argument.
+_SUBSTITUTION = re.compile(r"\$\(|`|<\(|>\(")
+# The body's own `$(cat file)` or `$(cat <<'EOF' ... )` (the heredoc text is already stripped).
+_OWN_BODY_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+(?:<<-?\s*(['\"]?)\w+\1|['\"]?[^\s()'\"]+['\"]?)\s*\)")
+
+
 def find_commands(command, base_dir=None):
     """Return [(kind, args, git_dir, skip)] for each `git push` ("push") and `gh pr create` ("pr").
 
@@ -350,7 +357,8 @@ def find_commands(command, base_dir=None):
     """
     found = []
     cd_dir = base_dir
-    for tokens in _simple_commands(_shell_tokens(strip_heredocs(command))):
+    stripped = strip_heredocs(command)
+    for tokens in _simple_commands(_shell_tokens(stripped)):
         redirects = [t for t in tokens if t.startswith("\x00stdin=")]
         tokens = [t for t in tokens if not t.startswith("\x00stdin=")]
         if not tokens:
@@ -393,7 +401,10 @@ def find_commands(command, base_dir=None):
             if token == "gh":
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
-                    found.append(("pr", args + redirects, cd_dir, skip))
+                    # Substitutions outside the body can change the file before gh reads it.
+                    other = _OWN_BODY_SUBSTITUTION.sub("", stripped)
+                    prefix = ["$("] if _SUBSTITUTION.search(other) else []
+                    found.append(("pr", args + redirects + prefix, cd_dir, skip))
                     break
     return found
 
@@ -544,6 +555,12 @@ def pr_body(args, cwd, command):
         if name not in ("--body-file", "-F", "--body", "-b"):
             continue
         value = inline if inline or "=" in arg else (args[i + 1] if i + 1 < len(args) else "")
+        # A substitution in another argument (`--title "$(cp invalid.md body.md)"`) runs before gh reads
+        # the body and can rewrite the file or stdin the hook is about to inspect. The body cannot be
+        # known then, so return the command text, which fails the check unless it carries the body itself.
+        skipped = {i} if inline or "=" in arg else {i, i + 1}
+        if any(re.search(r"\$\(|`|<\(|>\(", other) for j, other in enumerate(args) if j not in skipped):
+            return command
         if name in ("--body", "-b"):
             m = _BODY_FROM_CAT.match(value.strip())
             if not m:

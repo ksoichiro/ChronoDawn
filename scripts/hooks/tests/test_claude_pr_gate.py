@@ -304,6 +304,28 @@ class GateTest(unittest.TestCase):
         escaped = BODY + r'Inspect \$PATH and \`check\`.'
         self.assertIsNone(self.repo.evaluate(f'gh pr create --body "{escaped}"'))
 
+    def test_substitution_in_another_argument_is_denied(self):
+        # `cp invalid.md body.md` runs before gh reads the body, so the file the hook sees is stale.
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("body.md", BODY)
+        self.repo.write("invalid.md", "Not verified in game.\n")
+        for command in ('gh pr create --title "`cp invalid.md body.md`" --body-file - < body.md',
+                        'gh pr create --title "$(cp invalid.md body.md)" --body-file body.md',
+                        'gh pr create --title "$(cp invalid.md body.md)" --body-file=body.md',
+                        'gh pr create --body-file body.md --title "`cp invalid.md body.md`"',
+                        'gh pr create --title t --body "$(cat body.md)" --head "$(cp invalid.md body.md)"',
+                        'X=$(cp invalid.md body.md) gh pr create --title t --body-file body.md',
+                        'X="$(cp invalid.md body.md)" gh pr create --title t --body-file body.md',
+                        'X=$(echo $(cp invalid.md body.md)) gh pr create --title t --body-file body.md',
+                        'gh pr create --title t --body-file body.md --head=$(cp invalid.md body.md)',
+                        'gh pr create --title t --body-file body.md --head $(cp invalid.md body.md)',
+                        'gh pr create --title t --body-file body.md 2>$(cp invalid.md body.md)',
+                        'gh pr create --title t --body-file body.md > >(cp invalid.md body.md)'):
+            message = self.repo.evaluate(command)
+            self.assertIn("`## Verification` section", message or "", command)
+
     def test_pr_create_without_verification_section_is_denied(self):
         self.change_behavior()
         self.add_scenario()
