@@ -336,7 +336,11 @@ class GateTest(unittest.TestCase):
                         'gh pr create --title t --body-file body.md <<EOF\n`cp invalid.md body.md`\nEOF',
                         'gh --repo=$(cp invalid.md body.md) pr create --title t --body-file body.md',
                         'gh --repo `cp invalid.md body.md` pr create --title t --body-file body.md',
-                        'gh -R $(cp invalid.md body.md) pr new --title t --body-file body.md'):
+                        'gh -R $(cp invalid.md body.md) pr new --title t --body-file body.md',
+                        '/usr/bin/gh --repo=$(cp invalid.md body.md) pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) pr "create" --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) "pr" create --title t --body-file body.md',
+                        'gh --repo=$(cp invalid.md body.md) \\\n pr create --title t --body-file body.md'):
             message = self.repo.evaluate(command)
             self.assertIn("`## Verification` section", message or "", command)
 
