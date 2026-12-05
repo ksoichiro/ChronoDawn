@@ -2,7 +2,10 @@ package com.chronodawn.items.artifacts;
 
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.TickEvent;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -144,10 +147,27 @@ public class ChronobladeAISkipHandler {
             // and stopping navigation prevents a follow-up step into melee range.
             mob.setTarget(null);
             mob.getNavigation().stop();
+            emitSkipFx(mob);
             return true;
         }
 
         return false;
+    }
+
+    /**
+     * Shows that the mark was consumed. Without a cue the player cannot tell the ability
+     * worked, since the only visible result is a mob quietly dropping its target.
+     */
+    private static void emitSkipFx(Mob mob) {
+        if (!(mob.level() instanceof ServerLevel level)) {
+            return;
+        }
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL,
+            mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 30, 0.3, 0.5, 0.3, 0.1);
+        level.sendParticles(ParticleTypes.CRIT,
+            mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 12, 0.3, 0.5, 0.3, 0.2);
+        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+            SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.6f);
     }
 
     /**

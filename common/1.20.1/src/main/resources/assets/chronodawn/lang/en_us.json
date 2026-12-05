@@ -328,8 +328,14 @@
   "item.chronodawn.temporal_amber_boots": "Temporal Amber Boots",
 
   "item.chronodawn.chronoblade": "Chronoblade",
+  "item.chronodawn.chronoblade.tooltip.1": "Temporal Strike: 25% chance on hit to mark the target",
+  "item.chronodawn.chronoblade.tooltip.2": "A marked mob that closes within 3 blocks within 1s has its attack cancelled",
   "item.chronodawn.time_tyrant_mail": "Time Tyrant's Mail",
+  "item.chronodawn.time_tyrant_mail.tooltip.1": "Temporal Rollback: 20% chance on a fatal hit to rewind to 3s ago (60s cooldown)",
+  "item.chronodawn.time_tyrant_mail.tooltip.2": "Does not work against /kill or the void",
   "item.chronodawn.echoing_time_boots": "Echoing Time Boots",
+  "item.chronodawn.echoing_time_boots.tooltip.1": "Temporal Echo: sprint while mobs within 16 blocks chase you to leave a decoy for 3s",
+  "item.chronodawn.echoing_time_boots.tooltip.2": "15s cooldown",
   "item.chronodawn.unstable_pocket_watch": "Unstable Pocket Watch",
 
   "item.chronodawn.portal_stabilizer.invalid_block": "You must use the Portal Stabilizer on a Clockstone Block frame",

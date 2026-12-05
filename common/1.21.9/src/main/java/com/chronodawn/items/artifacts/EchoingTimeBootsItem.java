@@ -7,6 +7,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 
 /**
  * Echoing Time Boots - Ultimate Boots with Decoy Summoning
@@ -40,5 +45,13 @@ public class EchoingTimeBootsItem extends Item {
                     ResourceLocation.fromNamespaceAndPath(ChronoDawn.MOD_ID, "echoing_time_boots")))
                 // Use humanoidArmor() to set up armor components
                 .humanoidArmor(TimeTyrantArmorMaterial.MATERIAL.value(), ArmorType.BOOTS);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay tooltipDisplay,
+                               Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, tooltipFlag);
+        tooltipAdder.accept(Component.translatable("item.chronodawn.echoing_time_boots.tooltip.1"));
+        tooltipAdder.accept(Component.translatable("item.chronodawn.echoing_time_boots.tooltip.2"));
     }
 }

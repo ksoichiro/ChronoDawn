@@ -297,6 +297,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `daylight-detector-craft` | The Chronite Daylight Detector recipe crafts at a crafting table |
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
+| `ultimate-artifact-tooltips` | The tooltips of the Chronoblade, Time Tyrant's Mail and Echoing Time Boots on hover |
 | `time-compass-needle` | The Time Compass needle points at its target while the player faces north, east, south and west, and is not locked on anything with no target (fast spinning needs a look in game) |
 | `survival-mining-drops` | Mining Chronite Ore and a potted Unstable Fungus in survival (held `attack`) drops the right items, and held `use` eats a golden apple |
 | `time-keeper-village` | The village placed near the first entry into Chrono Dawn |
@@ -310,7 +311,7 @@ Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
 (`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), 128-143 with z 0 to 15 (`survival-mining-drops`), x 160-191, z 0-31 (`sentinel-outpost-stairs`), and x 196 to 247, z -4 to 47 in both dimensions
-(`sapling-root-dirt`).
+(`sapling-root-dirt`), and x 250-265, z 0-15 (`ultimate-artifact-tooltips`).
 
 ## Scratch scenarios: reproduce a bug and check the fix
 
