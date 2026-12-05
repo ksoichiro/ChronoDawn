@@ -19,6 +19,8 @@
 //   validateBlockLootTables         — block ID ↔ loot table
 //   validateLoaderEntityRegistration — entity ↔ renderer/registration per loader
 //   validateMixinConfigs            — mixin config entries ↔ classes, no refmap
+//   validateRepoConventions         — workflow SHA pins, runner image, artifacts, Groovy url form
+//   validateAgentInstructionRefs    — paths and skills named in AGENTS.md/CLAUDE.md exist
 //
 // docs/bug_prevention.md maps past bug classes to these tasks.
 //
@@ -1553,6 +1555,326 @@ tasks.register('validateMixinConfigs') {
         } else {
             errors.each { logger.error("  ERROR: ${it}") }
             throw new GradleException("Mixin config validation failed with ${errors.size()} error(s)")
+        }
+    }
+}
+
+// ============================================================
+// Task: validateRepoConventions
+// ------------------------------------------------------------
+// AGENTS.md rules that were only prose: GitHub Actions `uses:` pinned to a
+// full commit SHA with a version comment, `runs-on` a fixed image, no Minecraft
+// JARs, mappings or world data in CI artifacts, and `url = '...'` instead of
+// `url '...'` in Groovy build files. The workflow YAML is read as text so that
+// no extra dependency is needed. Flow style (`- { uses: x }`), `runs-on` lists
+// and block scalars are handled, because the reviewer showed each one escaping.
+// A built-in self-test feeds known-bad samples to the checks first, so a
+// broken pattern fails the task instead of passing everything.
+// ============================================================
+def convIndent(String line) { line.length() - line.replaceFirst(/^ +/, '').length() }
+
+def convRunsOnLabels(List<String> lines, int i, String value) {
+    value = value.trim().replaceAll(/^['"]|['"]$/, '')
+    if (value.startsWith('[')) {
+        return value.replaceAll(/^\[|\]$/, '').split(',')*.trim().collect { it.replaceAll(/^['"]|['"]$/, '') }.findAll { it }
+    }
+    if (value && !(value ==~ /^[>|][+-]?$/)) return [value]
+    def labels = []
+    int base = convIndent(lines[i])
+    for (int k = i + 1; k < lines.size(); k++) {
+        def nxt = lines[k]
+        if (!nxt.trim() || nxt.trim().startsWith('#')) continue
+        if (convIndent(nxt) <= base) break
+        labels << nxt.trim().replaceFirst(/^-\s*/, '').split(' #')[0].trim().replaceAll(/^['"]|['"]$/, '')
+    }
+    return labels.findAll { it }
+}
+
+def convArtifactErrors(String rel, List<String> lines, int usesIndex, int stepIndent) {
+    int begin = usesIndex
+    // Patterns match the `path:` of upload-artifact: Mojang's property (JARs,
+    // mappings) and a player's world data must not be saved as CI artifacts.
+    def patterns = [
+        [~/(?i)\.jar\b/, 'a JAR file'],
+        [~/(?i)mappings?/, 'Minecraft mappings'],
+        [~/(^|[\/\s'"])run(\/|\s|$|['"])/, 'the run/ directory (game files and worlds)'],
+        [~/(?i)world/, 'world data'],
+        [~/(?i)saves/, 'world data (saves)'],
+        [~/(?i)\.minecraft|\.mca\b/, 'Minecraft game or region files'],
+    ]
+    def errors = []
+    int end = lines.size()
+    for (int j = usesIndex + 1; j < lines.size(); j++) {
+        def l = lines[j]
+        if (l.trim() && ((convIndent(l) <= stepIndent && l.trim().startsWith('-')) || convIndent(l) < stepIndent)) {
+            end = j
+            break
+        }
+    }
+    // `uses` need not be the first key of its step, so scan from the step's `-`.
+    for (int j = usesIndex - 1; j >= 0; j--) {
+        def l = lines[j]
+        if (!l.trim()) continue
+        if (convIndent(l) < convIndent(lines[usesIndex]) && l.trim().startsWith('-') && (l.indexOf('-') == stepIndent)) {
+            begin = j
+            break
+        }
+        if (convIndent(l) < stepIndent) break
+    }
+    for (int j = begin; j < end; j++) {
+        // `path:` may sit in a flow mapping (`with: {path: x}`), so search the line.
+        def pm = (lines[j] =~ /(?:^|[\s{,])path:\s*(.*)$/)
+        if (!pm.find()) continue
+        def value = [pm.group(1)]
+        int keyIndent = convIndent(lines[j])
+        for (int k = j + 1; k < end; k++) {
+            if (lines[k].trim() && convIndent(lines[k]) <= keyIndent) break
+            value << lines[k]
+        }
+        def joined = value.join('\n')
+        patterns.each { pat ->
+            if (pat[0].matcher(joined).find()) {
+                errors << "${rel}:${j + 1}: upload-artifact `path` matches ${pat[1]}. Never save Minecraft JARs, mappings or world data as CI artifacts".toString()
+            }
+        }
+    }
+    return errors
+}
+
+def convWorkflowErrors(String rel, String text) {
+    def errors = new LinkedHashSet<String>()
+    def lines = text.readLines()
+    int skipAbove = -1 // lines indented deeper than this belong to a `run: |` script, not to the workflow keys
+    lines.eachWithIndex { String line, int i ->
+        if (line.trim().startsWith('#')) return
+        if (skipAbove >= 0) {
+            if (!line.trim() || convIndent(line) > skipAbove) return
+            skipAbove = -1
+        }
+        if ((line =~ /(?:^|[\s{,-])run:\s*[>|][+-]?\s*$/).find()) skipAbove = convIndent(line)
+        def code = line.split(' #')[0]
+        // `uses:` can also appear in flow style (`- { uses: x@v1 }`).
+        def m = (line =~ /(?:^|[\s{,])uses:\s*['"]?([^\s'",}]+)['"]?(.*)$/)
+        if (m.find()) {
+            String target = m.group(1)
+            String rest = m.group(2)
+            if (!target.startsWith('./')) {
+                if (!(target ==~ /^[^@\s]+@[0-9a-f]{40}$/)) {
+                    errors << "${rel}:${i + 1}: `uses: ${target}` is not pinned to a full commit SHA. Run `pinact run -u` to pin it with the version as a trailing comment".toString()
+                } else if (!(rest ==~ /^[\s}]*#\s*\S.*/)) {
+                    errors << "${rel}:${i + 1}: `uses: ${target}` has no trailing version comment. Add `# vX.Y.Z` after the SHA (`pinact run -u` does it)".toString()
+                }
+                if (target.split('@')[0].contains('upload-artifact')) {
+                    // The step starts at its `-`, or at the key when `uses` is not first.
+                    int stepIndent = (line =~ /^\s*-\s/).find() ? line.indexOf('-') : convIndent(line) - 2
+                    errors.addAll(convArtifactErrors(rel, lines, i, stepIndent))
+                }
+            }
+        }
+        def r = (code =~ /(?:^|[\s{,])runs-on:\s*(.*?)\s*$/)
+        boolean runsOnInline = false
+        if (r.find()) {
+            runsOnInline = r.group(1) && !r.group(1).startsWith('[')
+            convRunsOnLabels(lines, i, r.group(1)).each { String label ->
+                if (!(label ==~ /^(ubuntu|macos|windows)-\d+(\.\d+)?(-arm|-intel|-xlarge)?$/)) {
+                    errors << "${rel}:${i + 1}: `runs-on` value `${label}` is not a fixed image. Use a versioned image such as `ubuntu-24.04`, not a `-latest` label or an expression".toString()
+                }
+            }
+        }
+        // A floating label anywhere (matrix lists, flow style) is caught by the label itself.
+        if (!runsOnInline) {
+            (code =~ /\b(?:ubuntu|macos|windows)-latest\b/).each { lm ->
+                errors << "${rel}:${i + 1}: `${lm}` is a floating runner label. Use `ubuntu-24.04`".toString()
+            }
+        }
+    }
+    return errors.toList()
+}
+
+def convGradleErrors(String rel, String text) {
+    // Groovy DSL: `url 'https://...'` is the deprecated method-call form. Gradle 9
+    // warns and Gradle 10 removes it, so the property assignment is required.
+    def errors = []
+    boolean inBlockComment = false
+    text.readLines().eachWithIndex { String line, int i ->
+        if (inBlockComment) {
+            if (line.contains('*/')) inBlockComment = false
+            return
+        }
+        if (line.trim().startsWith('/*') && !line.contains('*/')) {
+            inBlockComment = true
+            return
+        }
+        if (line.trim().startsWith('//')) return
+        // `url '...'`, `url(...)` and `url someValue` are all the deprecated call form.
+        if ((line =~ /(?<![\w.])[u]rl(?:\s*\(|\s+[^\s=])/).find()) {
+            errors << "${rel}:${i + 1}: use `url = '...'` instead of the call form (Gradle 9 deprecates the method-call form and Gradle 10 removes it)".toString()
+        }
+    }
+    return errors
+}
+
+tasks.register('validateRepoConventions') {
+    group = 'verification'
+    description = 'Verify workflow pins, runner images, CI artifacts and Groovy URL assignments'
+    doLast {
+        // Self-test: each known-bad sample must produce exactly the expected number of errors.
+        def sha = '3d3c42e5aac5ba805825da76410c181273ba90b1'
+        def good = "jobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n      - uses: ./.github/actions/local\n"
+        def artifact = { String path -> good + "      - uses: actions/upload-artifact@${sha} # v4\n        with:\n          name: x\n${path}\n      - run: ls *.jar\n" }
+        def samples = [
+            [good, 0],
+            [good.replace("@${sha} # v7.0.1", '@v4'), 1],
+            [good.replace(' # v7.0.1', ''), 1],
+            [good.replace('ubuntu-24.04', 'ubuntu-latest'), 1],
+            [good.replace('runs-on: ubuntu-24.04', "runs-on:\n      - ubuntu-latest"), 2],
+            [good + "    strategy:\n      matrix:\n        os: [ubuntu-latest]\n", 1],
+            [good + '      - { uses: actions/cache@v4 }\n', 1],
+            [artifact('          path: build/reports/'), 0],
+            [artifact('          path: build/libs/*.jar'), 1],
+            [artifact('          path: "run"'), 1],
+            [artifact("          path: |\n            build/reports\n            run/world"), 2],
+            [good + "      - uses: actions/upload-artifact@${sha} # v4\n        with: {name: x, path: build/mod.jar}\n", 1],
+            [good + "      - name: up\n        with:\n          path: build/x.jar\n        uses: actions/upload-artifact@${sha} # v4\n", 1],
+            [good + "      - run: |\n          echo\n          uses: a/b@v1\n", 0],
+        ]
+        samples.eachWithIndex { sample, int n ->
+            def got = convWorkflowErrors('sample.yml', sample[0]).size()
+            if (got != sample[1]) throw new GradleException("validateRepoConventions self-test: workflow sample ${n} gave ${got} errors, expected ${sample[1]}")
+        }
+        // Built from parts so that this file does not contain the forbidden form itself.
+        def u = 'ur' + 'l'
+        [["maven { ${u} = 'https://x' }", 0], ["maven { ${u} 'https://x' }", 1], ["  ${u}\t\"https://x\"", 1],
+         ["// ${u} 'https://x'", 0], ["maven.${u} = 'y'", 0], ["maven { ${u}('https://x') }", 1],
+         ["maven { ${u} uri('https://x') }", 1], ["/*\n  ${u} 'x'\n*/", 0]].eachWithIndex { sample, int n ->
+            def got = convGradleErrors('sample.gradle', sample[0].toString() + '\n').size()
+            if (got != sample[1]) throw new GradleException("validateRepoConventions self-test: gradle sample ${n} gave ${got} errors, expected ${sample[1]}")
+        }
+
+        def errors = []
+        def workflows = file("${rootDir}/.github/workflows")
+        (workflows.listFiles() ?: []).findAll { it.name.endsWith('.yml') || it.name.endsWith('.yaml') }.sort { it.name }.each { File f ->
+            errors.addAll(convWorkflowErrors(rootProject.relativePath(f), f.getText('UTF-8')))
+        }
+        // gradle/shared is a separate repository, so its files cannot be fixed here.
+        def skipDirs = ['.git', '.gradle', 'build', 'node_modules', 'run', '.worktrees', '.venv'] as Set
+        def shared = file("${rootDir}/gradle/shared")
+        def walk
+        walk = { File dir ->
+            (dir.listFiles() ?: []).sort { it.name }.each { File f ->
+                if (f.isDirectory()) {
+                    if (!skipDirs.contains(f.name) && f != shared) walk(f)
+                } else if (f.name.endsWith('.gradle')) {
+                    errors.addAll(convGradleErrors(rootProject.relativePath(f), f.getText('UTF-8')))
+                }
+            }
+        }
+        walk(rootDir)
+        if (errors.isEmpty()) {
+            logger.lifecycle('Repository convention check passed')
+        } else {
+            errors.each { logger.error("  ERROR: ${it}") }
+            throw new GradleException("Repository convention validation failed with ${errors.size()} error(s)")
+        }
+    }
+}
+
+// ============================================================
+// Task: validateAgentInstructionRefs
+// ------------------------------------------------------------
+// AGENTS.md and CLAUDE.md tell agents to read documents, run scripts and
+// load skills. When one of those is renamed or deleted, the instruction
+// cannot be followed and nothing else notices. Checks:
+//   - every @<path> import line exists;
+//   - every backticked repo-relative path under docs/, scripts/, .claude/,
+//     .codex/, .agents/, .github/, gradle/, props/ (and bare root *.md names)
+//     exists. Words of a command span are checked one by one, and a #anchor or
+//     :line suffix is cut. Markdown links and fenced blocks are not scanned.
+//     Skipped: placeholders and globs (<, >, *, {), local or
+//     generated files (build/, *.local.*), `.claude/hooks` (named only as a
+//     sandbox-protected directory, the repo has no such directory), and module directories such as
+//     common/ or neoforge/1.21.3, which are prose about the layout;
+//   - every skill listed under "Project Skills" has .claude/skills/<name>/SKILL.md;
+//   - .agents/skills is a symlink to .claude/skills (where Codex looks).
+// ============================================================
+tasks.register('validateAgentInstructionRefs') {
+    group = 'verification'
+    description = 'Verify files and skills named in AGENTS.md and CLAUDE.md exist'
+    doLast {
+        def root = rootDir.toPath()
+        def errors = []
+        int checked = 0
+        def optionalPaths = ['.claude/hooks'] as Set
+        def pathRoots = ['docs/', 'scripts/', '.claude/', '.codex/', '.agents/', '.github/', 'gradle/', 'props/']
+        ['AGENTS.md', 'CLAUDE.md'].each { String name ->
+            if (!new File(rootDir, name).isFile()) {
+                errors << "${name} does not exist"
+                return
+            }
+            def lines = new File(rootDir, name).readLines('UTF-8')
+            lines.eachWithIndex { String line, int i ->
+                def where = "${name}:${i + 1}"
+                def imp = line =~ /^@(\S+)\s*$/
+                if (imp.matches()) {
+                    checked++
+                    if (!new File(rootDir, imp.group(1)).exists()) {
+                        errors << "${where}: import @${imp.group(1)} does not exist"
+                    }
+                }
+                // A span may hold a command (`python3 scripts/x.py --flag`), so each
+                // whitespace-separated word is checked. A #anchor or :line suffix is cut.
+                (line =~ /`([^`]+)`/).each { match ->
+                    (match[1] as String).split(/\s+/).each { String word ->
+                        String token = word.replaceFirst(/(#.*|:\d+)$/, '')
+                        if (token =~ /[<>*{}]/ || token.startsWith('build/') || token.contains('.local.') ||
+                                optionalPaths.contains(token)) return
+                        boolean rooted = pathRoots.any { token.startsWith(it) }
+                        boolean rootMd = token ==~ /[A-Za-z0-9_.-]+\.md/
+                        if (!rooted && !rootMd) return
+                        checked++
+                        if (!new File(rootDir, token).exists()) {
+                            errors << "${where}: `${token}` does not exist"
+                        }
+                    }
+                }
+            }
+        }
+        // Skill names: bullets of the form "- `name`: ..." under "## Project Skills".
+        def agentLines = new File(rootDir, 'AGENTS.md').readLines('UTF-8')
+        int start = agentLines.findIndexOf { it.trim() == '## Project Skills' }
+        if (start < 0) {
+            errors << 'AGENTS.md: section "## Project Skills" not found'
+        } else {
+            int end = agentLines.size()
+            for (int j = start + 1; j < agentLines.size(); j++) {
+                if (agentLines[j].startsWith('## ')) { end = j; break }
+            }
+            int skills = 0
+            for (int j = start + 1; j < end; j++) {
+                def m = agentLines[j] =~ /^- `([a-z0-9-]+)`/
+                if (m.find()) {
+                    skills++
+                    checked++
+                    if (!new File(rootDir, ".claude/skills/${m.group(1)}/SKILL.md").isFile()) {
+                        errors << "AGENTS.md:${j + 1}: skill ${m.group(1)} has no .claude/skills/${m.group(1)}/SKILL.md"
+                    }
+                }
+            }
+            if (skills == 0) errors << 'AGENTS.md: no skills listed under "## Project Skills"'
+        }
+        def link = root.resolve('.agents/skills')
+        checked++
+        def target = root.resolve('.claude/skills')
+        if (!java.nio.file.Files.isSymbolicLink(link)) {
+            errors << '.agents/skills must be a symlink to .claude/skills'
+        } else if (!java.nio.file.Files.exists(target) || !java.nio.file.Files.isSameFile(link, target)) {
+            errors << ".agents/skills does not resolve to .claude/skills"
+        }
+        if (errors.isEmpty()) {
+            logger.lifecycle("Agent instruction reference validation passed: ${checked} references.")
+        } else {
+            errors.each { logger.error("  ERROR: ${it}") }
+            throw new GradleException("Agent instruction reference validation failed with ${errors.size()} error(s)")
         }
     }
 }

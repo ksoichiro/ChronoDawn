@@ -27,6 +27,15 @@ import java.util.function.Consumer;
  *   <li>{@code use}, {@code attack}: click the use (right) or attack (left)
  *       mouse button once. The game acts on it in its next tick, on whatever
  *       the crosshair points at.</li>
+ *   <li>{@code use_down}, {@code attack_down}: click the button, then hold it
+ *       until {@code use_up} or {@code attack_up}, for mining a block in
+ *       survival or eating. The driver decides when to release. A screen
+ *       releases the button on its own.</li>
+ *   <li>{@code key <name> press|down|up}: press one of the keys listed in
+ *       {@link #KEYS} once ({@code press}, for example to open the inventory),
+ *       or hold it ({@code down}) until {@code up}. Held keys move the player
+ *       or make it sneak, jump or sprint. The driver times the hold. A screen
+ *       releases every held key, so {@code down} fails while one is open.</li>
  *   <li>{@code close}: close the open screen, telling the server when it is a
  *       container screen.</li>
  *   <li>{@code screen}: report the title of the open screen, empty when none.</li>
@@ -89,6 +98,18 @@ public final class ScenarioShotAgent {
                     "field_1769", "field_1687", "method_2935", "method_12123",
                     "method_14151", "method_31477", "method_31479",
                     "method_3281", "method_3246"),
+    };
+
+    /** Key names a scenario may use: name, Mojang field, intermediary field in Options (1.21.1 Fabric). */
+    private static final String[][] KEYS = {
+            {"forward", "keyUp", "field_1894"},
+            {"back", "keyDown", "field_1881"},
+            {"left", "keyLeft", "field_1913"},
+            {"right", "keyRight", "field_1849"},
+            {"jump", "keyJump", "field_1903"},
+            {"sneak", "keyShift", "field_1832"},
+            {"sprint", "keySprint", "field_1867"},
+            {"inventory", "keyInventory", "field_1822"},
     };
 
     /** Mojang names that only Minecraft 26.x uses. */
@@ -242,6 +263,11 @@ public final class ScenarioShotAgent {
                         case "", "shot" -> shoot(dir, name);
                         case "use" -> writeDone(dir, name, click(keyUse));
                         case "attack" -> writeDone(dir, name, click(keyAttack));
+                        case "use_down" -> writeDone(dir, name, hold(keyUse, true));
+                        case "use_up" -> writeDone(dir, name, hold(keyUse, false));
+                        case "attack_down" -> writeDone(dir, name, hold(keyAttack, true));
+                        case "attack_up" -> writeDone(dir, name, hold(keyAttack, false));
+                        case "key" -> writeDone(dir, name, key(args));
                         case "close" -> writeDone(dir, name, close());
                         case "screen" -> writeDone(dir, name, title());
                         case "click", "slot", "hover", "hover_slot", "scroll" ->
@@ -281,6 +307,65 @@ public final class ScenarioShotAgent {
             return "ok";
         }
 
+        /**
+         * Hold or release a mouse button. Holding clicks once first, because
+         * the game starts breaking a block or using an item on the click and
+         * only keeps going while the button stays down.
+         */
+        private String hold(Field key, boolean down) throws ReflectiveOperationException {
+            Object mapping = key.get(options.get(minecraft));
+            Method setDown = lookup(mapping.getClass(), "setDown", "method_23481", boolean.class);
+            if (!down) {
+                // Releasing is always allowed, so a failed step can clean up.
+                setDown.invoke(mapping, false);
+                return "ok";
+            }
+            String error = click(key);
+            if (!error.equals("ok")) {
+                return error;
+            }
+            setDown.invoke(mapping, true);
+            return "ok";
+        }
+
+        private String key(String[] args) throws ReflectiveOperationException {
+            if (args.length != 3) {
+                return "error: key <name> press|down|up";
+            }
+            if (player.get(minecraft) == null && !args[2].equals("up")) {
+                return "error: no player in a world";
+            }
+            String[] entry = null;
+            for (String[] candidate : KEYS) {
+                if (candidate[0].equals(args[1])) {
+                    entry = candidate;
+                }
+            }
+            if (entry == null) {
+                return "error: unknown key " + args[1];
+            }
+            boolean pressing = args[2].equals("press");
+            boolean down = args[2].equals("down");
+            if (!pressing && !down && !args[2].equals("up")) {
+                return "error: key action is press, down or up, got " + args[2];
+            }
+            Object mapping = fieldOf(options.getType(), entry[1], entry[2]).get(options.get(minecraft));
+            Class<?> keyMapping = mapping.getClass();
+            if (down && screen.get(minecraft) != null) {
+                return "error: a screen is open: " + title();
+            }
+            if (pressing) {
+                // Same as use and attack: the game handles it in its next tick.
+                if (screen.get(minecraft) != null) {
+                    return "error: a screen is open: " + title();
+                }
+                click.invoke(null, getDefaultKey.invoke(mapping));
+            } else {
+                lookup(keyMapping, "setDown", "method_23481", boolean.class).invoke(mapping, down);
+            }
+            return "ok";
+        }
+
         private String close() throws ReflectiveOperationException {
             Object localPlayer = player.get(minecraft);
             if (screen.get(minecraft) == null || localPlayer == null) {
@@ -294,8 +379,8 @@ public final class ScenarioShotAgent {
 
         /**
          * Input inside an open screen. These names are looked up when first
-         * used, because Minecraft 26.x changed the click methods and only the
-         * 1.21.1 shape is supported.
+         * used. Minecraft 26.x changed the click methods, so a click tries the
+         * 1.21.1 shape first and falls back to the 26.x one.
          */
         private String screenInput(String[] args) throws ReflectiveOperationException {
             Object localPlayer = player.get(minecraft);
@@ -332,10 +417,15 @@ public final class ScenarioShotAgent {
             switch (op) {
                 case "click" -> {
                     int button = args.length > 3 ? Integer.parseInt(args[3]) : 0;
-                    Method clicked = lookup(screenClass, "mouseClicked", "method_25402", double.class, double.class, int.class);
-                    Method released = lookup(screenClass, "mouseReleased", "method_25406", double.class, double.class, int.class);
-                    boolean handled = (boolean) clicked.invoke(current, x, y, button);
-                    released.invoke(current, x, y, button);
+                    boolean handled;
+                    try {
+                        Method clicked = lookup(screenClass, "mouseClicked", "method_25402", double.class, double.class, int.class);
+                        Method released = lookup(screenClass, "mouseReleased", "method_25406", double.class, double.class, int.class);
+                        handled = (boolean) clicked.invoke(current, x, y, button);
+                        released.invoke(current, x, y, button);
+                    } catch (NoSuchMethodException notThisVersion) {
+                        handled = clickWithEvent(current, screenClass, x, y, button);
+                    }
                     return handled ? "ok" : "error: nothing at " + args[1] + " " + args[2] + " took the click";
                 }
                 case "scroll" -> {
@@ -358,6 +448,32 @@ public final class ScenarioShotAgent {
             }
         }
 
+        /**
+         * Minecraft 26.x passes the click as a {@code MouseButtonEvent} and
+         * numbers the buttons from 1 (left 1, middle 2, right 3), where the
+         * scenarios and 1.21.1 count left 0, right 1, middle 2.
+         */
+        private boolean clickWithEvent(Object current, Class<?> screenClass, double x, double y, int button)
+                throws ReflectiveOperationException {
+            Class<?> infoClass = Class.forName("net.minecraft.client.input.MouseButtonInfo", true,
+                    minecraft.getClass().getClassLoader());
+            Class<?> eventClass = Class.forName("net.minecraft.client.input.MouseButtonEvent", true,
+                    minecraft.getClass().getClassLoader());
+            int mapped = switch (button) {
+                case 0 -> 1;
+                case 1 -> 3;
+                case 2 -> 2;
+                default -> button + 1;
+            };
+            Object info = infoClass.getConstructor(int.class, int.class).newInstance(mapped, 0);
+            Object event = eventClass.getConstructor(double.class, double.class, infoClass).newInstance(x, y, info);
+            Method clicked = lookup(screenClass, "mouseClicked", "method_25402", eventClass, boolean.class);
+            Method released = lookup(screenClass, "mouseReleased", "method_25406", eventClass);
+            boolean handled = (boolean) clicked.invoke(current, event, false);
+            released.invoke(current, event);
+            return handled;
+        }
+
         private String slotClick(Object localPlayer, String[] args) throws ReflectiveOperationException {
             int index = Integer.parseInt(args[1]);
             int button = args.length > 2 ? Integer.parseInt(args[2]) : 0;
@@ -369,15 +485,16 @@ public final class ScenarioShotAgent {
             Method handle = null;
             for (Method candidate : gameMode.getClass().getMethods()) {
                 Class<?>[] types = candidate.getParameterTypes();
-                if ((candidate.getName().equals("handleInventoryMouseClick") || candidate.getName().equals("method_2906"))
+                if ((candidate.getName().equals("handleInventoryMouseClick") || candidate.getName().equals("method_2906")
+                        || candidate.getName().equals("handleContainerInput"))
                         && types.length == 5 && types[3].isEnum()) {
                     handle = candidate;
                 }
             }
             if (handle == null) {
-                return "error: no handleInventoryMouseClick on this version";
+                return "error: no handleInventoryMouseClick or handleContainerInput on this version";
             }
-            // PICKUP and QUICK_MOVE are the first two constants of ClickType.
+            // PICKUP and QUICK_MOVE are the first two constants of ClickType (ContainerInput on 26.x).
             int ordinal = switch (action) {
                 case "pickup" -> 0;
                 case "quick_move" -> 1;

@@ -658,7 +658,15 @@ public static final RegistrySupplier<EntityType<MyEntity>> MY_ENTITY = ENTITIES.
    Outpost uses `sentinel_target` instead: rust streaks of cut copper running
    down seeded columns, plus Tuff, Mud Bricks and copper grime that fades out
    with height. A swap target must never be a swap source, or a second run
-   would weather the block again
+   would weather the block again. Use only blocks that every supported
+   version has: Tuff Stairs do not exist on 1.20.1, so the stair form of Tuff
+   is Andesite Stairs
+8. **Check the blocks against 1.20.1**: templates are saved on 1.21.1 and
+   converted for 1.20.1 at build time. A block that 1.20.1 does not have is
+   placed as air without an error. `StructureTemplateTest` fails on such a
+   block when it runs for 1.20.1. Replace it in the source template, or, when
+   1.20.1 has the same block under an older ID (`short_grass` was `grass`),
+   add the pair to `legacyBlockNames` in `common/1.20.1/build.gradle`
 
 ---
 
@@ -876,6 +884,18 @@ and `gametest` read it (`cache-read-only`). Check the usage with
 `gh api repos/ksoichiro/ChronoDawn/actions/cache/usage` and revisit the cache
 settings when it passes 8 GB.
 
+That was not enough. `setup-gradle` saves a new entry per commit and never
+removes the old ones, and once a newer entry exists an older one is never
+restored. On 2026-12-02 the cache was back at 11.7 GB (87 entries, 7 GB of them
+`build` Gradle homes). A step at the end of the `build` job (pushes to `main`
+only) now deletes every entry except the newest of each key family, with the
+trailing commit sha or content hash removed from the key. It keeps two for
+`gradle-build-cache` (one entry per Minecraft version) and for
+`gradle-dependencies` (a few variants). The job has
+`actions: write` for this. The first push to `main` after the change clears the
+old backlog, and the expected total is about 3 GB plus the entries the push
+saves. Check the usage a few days after the merge.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
@@ -890,6 +910,15 @@ that only show up as log warnings, such as NeoForge's biome mob category
 mismatch. Fix the cause where you can. Add a commented regex to the ignore
 file only for known issues, and remove it together with the fix. Pass
 `-Pprod_smoke_log_check=false` to skip the check for a single run.
+
+The test also forces every Mixin to be applied. A Mixin is applied only when
+its target class is loaded, and a server that starts and stops never loads some
+targets, so a wrong target or a remap failure would pass. `prodSmokeTest` writes
+the marker file `chronodawn-mixin-audit` into the server directory, and
+`MixinAuditHook` then calls `MixinEnvironment.audit()` while the server starts.
+A failure is logged as an ERROR and fails the log check above. The audit adds
+about one second. Pass `-Pprod_smoke_mixin_audit=false` to skip it for a single
+run. Client Mixins are not covered, because a dedicated server never loads them.
 
 ### Disk space with parallel work
 
@@ -1047,7 +1076,10 @@ docs: improve player guide boss strategies
 5. **Build All Loaders**: `./gradlew build`
 6. **Commit Changes**: Use conventional commits
 7. **Push to Fork**: `git push origin feature/my-feature`
-8. **Create Pull Request**: Target `main` branch
+8. **Create Pull Request**: Target `main` branch. The description should have,
+   for behavior changes, a test or scenario, and no `Merge tier:` line is needed from contributors. The steps,
+   the CI checks and the exemption lines are in [CONTRIBUTING.md](../CONTRIBUTING.md#pull-request-process),
+   and the tiers are in [merge_policy.md](merge_policy.md)
 
 ### Testing Requirements
 
@@ -1066,7 +1098,7 @@ Additional manual checks:
 - [ ] Manual testing completed (launch game, test feature)
 - [ ] No new warnings or errors in logs
 - [ ] Documentation updated (if applicable)
-- [ ] CI is green: `validate`, `build`, `prod-smoke` and `gametest` for 1.21.1 and 26.3. They cover `prodSmokeTest` and `runGameTest`/`runGameTestServer` for those two versions
+- [ ] CI is green: `Validate resources and data`, `Build and unit test`, `Production smoke test` and `GameTest` for 1.21.1 and 26.3, and `Merge tier`. They cover `prodSmokeTest` and `runGameTest`/`runGameTestServer` for those two versions. The `Nightly` workflow builds and unit tests the other versions after merges and does not run on pull requests (see [CONTRIBUTING.md](../CONTRIBUTING.md#ci-checks))
 - [ ] If this PR changes Mixin config or adds a new Minecraft version: `prodSmokeTest` also passes for the other versions you touch (see "Production Smoke Test" above, and the `verification-commands` skill)
 - [ ] GameTest servers may omit custom dimensions, so a dimension-dependent test can skip in CI. Check cross-dimension behavior in a normal client or server
 
@@ -1199,7 +1231,7 @@ Architectury Loom remaps Mixin targets directly in production JARs. Its legacy
 Mixin annotation processor is disabled, so a configured refmap name would point
 to a file that is not generated.
 
-See `AGENTS.md` → "Mixin Configuration" for full details. After changing Mixin
+See the `mixin-guide` skill and `AGENTS.md` → "Mixin Configuration" for details. After changing Mixin
 config, run the headless `prodSmokeTest` (Fabric/NeoForge, see "Production
 Smoke Test" above, and the `verification-commands` skill). `runGameTest`/`runGameTestServer` run in Loom's
 dev/mapped environment and can mask production remapping or injection failures.

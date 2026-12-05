@@ -467,6 +467,67 @@ class GateTest(unittest.TestCase):
             self.assertIsNotNone(self.repo.evaluate(f"git commit -m {quoted}\ngit push"))
         self.assertIsNotNone(self.repo.evaluate("echo ok # <<EOF\ngit push"))
 
+    def test_arithmetic_shift_is_not_a_heredoc(self):
+        for first in ("echo $((1 << shift))", "(( x = 1 << n ))", "echo $(( (1 << a) + (1 << b) ))"):
+            commands = gate.find_commands(f"{first}\ngit push origin main")
+            self.assertEqual(len(commands), 1, first)
+
+    def test_let_and_bracket_arithmetic_shift_is_not_a_heredoc(self):
+        for first in ("let x=1<<n", "let 'x = 1 << n' y=2", "echo $[1 << n]", "x=$[ 1<<n ] && echo $x",
+                      "let x=(1<<n)", "let 'x=(1<<n)'", "echo $[ a[1]<<n ]",
+                      "let x=(1+(2<<n))", "let \"x=1|2<<n\"", "let 'x=1;2<<n'", "echo $[ a[b[1]]<<n ]",
+                      "echo $[ '1]'<<n ]", "if true; then let x=1<<n",
+                      "echo it\\'s; let x=1<<n", "echo \"a\\\"b\"; let x=1<<n", "let x=1\\;2<<n",
+                      "case $a in x) let x=1<<n;; esac", "echo `let x=1<<n`",
+                      "echo $'it\\'s'; let x=1<<n", "let $'a\\'b;c<<n'",
+                      "echo \"$(let x=1<<n)\"", "echo \"`let x=1<<n`\"", "A=\"a b\" let x=1<<n",
+                      ">/dev/null let x=1<<n", "2>&1 let x=1<<n", "exec let x=1<<n",
+                      "if let x=1<<n; then :", "while let x=1<<n", "FOO=1 let x=1<<n", "time let x=1<<n",
+                      "builtin let x=1<<n", "! let x=1<<n"):
+            # strip_heredocs, not find_commands: some of these use `$'..'`, which shlex cannot split.
+            self.assertTrue(gate.strip_heredocs(f"{first}\ngit push origin main").endswith("git push origin main"), first)
+
+    def test_heredoc_after_let_or_bracket_still_strips_body(self):
+        for first in ("let x=1<<2; cat <<EOF", "echo $[1 << 2] | cat <<EOF", "let x=1 && cat <<EOF",
+                      "echo let x <<EOF", "grep let <<EOF", "let x=1 >f <<EOF",
+                      "echo \"do let it\" <<EOF", "echo 'a;let b' <<EOF", "echo \"so; let users\" <<EOF"):
+            command = f"{first}\ngit push\nEOF\ngit push origin main"
+            self.assertEqual(len(gate.find_commands(command)), 1, first)
+
+    def test_unterminated_heredoc_is_not_dropped(self):
+        for first in ("git commit -m x && let \"a = 1 << 2\"", "echo \"a << b\"", "echo '<<EOF'",
+                      "echo $(( 1 << 2 )) $(( 3 <<n ))"):
+            commands = gate.find_commands(f"{first}; git push origin main\ngit push origin main")
+            self.assertEqual(len([c for c in commands if c[0] == "push"]), 2, first)
+
+    def test_unterminated_heredoc_after_closed_one_keeps_only_the_open_tail(self):
+        command = "cat <<A\ngit push body\nA\ncat <<B\ngit push origin main"
+        self.assertEqual(len(gate.find_commands(command)), 1)
+
+    def test_closed_heredoc_body_is_dropped_when_a_later_one_on_the_line_is_open(self):
+        command = "cat <<A <<B\nx git push body\nA\ny\nz"
+        self.assertEqual(gate.find_commands(command), [])
+
+    def test_unclosed_quote_is_denied_with_skip_hint(self):
+        for command in ("git push origin 'feature", "echo \"x; gh pr create --fill"):
+            message = self.repo.evaluate(command)
+            self.assertIn("CHRONODAWN_PR_GATE_SKIP", message or "", command)
+
+    def test_unclosed_quote_without_git_or_gh_passes(self):
+        self.assertIsNone(self.repo.evaluate("echo don't"))
+
+    def test_unclosed_quote_passes_with_skip_reason(self):
+        command = 'CHRONODAWN_PR_GATE_SKIP="owner asked for it" git push origin \'feature'
+        self.assertIsNone(self.repo.evaluate(command))
+
+    def test_heredoc_in_nested_subshells_is_not_arithmetic(self):
+        command = "((cat <<EOF) | (cat))\ngit push body\nEOF\necho ok"
+        self.assertEqual(gate.find_commands(command), [])
+
+    def test_heredoc_after_arithmetic_still_strips_body(self):
+        command = "echo $((1 << 2)); cat <<EOF\ngit push\nEOF\ngit push origin main"
+        self.assertEqual(len(gate.find_commands(command)), 1)
+
     def test_inline_body_may_quote_the_skip_variable(self):
         self.change_behavior()
         self.add_scenario()
@@ -516,6 +577,24 @@ class GateTest(unittest.TestCase):
                               capture_output=True, text=True, check=True)
         self.assertEqual(proc.stdout, "")
         self.assertIn("skipped after an error", proc.stderr)
+
+
+    def test_codex_payload_is_denied_the_same_way(self):
+        # Codex sends more fields than Claude Code (turn_id, permission_mode, ...) and
+        # reads the same hookSpecificOutput deny shape, so one script serves both.
+        self.change_behavior()
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "turn_id": "t1", "tool_use_id": "u1",
+                   "permission_mode": "default", "model": "gpt", "session_id": "s", "transcript_path": None,
+                   "tool_input": {"command": "git push"}, "cwd": str(self.repo.root)}
+        proc = subprocess.run([sys.executable, str(SCRIPT)], input=json.dumps(payload),
+                              capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(proc.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_codex_hook_config_runs_the_gate_for_bash(self):
+        config = json.loads((SCRIPT.parents[2] / ".codex" / "hooks.json").read_text())
+        group = config["hooks"]["PreToolUse"][0]
+        self.assertEqual(group["matcher"], "^Bash$")
+        self.assertIn("scripts/hooks/claude_pr_gate.py", group["hooks"][0]["command"])
 
 
 if __name__ == "__main__":

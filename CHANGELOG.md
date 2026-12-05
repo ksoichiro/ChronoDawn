@@ -7,10 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an
+  enemy's next attack was recorded but never applied, so enemies kept attacking.
+  A marked mob now drops its target and stops moving the next time it is within
+  3 blocks of one, within one second of the hit. Marks that are never used no
+  longer pile up on the server.
+
 ### Changed
 
 - The PR gate now checks commands after quoted `<<` text and accepts a PR
   body redirected from a file with `--body-file -`.
+
+- New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
+  transition now looks up each 4 x 4 block biome cell once instead of once per
+  block, which cuts the work of the snow edge pass in these chunks to about
+  one tenth. The snow edge is the same, apart from a few blocks on exact biome
+  borders that may differ.
+
+- The Time Keeper Village is now placed a few ticks after the first arrival in
+  Chrono Dawn instead of in the arrival tick. The position search only uses
+  chunks that are already loaded, so it no longer generates terrain on the main
+  thread, which removes a stall of about two seconds when a new world's first
+  player enters the dimension.
+
+- The Master Clock and Phantom Catacombs boss room checks and the Time
+  Guardian spawn check now scan each chunk near the players once per pass
+  instead of once per player, which lowers the server tick cost when several
+  players stand close together. The Time Guardian range check still uses the
+  closest player.
+
+- While portals are unstable, leftover Chrono Dawn portal blocks are now
+  cleaned up once per second instead of every tick, and portals in unloaded
+  chunks are skipped. This removes a steady per-tick cost that grew with every
+  portal ever lit. A portal block that reappears can stay for up to one second.
+
+- The Master Clock boss room placement and the Clockwork Colossus engine room
+  check no longer scan every block of an area on the main thread. The Master
+  Clock search skips unloaded chunks instead of loading them, and the engine
+  room reads the loaded chunks' block entities and remembers the markers it
+  found, which reduces stutter near those structures.
+
+- Igniting a portal frame that already has a registry entry now reuses that
+  entry instead of registering a second one at the same position. Duplicates
+  no longer pile up, so a reload can no longer make the position point to an
+  old, deactivated entry. Existing duplicates in saved worlds are left as is.
+
+- The Portal Stabilizer recipe no longer unlocks just from holding
+  Clockstone. Only the Portal Stabilizer Blueprint from the Forgotten Library
+  unlocks it in the recipe book, so the library is the way to find the recipe
+  again. Recipes already unlocked in existing worlds stay unlocked. With
+  `doLimitedCrafting` off, the recipe can still be crafted without it.
+
+- Disabling `world.structures.forgotten_library` now warns that the Portal
+  Stabilizer Blueprint becomes unobtainable.
 
 - `scenarioCheck` now fails a screenshot whose mean brightness is below 15
   out of 255 (night or an unrendered frame), and a shot step can add an
@@ -42,7 +93,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Weathered Sentinel Outpost**: newly generated Sentinel Outposts now
   carry rust streaks of weathered copper running down the hull and a little
   Tuff and mud grime near the base, so the white hull no longer looks brand
-  new beside the older structures. Existing outposts are unchanged.
+  new beside the older structures. Weathered steps use Andesite Stairs, so the
+  staircase from the first to the second floor has no gap on 1.20.1. Existing
+  outposts are unchanged.
 - **Rocky mountain slopes**: steep slopes in the Chrono Dawn
   mountain biome now expose rock in newly generated terrain. Temporal Stone is
   mottled with Temporal Cobblestone, Mossy Temporal Cobblestone, and Duskstone.
@@ -80,6 +133,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Ancient Ruins grass on 1.20.1**: newly generated Ancient Ruins on
+  Minecraft 1.20.1 now have their short grass. The template used the grass ID
+  of newer versions, so 1.20.1 placed nothing there. Existing ruins are
+  unchanged.
 - **Time Compass needle points at its target**: the needle now turns toward
   the located structure when you hold the compass in the same dimension, and
   spins when the target is in another dimension or not yet found. It stayed

@@ -24,7 +24,10 @@ reason stays in the transcript for the owner to read.
 
 The procedure for agents is in .claude/skills/pr-gate/SKILL.md. Internal
 errors fail open (exit 0 without a decision), so a broken gate never blocks
-work, it only stops guarding.
+work, it only stops guarding. A command that mentions git or gh but that the
+gate cannot parse (an unclosed quote) fails closed: it is denied with a pointer
+to CHRONODAWN_PR_GATE_SKIP. A `<<` whose delimiter line never follows is not
+a heredoc, so the text after it is still checked.
 """
 import json
 import os
@@ -38,7 +41,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.merge_tier.classify import declared_tiers, glob_to_regex  # noqa: E402
+from scripts.merge_tier.classify import check_verification as check_ci_verification, declared_tiers, glob_to_regex  # noqa: E402
 
 SKIP_VAR = "CHRONODAWN_PR_GATE_SKIP"
 EXEMPTION_TRAILER = "Test-Exemption"
@@ -104,17 +107,123 @@ _OPERATOR_CHARS = "();<>|&\n"
 _PUSH_OPTIONS_WITH_VALUE = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
 
 
+# `let` starts a command: at the line start, after an operator, a compound-command keyword, a wrapper
+# word or environment assignments.
+_LET_START = re.compile(
+    r"(?:^|[;&|(){!`]|\b(?:then|do|else|elif|if|while|until|time|builtin|command|exec)\b)"
+    r"(?:\s*(?:[A-Za-z_][A-Za-z0-9_]*=(?:\"[^\"]*\"|'[^']*'|\S)*|\d*[<>]+&?\S*))*\s*(let)\s"
+)
+
+
+def _in_quote(line, index):
+    """True when `index` sits inside an unclosed quote, so `let` there is text and not a command."""
+    quote, ansi, opened, i = None, False, 0, 0
+    while i < index:
+        c = line[i]
+        if c == "\\" and (quote != "'" or ansi):
+            i += 2
+            continue
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote, ansi, opened = c, c == "'" and line[i - 1:i] == "$", i
+        i += 1
+    # A command substitution inside double quotes (`"$(let x=1<<n)"`) runs its own commands.
+    if quote == '"' and re.search(r"\$\(|`", line[opened:index]):
+        return False
+    return quote is not None
+
+
+def _span_end(line, start, open_char, close_char, stops):
+    """Index after the span that begins at `start`, or None when it never closes.
+
+    Quotes hide every character. `open_char` and `close_char` nest. Unquoted `stops` end a span
+    that has no closer (`let` arguments) at that character.
+    """
+    depth, quote, ansi, i = 0, None, False, start
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and (quote != "'" or ansi):
+            i += 2  # an escaped character is never a quote, bracket or stop; `$'..'` allows `\'`
+            continue
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote, ansi = c, c == "'" and line[i - 1:i] == "$"
+        elif c == open_char:
+            depth += 1
+        elif c == close_char:
+            depth -= 1
+            if depth < 0 or (close_char == "]" and depth == 0):
+                return i + 1 if close_char == "]" else i
+        elif depth == 0 and c in stops:
+            return i
+        i += 1
+    return len(line) if stops else None
+
+
+def _blank_let_and_bracket(line):
+    """Blank `$[...]` and the arguments of `let`, where `<<` is a left shift."""
+    chars = list(line)
+    for m in re.finditer(r"\$\[", line):
+        end = _span_end(line, m.start() + 1, "[", "]", "")
+        if end is not None:
+            chars[m.start():end] = " " * (end - m.start())
+    line = "".join(chars)
+    for m in _LET_START.finditer(line):
+        if _in_quote(line, m.start(1)):
+            continue
+        # Unquoted `;&|` and `>` end the arguments, and so does a `)` that closes an outer group.
+        end = _span_end(line, m.end(1), "(", ")", ";&|>")
+        line = line[:m.end(1)] + " " * (end - m.end(1)) + line[end:]
+    return line
+
+
+def _blank_arithmetic(line):
+    """Blank out arithmetic spans, where `<<` is a left shift and not a heredoc.
+
+    A `((...))` span is arithmetic only when the paren opened second closes right before the one opened
+    first. `((cat <<EOF) | (cat))` is nested subshells, so its heredoc stays visible.
+    `$[...]` and the arguments of `let` are arithmetic too.
+    """
+    out, i = [], 0
+    while i < len(line):
+        if line.startswith("((", i):
+            depth, j = 0, i + 1
+            while j < len(line):
+                if line[j] == "(":
+                    depth += 1
+                elif line[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            if depth == 0 and line.startswith(")", j + 1):
+                out.append(" " * (j + 2 - i))
+                i = j + 2
+                continue
+        out.append(line[i])
+        i += 1
+    return _blank_let_and_bracket("".join(out))
+
+
 def strip_heredocs(command):
-    """Drop heredoc bodies. They are data (a PR body, a file), not commands to gate."""
-    out, pending = [], []
+    """Drop heredoc bodies while preserving quoted and arithmetic shift operators."""
+    out, pending, bodies = [], [], []
     quote = None
     substitutions = []
     for line in command.split("\n"):
         if pending:
             if line.strip() == pending[0]:
                 pending.pop(0)
+                bodies.pop(0)
+            else:
+                bodies[0].append(line)
             continue
         out.append(line)
+        masked = _blank_arithmetic(line)
         i = 0
         while i < len(line):
             c = line[i]
@@ -135,14 +244,19 @@ def strip_heredocs(command):
                     quote = None
                 elif quote is None:
                     quote = c
-            elif quote is None and line.startswith("<<", i):
+            elif quote is None and masked.startswith("<<", i):
                 match = _HEREDOC.match(line, i)
                 if match:
                     pending.append(match.group(2))
+                    bodies.append([])
                     i = match.end()
                     continue
             i += 1
-    return "\n".join(out)
+    return "\n".join(out + [line for body in bodies for line in body])
+
+
+class UnparseableCommand(Exception):
+    """The command cannot be split into words, so the gate cannot tell what it runs."""
 
 
 def _shell_tokens(text):
@@ -152,8 +266,8 @@ def _shell_tokens(text):
     lexer.whitespace_split = True
     try:
         return list(lexer)
-    except ValueError:
-        return text.split()
+    except ValueError as e:
+        raise UnparseableCommand(str(e)) from e
 
 
 def _is_operator(token):
@@ -469,13 +583,12 @@ def check_pr_body(body):
         problems.append("a `## Verification` section")
     if not declared_tiers(body):
         problems.append("a `Merge tier:` line")
-    if not problems:
-        return None
-    return (
-        f"The pull request body lacks {' and '.join(problems)}. Pass the body with --body or --body-file and "
-        "fill it as step 4 of the independent-verification skill describes. For variable or unreadable bodies, "
-        "pass a file directly with --body-file <path>."
-    )
+    body_problems = check_ci_verification([], body)
+    if problems:
+        body_problems.insert(0, f"The pull request body lacks {' and '.join(problems)}. Pass the body with "
+                             "--body or --body-file and fill it as the independent-verification skill describes. "
+                             "For variable or unreadable bodies, pass a file directly with --body-file <path>.")
+    return " ".join(body_problems) or None
 
 
 # --- Entry -------------------------------------------------------------------
@@ -554,7 +667,17 @@ def pr_head(root, args):
 
 def evaluate(command, cwd):
     """Return the deny message for a Bash command, or None to let it run."""
-    found = find_commands(command)
+    try:
+        found = find_commands(command)
+    except UnparseableCommand as e:
+        # Only a command that could run git or gh matters. Others pass, as before.
+        if not re.search(r"\b(git|gh)\b", command) or re.search(SKIP_VAR + r"=[\"']?[^\"'\n]{10,}", command):
+            return None
+        return (
+            f"The PR gate (scripts/hooks/claude_pr_gate.py) cannot parse this command ({e}), so it cannot tell "
+            f"whether it runs `git push` or `gh pr create`. Simplify the command (close every quote), or prefix "
+            f"it with {SKIP_VAR}=\"<reason>\" when the owner asked for it."
+        )
     problems = []
     for kind, args, git_dir, skip in found:
         if skip is not None:

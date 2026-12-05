@@ -178,6 +178,13 @@ public final class RegistryDrivenTestGenerator {
     }
 
     /**
+     * Generates tests verifying portal frame construction, ignition, and dimension transition.
+     */
+    public static List<NamedTest> generatePortalTests() {
+        return PortalTests.generateTests(NamedTest::new);
+    }
+
+    /**
      * Generates tests verifying Faded Plains block placement rules.
      */
     public static List<NamedTest> generateFadedPlainsTests() {
@@ -314,8 +321,10 @@ public final class RegistryDrivenTestGenerator {
         all.addAll(generateAdvancementLoadedTests());
         all.addAll(generateAdvancementGrantTests());
         all.addAll(generateStructureTests());
+        all.addAll(generatePortalTests());
         all.addAll(generateFadedPlainsTests());
         all.addAll(TimelessMushroomTests.generateTests(NamedTest::new));
+        all.addAll(ChronobladeTemporalStrikeTests.generateTests(NamedTest::new));
         all.addAll(SundialGnomonTests.generateTests(NamedTest::new));
         all.addAll(MemorialPlateTests.generateTests(NamedTest::new));
         all.addAll(ChronoBloomTests.generateTests(NamedTest::new));
@@ -323,6 +332,7 @@ public final class RegistryDrivenTestGenerator {
         all.addAll(TimeWellTests.generateTests(NamedTest::new));
         all.addAll(StructureFoundationTests.generateTests(NamedTest::new));
         all.addAll(TimeCairnDialTests.generateTests(NamedTest::new));
+        all.addAll(TimeTyrantArmorTests.generateTests(NamedTest::new));
         all.addAll(WatchmakerCampLootTests.generateTests(NamedTest::new));
         all.addAll(WatchmakerChestTests.generateTests(NamedTest::new));
         all.addAll(BlockBreakProtectionTests.generateTests(NamedTest::new));

@@ -72,6 +72,7 @@ public class PlayerEventHandler {
     public static void register() {
         // Register server tick event to monitor player dimension changes
         TickEvent.SERVER_POST.register(server -> {
+            TimeKeeperVillagePlacer.tickPendingPlacement(server);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 ResourceKey<Level> currentDimension = player.level().dimension();
                 ResourceKey<Level> previousDimension = playerDimensions.get(player.getUUID());
@@ -93,6 +94,9 @@ public class PlayerEventHandler {
         // Grant Time Tyrant defeat advancement on login for players who weren't online during defeat.
         // Using PLAYER_JOIN instead of tick polling ensures advancement data is fully loaded.
         PlayerEvent.PLAYER_JOIN.register(PlayerEventHandler::checkAndGrantTyrantDefeatAdvancement);
+
+        // Drop the tracked dimension on logout so the map does not keep one entry per UUID
+        PlayerEvent.PLAYER_QUIT.register(player -> playerDimensions.remove(player.getUUID()));
 
         ChronoDawn.LOGGER.debug("Registered PlayerEventHandler");
     }

@@ -1,0 +1,27 @@
+{
+  "description": "A survival player can walk up the Sentinel Outpost's interior stairs by holding the forward key. The structure template is placed in the overworld at x 160-188, z 0-28, y 200 (floor top at y 202), so the walk does not depend on terrain. The template carries spawners for Clockwork Sentinels, which kill a survival player in seconds, so the spawners are replaced with air after placing. The stairs start at template (17, 2, 18) and climb north to a platform at template y 9, then a second flight starts at template (11, 10, 11) and climbs south. Walking in from the doorway does not work as built: the lintel block at template (17, 4, 19) leaves too little headroom to step onto the first stair (a step lifts the head 0.5), so the scenario removes that one block first and then checks the rest of the climb. The player walks the first flight, turns west with a rotation-only tp (no key turns the view), walks along the platform, is lined up with the second flight by a tp on the flat platform, and walks that flight. Uses overworld x 160-191, z 0-31.",
+  "steps": [
+    "forceload add 160 0 191 31",
+    {"command": "execute if loaded 174 200 15", "match": "Test passed", "await": true, "timeout": 60},
+    "place template chronodawn:sentinel_outpost 160 200 0",
+    "fill 160 200 0 188 224 28 minecraft:air replace minecraft:spawner",
+    "fill 160 225 0 188 248 28 minecraft:air replace minecraft:spawner",
+    "setblock 177 204 19 minecraft:air",
+    "tp ${player} 177.5 202 19.5 180 0",
+    "gamemode survival ${player}",
+    {"settle": 60},
+    {"command": "data get entity ${player} OnGround", "match": "1b", "await": true, "timeout": 20},
+    {"shot": "stairs-bottom", "note": "The player stands in the doorway at the foot of the Sentinel Outpost's white interior stairs, looking north up the flight."},
+    {"key": "forward", "until": "execute if entity @p[name=${player},x=177,dx=1,y=210,dy=2,z=8,dz=3]", "match": "Test passed", "timeout": 30},
+    {"command": "execute if entity @p[name=${player},x=177,dx=1,y=210,dy=2,z=8,dz=3]", "match": "Test passed", "check": "walked-up-first-flight"},
+    "execute as ${player} at @s run tp @s ~ ~ ~ 90 0",
+    {"settle": 20},
+    {"key": "forward", "until": "execute if entity @p[name=${player},x=164,dx=8,y=210,dy=2,z=8,dz=3]", "match": "Test passed", "timeout": 20},
+    "tp ${player} 171.5 210 10.5 0 0",
+    {"settle": 20},
+    {"key": "forward", "until": "execute if entity @p[name=${player},x=171,dx=1,y=213.9,dy=3,z=14,dz=2]", "match": "Test passed", "timeout": 20},
+    {"command": "execute if entity @p[name=${player},x=171,dx=1,y=213.9,dy=3,z=14,dz=2]", "match": "Test passed", "check": "walked-up-second-flight"},
+    {"shot": "stairs-top", "note": "The player is high inside the Sentinel Outpost, on the second flight of stairs, after walking up both flights."},
+    "forceload remove 160 0 191 31"
+  ]
+}

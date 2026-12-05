@@ -26,7 +26,7 @@ if [ -n "$changelog_added" ]; then
     fi
 fi
 
-if git diff --cached --name-only | grep -qE '^(common|fabric|neoforge|forge|gradle|scripts|props)/|^gradle\.properties$|\.gradle$'; then
+if git diff --cached --name-only | grep -qE '^(common|fabric|neoforge|forge|gradle|scripts|props|\.github)/|^gradle\.properties$|\.gradle$'; then
     if [ ! -f gradle/shared/build.gradle ]; then
         echo "pre-commit: gradle/shared is empty. Run: git submodule update --init gradle/shared" >&2
         exit 1

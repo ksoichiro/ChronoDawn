@@ -77,7 +77,7 @@ The author still raises the tier by hand when the content calls for it.
 <!-- merge-tier-rules:begin (generated from scripts/merge_tier/rules.json) -->
 | # | Tier | Paths | What |
 |---|---|---|---|
-| 1 | D | `CLAUDE.md`, `**/CLAUDE.md`, `AGENTS.md`, `**/AGENTS.md`, `.claude/**`, `.codex/**`, `**/SKILL.md` | Agent instructions and skills |
+| 1 | D | `CLAUDE.md`, `**/CLAUDE.md`, `AGENTS.md`, `**/AGENTS.md`, `.claude/**`, `.agents/**`, `.codex/**`, `**/SKILL.md` | Agent instructions and skills |
 | 2 | D | `.github/**`, `scripts/hooks/**`, `scripts/merge_tier/**`, `docs/merge_policy.md` | CI, Git hooks and this classifier |
 | 3 | D | `gradle/shared`, `gradle/shared/**`, `gradle/chronodawn-validation.gradle`, `gradle/version-sync.lock`, `gradle/disk-space-check.gradle`, `gradle/upgrade-test.gradle`, `gradle.properties`, `scripts/*_rules.json`, `prod-smoke-log-ignore.txt`, `upgrade-test-log-ignore.txt` | Validators, their rule files and settings. gradle.properties lists the validators that checkAll and validateAll run |
 | 4 | A (D when deleted) | `scripts/upgrade_test/tests/**`, `scripts/upgrade_test/layers/**`, `scripts/scenario_check/tests/**`, `scripts/scenario_check/scenarios/**` | Tests and test content for the verification drivers. Deleting one weakens a gate |
@@ -106,6 +106,22 @@ merge base and fails when the body declares a tier lower than the diff's.
 A higher declared tier passes. A body without a `Merge tier:` line passes with
 a hint, because only tier A auto-merge needs the line. The job summary lists
 every file with its tier and reason.
+
+The same check requires an added or modified unit test, GameTest or scenario
+when gameplay Java, assets, data, model sources or Mixin configuration change.
+Deleted tests do not count. Translations and `package-info.java` are excluded.
+Paths cannot establish whether a change actually affects behavior or whether a
+test covers it. When an existing test covers the change or no behavior changes,
+write `Test-Exemption: <reason>` in the PR body with at least 20 characters
+explaining the coverage or why no new test is needed. The check cannot judge
+the reason. The local Claude Code hook also accepts its existing commit trailer.
+
+Each statement containing `not verified in game` or `実機未確認` must be on a
+`Manual checks: <statement and reason>` line. The reason after removing the
+statement must have at least 20 characters and explain why a scenario cannot
+cover the check. Run the scenario where possible and attach its evidence as
+required by the PR rules. These mechanical checks do not establish that a test
+ran or that an exception is justified.
 
 The workflow runs the classifier and `rules.json` from the base branch, not
 from the pull request, so a pull request cannot lower its own tier by editing
@@ -152,6 +168,10 @@ the pull request is opened, a second reviewer tries to break the diff.
    uses the same model as the main agent, so the independence comes from the
    clean context and from the evidence rule below, not from a different
    model. It gets only the diff, the task text and the tier of the change.
+   When a Codex `auto-review` session cannot start such a subagent, the owner
+   starts the review as an Ask chat from the Agent tab of the fuda task, and
+   the agent saves the answer as `review.md`. The requirement stays
+   "required": it is not waived for Codex.
 2. **What it does.** It tries to break the change: edge cases, the other
    loader, the other Minecraft versions, existing worlds, and the bug classes
    in `bug_prevention.md` that match the touched files. It may run builds,
@@ -176,15 +196,18 @@ access and should not receive credentials for one. CI stays the deterministic
 evidence, and the reviewer covers what CI cannot: reading intent and trying
 cases nobody wrote a test for.
 
-A Claude Code hook (`scripts/hooks/claude_pr_gate.py`, configured in
-`.claude/settings.json`) enforces this locally. It denies `git push` and
+A hook (`scripts/hooks/claude_pr_gate.py`) enforces this locally. Claude Code
+runs it from `.claude/settings.json` and Codex from `.codex/hooks.json`, which
+use the same input and deny format. It denies `git push` and
 `gh pr create` while the reviewer has not reviewed the current diff, while a
 behavior change comes without a test or scenario, and while the pull request
 body lacks the Verification section. The `pr-gate` skill
 (`.claude/skills/pr-gate/SKILL.md`) lists the checks and the written
-exemptions. The gate covers agents only, since it reads files that exist only
-in the checkout that ran the review. The `Merge tier` CI check stays the
-floor for every pull request.
+exemptions. Codex skips a new or changed hook until the owner trusts it in
+`/hooks`, and its documentation calls tool hooks a guardrail, not a complete
+enforcement boundary (`docs/codex_skills_support.md`). The gate covers agents
+only, since it reads files that exist only in the checkout that ran the
+review. The `Merge tier` CI check stays the floor for every pull request.
 
 ## Auto-merge (tier A only)
 
@@ -325,7 +348,22 @@ The agent on the morning-check task:
    the morning-check task, with the pull request link, the declared and the
    computed tier, and what is wrong. The owner decides about the revert, so
    the agent changes no files, opens no pull request and reverts nothing.
-4. Comments the script's report on the morning-check task and stops. fuda
+4. Checks the nightly build of the versions that CI skips
+   (`.github/workflows/nightly.yml`) with
+   `gh run list --workflow nightly.yml --limit 3 --json databaseId,conclusion,createdAt,url`.
+   A skipped night is a success whose step summary says why. For a failed
+   run, `gh run view <id> --json jobs` lists the failed versions, and the
+   agent creates one fuda task with those versions and the run link, unless
+   a task for that run exists. It fixes nothing.
+5. Checks the nightly scenario check
+   (`.github/workflows/nightly-scenario.yml`, scenarioCheck on Fabric and
+   NeoForge for 1.21.1 and 26.3) the same way with
+   `gh run list --workflow nightly-scenario.yml --limit 3 --json databaseId,conclusion,createdAt,url`.
+   For a failed run, `gh run view <id> --json jobs` lists the failed loader
+   and version jobs. The log of a job names the failed scenario. The agent
+   creates one fuda task with the loader, the version, the scenario and the
+   run link, unless a task for that run exists. It fixes nothing.
+6. Comments the script's report on the morning-check task and stops. fuda
    does not let an agent close its own task, so the owner finishes it.
 
 The auto start runs the task only when the project is opted in and 07:00 is

@@ -12,6 +12,15 @@ there instead of keeping a list here. `<version>` below is the dotted version
 (`1.21.1`) in `-Ptarget_mc_version=` and the underscored form (`1_21_1`) in task
 names.
 
+## Setup and invocation rules
+
+- After a clone, and inside every new git worktree before any `./gradlew` command (a worktree starts with an empty `gradle/shared/`): `git submodule update --init`.
+- Each Gradle invocation selects one target version. Do not combine tasks from different versioned projects in one invocation. Run a separate command with the matching `-Ptarget_mc_version` for each version.
+- Do not run Gradle invocations for the same version concurrently: their resource processing tasks share output directories and can interfere with each other.
+- `checkAll` is expensive. For small changes, run the narrowest build, test or validation command that covers the affected version and loader.
+- When changing a NeoForge version, run the affected project's `clean` task before `prodSmokeTest`. The installed server cache is keyed by Minecraft version and can otherwise reuse the previous NeoForge runtime.
+- Minecraft 26.x development clients can outlive the game main method because launcher threads remain active. Shutdown workarounds that wait for the main thread must capture it from a runtime client event, not a parallel mod-loading event, and must be enabled only by the development run configuration.
+
 ## Command patterns
 
 - Clean: `./gradlew clean<version>` (for example `clean1_21_1`, `clean26_3`), or `./gradlew cleanAll`. `cleanAll` excludes 1.21.3.
@@ -38,9 +47,9 @@ Headless, no display required. Recommended after Mixin config changes or when ad
 Runs on 1.21.1 and 26.3 (`upgrade_test_mc_versions`). Opens a game window and is not part of `checkAll`. Run it before a release that touches registries, worldgen, configs, portals, advancements, equipment, or progression, see `docs/release_process.md`.
 
 - `./gradlew :fabric:upgradeTest :neoforge:upgradeTest -Ptarget_mc_version=1.21.1` (or `26.3`) builds a world with `upgrade_test_baseline_version` (0.8.0, or 0.13.0 on 26.3 via `props/26.3.properties`) and the latest release tag reachable from HEAD, upgrades it to the built JAR on production server+client runtimes, and fails on crashes or lost/changed data. Report: `<loader>/<version>/build/upgrade-test/report.txt`.
-- Run outside the sandbox (network, JVM forks, local ports). `-Pupgrade_test_sources=0.8.0,0.13.0`, `-Pupgrade_test_candidate_jar=<jar>` and `-Pupgrade_test_ports=<server>,<rcon>` override the defaults (`-Pscenario_check_ports` for scenarioCheck). Without them the driver reserves a free server/RCON port pair at run time (from 25700-25999, held with a lock file under `~/.cache/chronodawn/verify-locks`), so several checkouts can run the same task at once without `-P`.
+- Run without the agent sandbox (network, JVM forks, local ports). In Claude Code that means running outside the sandbox. In Codex, use a sandbox mode or approval that allows these. `-Pupgrade_test_sources=0.8.0,0.13.0`, `-Pupgrade_test_candidate_jar=<jar>` and `-Pupgrade_test_ports=<server>,<rcon>` override the defaults (`-Pscenario_check_ports` for scenarioCheck). Without them the driver reserves a free server/RCON port pair at run time (from 25700-25999, held with a lock file under `~/.cache/chronodawn/verify-locks`), so several checkouts can run the same task at once without `-P`.
 - Driver and setup layers live in `scripts/upgrade_test/`. New persisted content needs a layer named after the version that introduces it. Log ignores go in `upgrade-test-log-ignore.txt` (known issues only).
-- `./gradlew testUpgradeTestScripts` runs unit tests for the driver (they bind local ports, so also unsandboxed).
+- `./gradlew testUpgradeTestScripts` runs unit tests for the driver (they bind local ports, so also without the sandbox).
 
 ## Parallel verification
 
@@ -56,12 +65,12 @@ Several worktrees or agents on one machine. Details in `docs/developer_guide.md`
 1.21.1 and 26.3, tested on macOS. Opens a game window and is not part of `checkAll`. See `docs/scenario_check.md` and the `scenario-check` skill.
 
 - `./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1 [-Pscenario_check_scenarios=a,b]` (or `26.3`) boots the built JAR on a fresh world with production server+client, runs `scripts/scenario_check/scenarios/*.json` over RCON, and takes in-game screenshots. Use it instead of asking the owner to check in game. Read `<loader>/<version>/build/scenario-check/summary.md`, look at each shot against its note, then attach `sheet.png` to the PR or task for the owner.
-- Run outside the sandbox. Screenshots come from the game's framebuffer through a Java agent, so they need no Screen Recording permission and work while the Mac is locked.
+- Run without the agent sandbox. Screenshots come from the game's framebuffer through a Java agent, so they need no Screen Recording permission and work while the Mac is locked.
 - `./gradlew testScenarioCheckScripts` runs unit tests for the driver.
 - Before adding or editing a scenario, read the `scenario-check` skill. Wait on conditions (`settle`, `await`, `screen`, `input` with `until`) instead of fixed sleeps, and check the scenario's time in `summary.md`.
 - When a change needs an in-game check, do not stop and wait for the owner. If RCON commands and screenshots can cover the check, add or extend a scenario, run it on both 1.21.1 loaders (and both 26.3 loaders when the change affects 26.3), fix what the shots show is wrong, commit the scenario with the change, attach `sheet.png` to the PR or task, and continue through the PR. The owner answers OK or NG per shot later.
 - A scenario can also act as the player: one right-click or left-click on what the crosshair points at, opening a screen such as a trader, and checking the open screen's title (`input` and `screen` steps).
-- List only what a scenario cannot cover (typing or clicking inside a GUI screen, held or repeated input such as mining in survival, Minecraft versions other than 1.21.1 and 26.3) as manual checks in the PR body or task, and still continue. A `server-log` FAIL from a WARN that an existing task already tracks does not block the change. Name that task in the report.
+- List only what a scenario cannot cover (typing or clicking inside a GUI screen, a hold with no command that tells when to let go such as drawing a bow, Minecraft versions other than 1.21.1 and 26.3) as manual checks in the PR body or task, and still continue. A `server-log` FAIL from a WARN that an existing task already tracks does not block the change. Name that task in the report.
 
 ## Resource validation
 
@@ -69,9 +78,9 @@ Several worktrees or agents on one machine. Details in `docs/developer_guide.md`
 - `./gradlew validateData` checks data-pack cross-references (tag entries → registered IDs, recipe references, 1.21.4+ client items coverage).
 - `./gradlew validateTranslations` does cross-version translation key validation (entities, spawn eggs).
 - `./gradlew validateAll` runs every file-only validation that `checkAll` runs (`checkall_extra_tasks`). CI (`.github/workflows/ci.yml`) runs it with `-Plang_required_locales=en_us`, which turns missing non-English keys into warnings. The default in `gradle.properties` keeps `ja_jp` required for `checkAll` and releases. CI also passes `-Pvalidation_only=true`, which makes `settings.gradle` skip the version subprojects so Loom does not set up Minecraft. Validation tasks must therefore stay root-project, file-only tasks.
-- `validateVersionSync` fails when per-version copies that `gradle/version-sync.lock` records as identical start to differ. Apply the change to every listed version. Only when a version must differ for an era-specific reason, run `./gradlew updateVersionSyncLock` and commit the lock. The Claude Code PostToolUse hook in `.claude/settings.json` prints the stale copies right after an edit.
+- `validateVersionSync` fails when per-version copies that `gradle/version-sync.lock` records as identical start to differ. Apply the change to every listed version. Only when a version must differ for an era-specific reason, run `./gradlew updateVersionSyncLock` and commit the lock. In Claude Code, the PostToolUse hook in `.claude/settings.json` prints the stale copies right after an edit. Codex has no such hook, so run `./gradlew validateVersionSync` after editing a per-version copy.
 - CI (`.github/workflows/ci.yml`) runs `validate` (`validateAll` and `verifyFormalModels`), `build` (build and unit tests), `prod-smoke` (`:fabric:prodSmokeTest`, `:neoforge:prodSmokeTest`) and `gametest` (`:fabric:runGameTest`, `:neoforge:runGameTestServer`) on 1.21.1 and 26.3. Fabric and NeoForge run in separate Gradle invocations: in one invocation both loaders transform the shared common module concurrently, and the NeoForge jar intermittently resolved `@ExpectPlatform` calls to the Fabric implementation (`NoClassDefFoundError ...runtime.fabric.*Impl`). Never save Minecraft JARs, mappings or world data as CI artifacts. A failing `prod-smoke` job prints the server log tail in its last step.
-- GitHub Actions: pin every `uses:` to a full commit SHA with the version as a trailing comment, and pin `runs-on` to a fixed image (`ubuntu-24.04`), never `@vN` or `ubuntu-latest`. Update the actions with `GITHUB_TOKEN=$(gh auth token) mise exec pinact@5.0.1 -- pinact run -u` (run unsandboxed), then check that CI passes.
+- GitHub Actions: pin every `uses:` to a full commit SHA with the version as a trailing comment, and pin `runs-on` to a fixed image (`ubuntu-24.04`), never `@vN` or `ubuntu-latest`. Update the actions with `GITHUB_TOKEN=$(gh auth token) mise exec pinact@5.0.1 -- pinact run -u` (run without the sandbox), then check that CI passes.
 - When a Minecraft rename breaks a version that CI does not build, add a rule to `scripts/era_symbol_rules.json` (`validateEraSymbols`) in the same change.
 - `docs/bug_prevention.md` maps past bug classes to these checks and lists rejected checks. A new bug class goes there first. The pre-commit hook (`scripts/hooks/install.sh`, Git 2.54+) runs `validateAll`.
 
@@ -79,7 +88,7 @@ Several worktrees or agents on one machine. Details in `docs/developer_guide.md`
 
 - `./gradlew verifyFormalModels -Pvalidation_only=true` model-checks every `specs/tla/<Name>.tla` with TLC through a `verifyTla<Name>` task. It fails on a parse error, a violated invariant or property, or a deadlock, and prints the counterexample trace. Models, checked properties and how to add one are in `docs/formal_verification.md`.
 - CI runs it in the `validate` job after `validateAll`, and `checkAll` depends on it. It is not in `validateAll` or `checkall_extra_tasks`, so the pre-commit hook does not run it.
-- The first run downloads `tla2tools.jar` from the TLA+ GitHub release into the Gradle cache. Run Gradle unsandboxed as usual. A sandboxed `curl` or `java` run against the release needs `github.com` and `release-assets.githubusercontent.com` allowed.
+- The first run downloads `tla2tools.jar` from the TLA+ GitHub release into the Gradle cache. Run Gradle without the sandbox as usual. A sandboxed `curl` or `java` run against the release needs `github.com` and `release-assets.githubusercontent.com` allowed.
 - When you change a class that a model lists in its header (the portal handlers for `PortalProgression.tla`), update the model in the same commit and run the task.
 
 ## Full verification (`checkAll`)
