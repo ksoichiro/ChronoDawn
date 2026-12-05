@@ -307,6 +307,16 @@ class GateTest(unittest.TestCase):
         message = self.repo.evaluate(f'gh pr create --body "{BODY}Escaped \\$$$ pid."')
         self.assertIn("--body-file <path>", message)
 
+    def test_escaped_backslash_before_parameter_requests_direct_file(self):
+        # In double quotes `\\` is one backslash, so the `$` after it is not escaped.
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        for param in ("$1", "$HOME"):
+            with self.subTest(param=param):
+                message = self.repo.evaluate(f'gh pr create --body "{BODY}a \\\\{param}"')
+                self.assertIn("--body-file <path>", message)
+
     def test_protected_special_parameter_body_passes(self):
         self.change_behavior()
         self.add_scenario()

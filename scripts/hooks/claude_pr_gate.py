@@ -566,7 +566,10 @@ def pr_body(args, cwd, command):
             if not m:
                 literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|[;|&<>)]|$)", command)
                 # `$1`, `$?`, `$@` and `$$` are special and positional parameters the shell expands too.
-                if not literal and re.search(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{|[0-9?@$*#!-])|`)", value):
+                expands = re.compile(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{|[0-9?@$*#!-])|`)")
+                # shlex already turned `\\` into `\` in value, so an escaped backslash before a
+                # parameter (`\\$1`, which the shell expands) looks protected there. Read the raw command too.
+                if not literal and (expands.search(value) or ("\\" in value and expands.search(command))):
                     return ""
                 # Inline text. A `$(...)` in it is expanded only by the shell, so
                 # also search the command, which holds a heredoc it reads.
