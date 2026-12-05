@@ -266,6 +266,44 @@ class GateTest(unittest.TestCase):
         self.repo.write("build/pr-body.md", BODY)
         self.assertIsNone(self.repo.evaluate("gh pr create --title t --body-file build/pr-body.md"))
 
+    def test_pr_create_with_redirected_body_file(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("build/pr-body.md", BODY)
+        self.repo.write("build/invalid.md", "Not verified\n")
+        self.assertIsNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md"))
+        self.assertIn("Verification", self.repo.evaluate("gh pr create --body-file - < build/invalid.md"))
+        self.assertIsNone(self.repo.evaluate("< build/pr-body.md gh pr create --body-file -"))
+        self.assertIsNone(self.repo.evaluate("bash -c 'gh pr create --body-file -' < build/pr-body.md"))
+        self.repo.write("sub/build/pr-body.md", BODY)
+        self.assertIsNotNone(self.repo.evaluate("bash -c 'cd sub; gh pr create --body-file -' < build/invalid.md"))
+        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - 3< build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md <<< invalid"))
+        command = "printf invalid > build/new.md\ngh pr create --body-file - < build/new.md\nprintf '\\n## Verification\\nMerge tier: D\\n'"
+        self.assertIsNotNone(self.repo.evaluate(command))
+        self.assertIsNotNone(self.repo.evaluate("printf invalid > build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("printf invalid > ./build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("bash -c 'cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md'"))
+
+    def test_variable_body_requests_direct_file(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        message = self.repo.evaluate('BODY=$(cat build/pr-body.md); gh pr create --body "$BODY"')
+        self.assertIn("--body-file <path>", message)
+
+    def test_literal_markdown_body_with_shell_characters_passes(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        body = BODY + 'Run `./gradlew checkAll` and inspect $PATH.\n'
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'"))
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'; echo done"))
+        escaped = BODY + r'Inspect \$PATH and \`check\`.'
+        self.assertIsNone(self.repo.evaluate(f'gh pr create --body "{escaped}"'))
+
     def test_substitution_in_another_argument_is_denied(self):
         # `cp invalid.md body.md` runs before gh reads the body, so the file the hook sees is stale.
         self.change_behavior()
@@ -444,6 +482,12 @@ class GateTest(unittest.TestCase):
         self.change_behavior()
         command = "cat > build/notes.md <<'EOF'\ngh pr create --fill\ngit push\nEOF\necho done"
         self.assertIsNone(self.repo.evaluate(command))
+
+    def test_quoted_shift_does_not_hide_following_push(self):
+        self.change_behavior()
+        for quoted in ('"shift by 1 << shift"', "'shift by 1 << shift'"):
+            self.assertIsNotNone(self.repo.evaluate(f"git commit -m {quoted}\ngit push"))
+        self.assertIsNotNone(self.repo.evaluate("echo ok # <<EOF\ngit push"))
 
     def test_arithmetic_shift_is_not_a_heredoc(self):
         for first in ("echo $((1 << shift))", "(( x = 1 << n ))", "echo $(( (1 << a) + (1 << b) ))"):

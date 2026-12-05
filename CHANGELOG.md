@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The PR gate now checks commands after quoted `<<` text and accepts a PR
+  body redirected from a file with `--body-file -`.
+
 - New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
   transition now looks up each 4 x 4 block biome cell once instead of once per
   block, which cuts the work of the snow edge pass in these chunks to about

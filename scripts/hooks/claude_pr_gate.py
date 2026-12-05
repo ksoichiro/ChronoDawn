@@ -210,13 +210,10 @@ def _blank_arithmetic(line):
 
 
 def strip_heredocs(command):
-    """Drop heredoc bodies. They are data (a PR body, a file), not commands to gate.
-
-    A body counts only when its delimiter line follows. When it never does, the `<<` was not a heredoc
-    (a left shift the scanners above missed, or a `<<` inside quotes), so the lines after it are kept and
-    gated. A real heredoc that is never closed is a shell syntax error, so gating its text costs nothing.
-    """
-    out, pending, bodies = [], [], []  # bodies[i] holds the lines read so far for pending[i]
+    """Drop heredoc bodies while preserving quoted and arithmetic shift operators."""
+    out, pending, bodies = [], [], []
+    quote = None
+    substitutions = []
     for line in command.split("\n"):
         if pending:
             if line.strip() == pending[0]:
@@ -226,11 +223,36 @@ def strip_heredocs(command):
                 bodies[0].append(line)
             continue
         out.append(line)
-        found = [m.group(2) for m in _HEREDOC.finditer(_blank_arithmetic(line))]
-        pending.extend(found)
-        bodies.extend([] for _ in found)
-    # Bodies whose delimiter never came are not heredocs. Keep their text so it is gated.
-    return "\n".join(out + [l for body in bodies for l in body])
+        masked = _blank_arithmetic(line)
+        i = 0
+        while i < len(line):
+            c = line[i]
+            if quote is None and c == "#" and (i == 0 or line[i - 1] in " \t;|&()"):
+                break
+            if c == "\\" and quote != "'":
+                i += 2
+                continue
+            if quote != "'" and line.startswith("$(", i):
+                substitutions.append(quote)
+                quote = None
+                i += 2
+                continue
+            if quote is None and c == ")" and substitutions:
+                quote = substitutions.pop()
+            elif c in "'\"":
+                if quote == c:
+                    quote = None
+                elif quote is None:
+                    quote = c
+            elif quote is None and masked.startswith("<<", i):
+                match = _HEREDOC.match(line, i)
+                if match:
+                    pending.append(match.group(2))
+                    bodies.append([])
+                    i = match.end()
+                    continue
+            i += 1
+    return "\n".join(out + [line for body in bodies for line in body])
 
 
 class UnparseableCommand(Exception):
@@ -259,8 +281,13 @@ def _simple_commands(tokens):
         token = tokens[i]
         if _is_operator(token) and ("<" in token or ">" in token):
             # `2>&1`: drop the file descriptor number before the operator and the target after it.
+            descriptor = None
             if current and current[-1].isdigit():
-                current.pop()
+                descriptor = current.pop()
+            if token == "<" and descriptor in (None, "0") and i + 1 < len(tokens):
+                current.append("\x00stdin=" + tokens[i + 1])
+            elif "<" in token and descriptor in (None, "0"):
+                current.append("\x00stdin=")
             i += 2
             continue
         if _is_operator(token):
@@ -332,6 +359,10 @@ def find_commands(command, base_dir=None):
     cd_dir = base_dir
     stripped = strip_heredocs(command)
     for tokens in _simple_commands(_shell_tokens(stripped)):
+        redirects = [t for t in tokens if t.startswith("\x00stdin=")]
+        tokens = [t for t in tokens if not t.startswith("\x00stdin=")]
+        if not tokens:
+            continue
         if tokens[0] in ("cd", "pushd") and len(tokens) > 1:
             cd_dir = _join(cd_dir, tokens[1])
             continue
@@ -351,7 +382,13 @@ def find_commands(command, base_dir=None):
                 if flags:
                     inner = tokens[flags[0] + 1]
             if inner is not None:
-                found += [(k, a, d, s if s is not None else skip) for k, a, d, s in find_commands(inner, cd_dir)]
+                for k, a, d, s in find_commands(inner, cd_dir):
+                    inherited = redirects if k == "pr" and not any(t.startswith("\x00stdin=") for t in a) else []
+                    if inherited and d != cd_dir:
+                        inherited = ["\x00stdin="]
+                    if k == "pr" and len(_simple_commands(_shell_tokens(strip_heredocs(inner)))) != 1:
+                        a = a + ["\x00stdin="]
+                    found.append((k, a + inherited, d, s if s is not None else skip))
                 break
             if token == "git":
                 match = _match_git_push(tokens, j)
@@ -364,11 +401,10 @@ def find_commands(command, base_dir=None):
             if token == "gh":
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
-                    # Any other substitution in the command (`X=$(cp invalid.md body.md) gh pr create ...`) runs
-                    # before gh reads the body. Mark it in args so pr_body treats the body as unknown.
+                    # Substitutions outside the body can change the file before gh reads it.
                     other = _OWN_BODY_SUBSTITUTION.sub("", stripped)
                     prefix = ["$("] if _SUBSTITUTION.search(other) else []
-                    found.append(("pr", args + prefix, cd_dir, skip))
+                    found.append(("pr", args + redirects + prefix, cd_dir, skip))
                     break
     return found
 
@@ -528,16 +564,27 @@ def pr_body(args, cwd, command):
         if name in ("--body", "-b"):
             m = _BODY_FROM_CAT.match(value.strip())
             if not m:
+                literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|[;|&<>)]|$)", command)
+                if not literal and re.search(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{)|`)", value):
+                    return ""
                 # Inline text. A `$(...)` in it is expanded only by the shell, so
                 # also search the command, which holds a heredoc it reads.
                 return value + "\n" + command if "$(" in value else value
             value = m.group(2)
-        if not value or value == "-":
+        from_stdin = value == "-"
+        if from_stdin:
+            if ">" in command or len(_simple_commands(_shell_tokens(strip_heredocs(command)))) != 1:
+                return ""
+            redirects = [a.removeprefix("\x00stdin=") for a in args if a.startswith("\x00stdin=")]
+            if len(redirects) != 1 or re.search(r"[$`*?\[\]]", redirects[0]):
+                return ""
+            value = redirects[0]
+        if not value:
             return command
         # A file the same command writes first (`cat > body.md <<EOF ...; gh pr create
         # --body-file body.md`) does not exist yet, but its heredoc is in the command.
-        if re.search(r">\s*['\"]?" + re.escape(value) + r"['\"]?(\s|$)", command):
-            return command
+        if re.search(r">\s*['\"]?" + re.escape(value) + r"['\"]?(?=\s|[;|&)]|$)", command):
+            return "" if from_stdin else command
         path = Path(value) if os.path.isabs(value) else Path(cwd) / value
         try:
             return path.read_text(encoding="utf-8")
@@ -556,7 +603,8 @@ def check_pr_body(body):
     body_problems = check_ci_verification([], body)
     if problems:
         body_problems.insert(0, f"The pull request body lacks {' and '.join(problems)}. Pass the body with "
-                             "--body or --body-file and fill it as the independent-verification skill describes.")
+                             "--body or --body-file and fill it as the independent-verification skill describes. "
+                             "For variable or unreadable bodies, pass a file directly with --body-file <path>.")
     return " ".join(body_problems) or None
 
 
