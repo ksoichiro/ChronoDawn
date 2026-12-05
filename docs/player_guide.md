@@ -1049,6 +1049,9 @@ The Chronoblade, Time Tyrant Mail, Echoing Time Boots and Unstable Pocket Watch 
 
 #### Unstable Pocket Watch (Utility)
 - **Special Ability**: **Status Reversal** - Swap speed effects between you and nearby mobs (10 block radius, 30s cooldown)
+  - Only Speed and Slowness are swapped. Other effects stay where they are
+  - Your Speed and Slowness go to every mob in range, and you take the strongest Speed and the strongest Slowness among those mobs
+  - If no mob is in range, or neither you nor the mobs have Speed or Slowness, nothing happens and the cooldown is not used
 - **⚠️ Risk**: Can backfire if mobs have beneficial speed effects
 - **Recipe**: 3 Fragments of Stasis Core + 1 Unstable Hourglass + 1 Enhanced Clockstone
 - **Alternative recipe**: 1 Fragment of Stasis Core + 2 Clockwork Mechanisms + 1 Unstable Hourglass + 1 Enhanced Clockstone
