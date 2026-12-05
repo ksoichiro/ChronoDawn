@@ -565,7 +565,8 @@ def pr_body(args, cwd, command):
             m = _BODY_FROM_CAT.match(value.strip())
             if not m:
                 literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|[;|&<>)]|$)", command)
-                if not literal and re.search(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{)|`)", value):
+                # `$1`, `$?`, `$@` and `$$` are special and positional parameters the shell expands too.
+                if not literal and re.search(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{|[0-9?@$*#!-])|`)", value):
                     return ""
                 # Inline text. A `$(...)` in it is expanded only by the shell, so
                 # also search the command, which holds a heredoc it reads.
