@@ -50,7 +50,12 @@ public class TemporalEchoDecoyEntity extends Mob {
             serverLevel.sendParticles(
                 ParticleTypes.REVERSE_PORTAL,
                 this.getX(), this.getY() + 0.9, this.getZ(),
-                4, 0.25, 0.5, 0.25, 0.0
+                10, 0.25, 0.8, 0.25, 0.0
+            );
+            serverLevel.sendParticles(
+                ParticleTypes.END_ROD,
+                this.getX(), this.getY() + 0.9, this.getZ(),
+                2, 0.2, 0.8, 0.2, 0.0
             );
         }
     }
