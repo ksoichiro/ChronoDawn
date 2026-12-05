@@ -1,0 +1,89 @@
+{
+  "description": "The held input step breaks blocks in survival, which a single click cannot, so the loot tables run: mining Chronite Ore with an iron pickaxe drops Chronite Shards, a potted Unstable Fungus drops the pot and the fungus, and holding use eats one golden apple (one click would not finish it). Each result is checked in the player's inventory. Uses overworld x 128-143, z 0-15.",
+  "steps": [
+    "gamerule doMobSpawning false",
+    "forceload add 128 0 143 15",
+    {
+      "command": "execute if loaded 140 200 12",
+      "match": "Test passed",
+      "await": true,
+      "timeout": 60
+    },
+    "fill 128 200 0 143 200 15 minecraft:stone",
+    "fill 128 201 0 143 210 15 minecraft:air",
+    "setblock 131 202 3 chronodawn:chronite_ore",
+    "setblock 131 202 8 chronodawn:potted_unstable_fungus",
+    "gamemode survival ${player}",
+    "clear ${player}",
+    "item replace entity ${player} hotbar.0 with minecraft:iron_pickaxe",
+    "tp ${player} 130.7 201 3.5 -90 0",
+    {
+      "settle": 60
+    },
+    {
+      "input": "attack",
+      "hold": true,
+      "until": "execute if block 131 202 3 minecraft:air",
+      "match": "Test passed",
+      "timeout": 30
+    },
+    "tp ${player} 131.5 201 3.5",
+    "execute as @e[type=item,x=128,y=200,z=0,dx=15,dy=10,dz=15] run tp @s ${player}",
+    {
+      "command": "clear ${player} chronodawn:chronite_shard 0",
+      "match": "Found",
+      "await": true,
+      "timeout": 10,
+      "check": "mined-chronite-ore-dropped-shards"
+    },
+    "tp ${player} 130.7 201 8.5 -90 28",
+    {
+      "settle": 60
+    },
+    {
+      "input": "attack",
+      "hold": true,
+      "until": "execute if block 131 202 8 minecraft:air",
+      "match": "Test passed",
+      "timeout": 30
+    },
+    "tp ${player} 131.5 201 8.5",
+    "execute as @e[type=item,x=128,y=200,z=0,dx=15,dy=10,dz=15] run tp @s ${player}",
+    {
+      "command": "clear ${player} minecraft:flower_pot 0",
+      "match": "Found",
+      "await": true,
+      "timeout": 10,
+      "check": "potted-unstable-fungus-dropped-pot"
+    },
+    {
+      "command": "clear ${player} chronodawn:unstable_fungus 0",
+      "match": "Found",
+      "await": true,
+      "timeout": 10,
+      "check": "potted-unstable-fungus-dropped-fungus"
+    },
+    "time set noon",
+    "tp ${player} 130.7 201 8.5 -90 10",
+    {
+      "shot": "after-mining",
+      "note": "The player faces east in a stone room, at the empty spot where the potted Unstable Fungus stood. The hotbar holds the iron pickaxe, Chronite Shards, a flower pot and an Unstable Fungus, all from breaking blocks in survival."
+    },
+    "clear ${player}",
+    "item replace entity ${player} hotbar.0 with minecraft:golden_apple 2",
+    {
+      "input": "use",
+      "hold": true,
+      "until": "clear ${player} minecraft:golden_apple 0",
+      "match": "Found 1 matching",
+      "timeout": 30
+    },
+    {
+      "command": "clear ${player} minecraft:golden_apple 0",
+      "match": "Found 1 matching",
+      "check": "held-use-ate-exactly-one-apple"
+    },
+    "forceload remove 128 0 143 15",
+    "gamerule doMobSpawning true"
+  ]
+}

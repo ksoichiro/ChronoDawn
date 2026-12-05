@@ -15,11 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3 blocks of one, within one second of the hit. Marks that are never used no
   longer pile up on the server.
 
+- The Sentinel Outpost entrance no longer blocks you. A quartz block above the
+  south doorway left too little headroom, so walking in stopped you at the door
+  and you could not step onto the first stair. The doorway is now clear in
+  newly generated outposts.
+
 ### Changed
 
 - The Boss Room Door now has its own look. The item and the placed door used
   the vanilla iron door textures, so it could not be told apart from one. It now
   uses a blue-gray door of its own, both in the inventory and once placed.
+
+- The PR gate now checks commands after quoted `<<` text and accepts a PR
+  body redirected from a file with `--body-file -`.
 
 - New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
   transition now looks up each 4 x 4 block biome cell once instead of once per

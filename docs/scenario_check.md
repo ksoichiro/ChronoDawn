@@ -50,10 +50,13 @@ the screen is locked or other windows cover the game window. Both loaders
 were checked on a locked Mac.
 
 The same agent also acts as the player. It clicks the game's own use and
-attack key mappings, reads the title of the open screen, and clicks, scrolls
+attack key mappings (one click, or held down until a condition is met), presses and holds the movement, jump, sneak, sprint and
+inventory keys, reads the title of the open screen, and clicks, scrolls
 and hovers inside it, so player input needs no Accessibility permission
-either and works on a locked Mac. Screen input is supported on 1.21.1 only:
-26.x changed the click methods.
+either and works on a locked Mac. Screen input tries the 1.21.1 click
+methods first and falls back to the 26.x ones (`MouseButtonEvent`, buttons
+numbered from 1). Scenarios keep counting buttons the 1.21.1 way (left 0).
+Key steps work on 1.21.1 and 26.3.
 
 The agent calls Minecraft by name: Mojang names on NeoForge and intermediary
 names on Fabric 1.21.1. Minecraft 26.x is unobfuscated, so both loaders use
@@ -104,15 +107,19 @@ first-pass image check flags a screenshot.
 3. The agent attaches `sheet.png` to the PR or the task and keeps working
    through the PR. It does not wait for the owner.
 4. The owner answers OK or NG for each shot when they review the PR. Checks
-   a scenario cannot cover (typing, key presses, dragging, held or
-   repeated input such as mining in survival, other Minecraft versions) are
-   listed in the PR as manual checks.
+   a scenario cannot cover (typing, dragging, drawing a bow
+   or another hold with no command that tells when to let go, other
+   Minecraft versions) are listed in the PR as manual checks. Mining a block
+   in survival is not one of them: use a held `attack` (see "Player input and
+   screens").
 
 ## Writing a scenario
 
 A scenario is a JSON file in `scripts/scenario_check/scenarios/` with a
 `description` and a list of `steps`. The full step reference is in the
-docstring of `scripts/scenario_check/scenario.py`. In short:
+docstring of `scripts/scenario_check/scenario.py`. To check one change
+without adding a bundled scenario, write a scratch scenario instead (see
+"Scratch scenarios" below). In short:
 
 ```json
 {
@@ -175,6 +182,42 @@ These step types act in the client instead of over RCON:
   the reply matches, at most `repeat` times. Running out of clicks is
   `SETUP FAILED`. `sapling-root-dirt` uses it to bone-meal each sapling until
   the tree grows, instead of a fixed number of clicks.
+- `{"input": "attack", "hold": true, "until": "command", "match": "regex", "timeout": 30}`
+  presses the button, keeps it down while running the command every quarter
+  second, and releases it when the reply matches (also when the step fails).
+  `use` works the same way. Running out of time is `SETUP FAILED`, `timeout`
+  defaults to 30 seconds and `until` and `match` are required, so the end is
+  a condition and never a fixed time. A single click only starts mining, so
+  this is how a block breaks in survival and the loot table runs (creative
+  skips it). Check the drop with `clear ${player} <item> 0` (`Found N` or
+  `No items were found`), as `time-keeper-chronite-trade` does. Items drift
+  after a break, so `tp` them to the player first with `execute as @e[type=item] run tp @s`, which is no error when the player already picked them up, as `survival-mining-drops`
+  does. It fails at once when a screen is open, and a screen that opens during the
+  hold releases the button, so the step then runs out of time.
+  Holding `use` also eats food (`survival-mining-drops` eats a golden apple
+  and ends on its count). A bow has no such end condition: the arrow only
+  exists after the release, so drawing one is a manual check.
+
+- `{"key": "inventory"}` presses a key once. The names are `forward`, `back`,
+  `left`, `right`, `jump`, `sneak`, `sprint` and `inventory`. The key is the
+  game's own mapping, so the step opens the inventory with no crafting table.
+  Pair it with a `screen` step. It fails while a screen is open. Only
+  `inventory` can be pressed once: the other keys are read while held, so
+  they need `hold` or `until`.
+- `{"key": ["sneak", "forward"], "hold": 2}` holds the keys for that many
+  seconds and releases them, also when the step fails.
+- `{"key": "forward", "until": "command", "match": "regex", "timeout": 10}`
+  holds the key and runs the command every quarter second until the reply
+  matches, then releases. Running out of time is `SETUP FAILED`. Prefer it to
+  `hold` for walking to a place: the arrival test is a command such as
+  `execute if entity @p[name=${player},x=14,dx=30,y=199,dy=3,z=-3,dz=6]`,
+  so it does not depend on the walking speed. Use `hold` when the time is
+  what matters, for example how far a sneaking player gets in a second.
+  Set the game mode the check needs first (`gamemode creative ${player}` or
+  `survival`), since jumping and sneaking mean different things in
+  spectator. Teleport the player
+  facing the way to walk (`tp ${player} x y z yaw pitch`) and add a `settle`
+  before the key step, since the client applies a teleport a moment late.
 
 - `{"click": [dx, dy], "button": 0}` clicks inside the open screen. The
   coordinates are GUI-scaled and relative to the screen center (x right, y
@@ -195,8 +238,8 @@ These step types act in the client instead of over RCON:
 To click a list, work out the positions from the screen's code and check them
 on a shot. `chronicle-wayside-features.json` explains the Chronicle layout in
 its description, and a trader's offer buttons are 20 high from y -56 at x -90.
-There is no step for a key press, so open a container screen by using a block
-or entity, and use a crafting table to show the inventory.
+Open a container screen by using a block or entity. The player inventory
+opens with `{"key": "inventory"}`.
 
 Spectators cannot use or attack, so switch the player first with
 `"gamemode creative ${player}"` (or `survival`). Aim by teleporting the
@@ -249,10 +292,13 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `wolf-spawn-forest` | Wolves generate in the forest (a 240 block square is force-loaded, since a chunk gets a creature pack with only about a 10% chance). It locates the forest from -1120 1184, the largest forest within 1536 blocks of 0 0 with the scenario seed. Around the forest nearest to 0 0 only about 12% of the square is forest, and on 26.3 no wolf spawned there on any platform. Spawns made with the chunks depend only on the seed and the chunk, so a run on one Minecraft version always gets the same wolves. Also checks that Temporal Grass is in `minecraft:wolves_spawnable_on`. There is no Dark Forest scenario: its canopy leaves the ground below light level 9, so no wolf spawns there |
 | `time-keeper-trade` | Right-clicking a Time Keeper opens its trading screen |
 | `time-keeper-chronite-trade` | The Chronite Shard buy-back trades (Emerald, Clockstone) complete in the trading screen |
+| `player-keys` | The `key` step: the inventory key opens the inventory, a held forward key walks the player onto a marked strip, and a held jump leaves the ground |
+| `sentinel-outpost-stairs` | A survival player walks up both flights of the Sentinel Outpost's interior stairs with a held forward key (the structure template is placed in the overworld, so terrain does not matter) |
 | `daylight-detector-craft` | The Chronite Daylight Detector recipe crafts at a crafting table |
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
 | `time-compass-needle` | The Time Compass needle points at its target while the player faces north, east, south and west, and is not locked on anything with no target (fast spinning needs a look in game) |
+| `survival-mining-drops` | Mining Chronite Ore and a potted Unstable Fungus in survival (held `attack`) drops the right items, and held `use` eats a golden apple |
 | `time-keeper-village` | The village placed near the first entry into Chrono Dawn |
 | `plains-surface`, `mountain-surface` | The surface of the Plains and Mountain biomes |
 | `forgotten-library` | `/locate` speed for the Forgotten Library, and a shot of it from above |
@@ -263,8 +309,110 @@ Dawn in a world, so every scenario that goes there enters at `0 0` first.
 Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
-(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), and x 196 to 247, z -4 to 47 in both dimensions
+(`time-keeper-trade`, `time-keeper-chronite-trade`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), 128-143 with z 0 to 15 (`survival-mining-drops`), x 160-191, z 0-31 (`sentinel-outpost-stairs`), and x 196 to 247, z -4 to 47 in both dimensions
 (`sapling-root-dirt`).
+
+## Scratch scenarios: reproduce a bug and check the fix
+
+"No scenario covers this" is not a reason to skip an in-game check. When no
+existing scenario runs the change, write a scratch scenario, run it before
+and after the fix, and keep it only when it is worth running again.
+
+### Where to put it
+
+Put the JSON in `build/scratch-scenarios/` at the repository root. The root
+`build/` is ignored by git, so the file cannot be committed by accident and
+it goes away with a clean checkout. Write it like a bundled scenario: the same
+step types, and the same rules for waiting on conditions instead of fixed
+sleeps (the `scenario-check` skill). Use a block area that no bundled scenario
+uses (see the list after the Existing scenarios table).
+
+### Running it
+
+`SCENARIO_CHECK_SCENARIOS_DIR` points the driver at another directory. Pass
+it as an absolute path, as in `docs/tick_profile.md`:
+
+```bash
+W=$PWD
+SCENARIO_CHECK_SCENARIOS_DIR=$W/build/scratch-scenarios \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1
+```
+
+Without `-Pscenario_check_scenarios` every JSON file directly in that
+directory runs (subdirectories are not read). Pass the names only when the
+directory holds more than one scenario and you want some of them.
+
+The output is the same as for a bundled scenario, under
+`<loader>/<version>/build/scenario-check/`:
+
+- `report.txt`: one `PASS`/`FAIL`/`SETUP FAILED` line per `check`. This is
+  the file to compare.
+- `summary.md`: the report, the time per scenario, and each shot with its
+  automatic checks.
+- `sheet.png`: the shots on one image, to attach to the PR.
+- `<scenario>/transcript.txt`: every command and reply. Read it first when a
+  step fails, to see what the server answered.
+
+A failed run keeps all output, including the server and client directories.
+
+### Showing that the fix fixes it
+
+1. Write a `check` that fails when the bug is there. A check that passes
+   either way shows nothing. Prefer a command whose reply differs: `execute
+   if block`, `execute if entity @a[name=${player},advancements={<id>=true}]`
+   for recipe and advancement unlocks, `clear ${player} <item> 0` for the
+   inventory. When only the look of the frame changes, try a shot `expect`
+   (`colors`, `min_brightness`) before falling back to comparing shots by
+   eye.
+2. Run it on a build without the fix. Either pass a released JAR that
+   predates the fix with `-Pupgrade_test_candidate_jar=<path>` (the upgrade
+   test caches the releases it downloads under
+   `~/.cache/chronodawn/run-prod-cache/upgrade-test/jars/<mc_version>/<loader>/<source>/`),
+   or build the commit before the fix. The target lines must be `FAIL`.
+3. Copy the output away before the next run overwrites it:
+
+   ```bash
+   mkdir -p build/scratch-scenarios/before
+   cp neoforge/1.21.1/build/scenario-check/{report.txt,summary.md} build/scratch-scenarios/before/
+   ```
+
+   `sheet.png` is written only when a shot was taken. A failed check skips
+   the shots after it, so the run without the fix often has none. Copy it
+   in a separate command when it is there.
+
+4. Run it again on the build with the fix and compare:
+
+   ```bash
+   diff build/scratch-scenarios/before/report.txt neoforge/1.21.1/build/scenario-check/report.txt
+   ```
+
+   The target lines must change from `FAIL` to `PASS`. Put the diff and the
+   command in the PR body, and attach both `sheet.png` files when the shots
+   show the difference.
+5. Run the fixed build on the loaders and versions that AGENTS.md asks for
+   (both 1.21.1 loaders, and both 26.3 loaders when 26.3 is affected).
+
+### Keeping it or not
+
+Move the scenario to `scripts/scenario_check/scenarios/` and add a row to the
+Existing scenarios table only when the same bug can come back: worldgen and
+structure placement, rendering, progression gates such as recipe unlocks,
+and anything a refactor or a Minecraft update could break again. Every
+bundled scenario adds to every `scenarioCheck` run and to the nightly job, so
+drop a scratch scenario that only confirmed a one-off fix. Drop it too when a
+unit test added with the fix already fails on the same regression, as
+`AdvancementValidationTest` does for a recipe advancement criterion. Before moving it,
+make sure its fixed waits stay under the 10 second limit of
+`testScenarioCheckScripts` and its block area does not overlap another
+scenario.
+
+### When a scenario cannot run it
+
+Write a `Manual checks:` line in the PR (`docs/merge_policy.md`) only for
+what hits one of the limits below, and name the limit as the reason:
+a hold with no command that tells when to let go (drawing a
+bow), typing, dragging, more than one player,
+and Minecraft versions other than 1.21.1 and 26.3.
 
 ## Limits
 
@@ -275,10 +423,9 @@ blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
   and 26.3. It follows the rules of `nightly.yml` (runs on days when main
   changed code, skips docs-only changes), can be started by hand with
   `workflow_dispatch` (optionally with scenario names), and is not a required
-  check. It does not run `upgradeTest`. On 26.3 it skips the scenarios that
-  use `click`, `slot`, `hover`, `hover_slot` or `scroll` steps (see the last
-  item of this list). It uploads no artifacts, so no screenshots are kept.
-  The log has the report, the image-check numbers and the log tails. To see
+  check. It does not run `upgradeTest`. It uploads no artifacts, so no
+  screenshots are kept. The log has the report, the image-check numbers and
+  the log tails. To see
   the images, rerun the scenario on a Mac (`docs/linux-ci-client-trial.md`).
 - In spectator mode the crosshair shows only when it points at an entity or
   a container, so it is usually not in the shots.
@@ -289,7 +436,11 @@ blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
   `tick sprint 1500` for its tick-counting placer and awaits `tick query`
   instead.
 - Toasts (advancements, recipes) can appear in the top-right corner.
-- Input is one click at a time. Holding a button (mining in survival,
-  drawing a bow), moving, typing, key presses and dragging are not supported.
-  Clicks, slot clicks, scrolling and hovering inside a screen work on 1.21.1
-  only. 26.3 answers `error:` for them until its click methods are mapped.
+- Mouse input is one click at a time, or a button held until a command
+  matches (`hold`). A hold with no command to end it (drawing a bow), typing
+  and dragging are not supported. Keys can be pressed and held (`key` step),
+  but only the names the step lists. The `key` step assumes the default key
+  bindings and hold-to-sprint, which hold because the driver rewrites
+  `options.txt` on every run. Adding `key_` entries or `toggleSprint:true` to
+  `_CLIENT_OPTIONS` in `run.py` breaks that assumption. A `sprint` hold has not
+  been checked on all four loader and version pairs yet.

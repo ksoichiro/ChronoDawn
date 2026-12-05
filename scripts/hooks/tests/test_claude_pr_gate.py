@@ -266,6 +266,66 @@ class GateTest(unittest.TestCase):
         self.repo.write("build/pr-body.md", BODY)
         self.assertIsNone(self.repo.evaluate("gh pr create --title t --body-file build/pr-body.md"))
 
+    def test_pr_create_with_redirected_body_file(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("build/pr-body.md", BODY)
+        self.repo.write("build/invalid.md", "Not verified\n")
+        self.assertIsNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md"))
+        self.assertIn("Verification", self.repo.evaluate("gh pr create --body-file - < build/invalid.md"))
+        self.assertIsNone(self.repo.evaluate("< build/pr-body.md gh pr create --body-file -"))
+        self.assertIsNone(self.repo.evaluate("bash -c 'gh pr create --body-file -' < build/pr-body.md"))
+        self.repo.write("sub/build/pr-body.md", BODY)
+        self.assertIsNotNone(self.repo.evaluate("bash -c 'cd sub; gh pr create --body-file -' < build/invalid.md"))
+        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - 3< build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md <<< invalid"))
+        command = "printf invalid > build/new.md\ngh pr create --body-file - < build/new.md\nprintf '\\n## Verification\\nMerge tier: D\\n'"
+        self.assertIsNotNone(self.repo.evaluate(command))
+        self.assertIsNotNone(self.repo.evaluate("printf invalid > build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("printf invalid > ./build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
+        self.assertIsNotNone(self.repo.evaluate("bash -c 'cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md'"))
+
+    def test_variable_body_requests_direct_file(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        message = self.repo.evaluate('BODY=$(cat build/pr-body.md); gh pr create --body "$BODY"')
+        self.assertIn("--body-file <path>", message)
+
+    def test_literal_markdown_body_with_shell_characters_passes(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        body = BODY + 'Run `./gradlew checkAll` and inspect $PATH.\n'
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'"))
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{body}'; echo done"))
+        escaped = BODY + r'Inspect \$PATH and \`check\`.'
+        self.assertIsNone(self.repo.evaluate(f'gh pr create --body "{escaped}"'))
+
+    def test_substitution_in_another_argument_is_denied(self):
+        # `cp invalid.md body.md` runs before gh reads the body, so the file the hook sees is stale.
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("body.md", BODY)
+        self.repo.write("invalid.md", "Not verified in game.\n")
+        for command in ('gh pr create --title "`cp invalid.md body.md`" --body-file - < body.md',
+                        'gh pr create --title "$(cp invalid.md body.md)" --body-file body.md',
+                        'gh pr create --title "$(cp invalid.md body.md)" --body-file=body.md',
+                        'gh pr create --body-file body.md --title "`cp invalid.md body.md`"',
+                        'gh pr create --title t --body "$(cat body.md)" --head "$(cp invalid.md body.md)"',
+                        'X=$(cp invalid.md body.md) gh pr create --title t --body-file body.md',
+                        'X="$(cp invalid.md body.md)" gh pr create --title t --body-file body.md',
+                        'X=$(echo $(cp invalid.md body.md)) gh pr create --title t --body-file body.md',
+                        'gh pr create --title t --body-file body.md --head=$(cp invalid.md body.md)',
+                        'gh pr create --title t --body-file body.md --head $(cp invalid.md body.md)',
+                        'gh pr create --title t --body-file body.md 2>$(cp invalid.md body.md)',
+                        'gh pr create --title t --body-file body.md > >(cp invalid.md body.md)'):
+            message = self.repo.evaluate(command)
+            self.assertIn("`## Verification` section", message or "", command)
+
     def test_pr_create_without_verification_section_is_denied(self):
         self.change_behavior()
         self.add_scenario()
@@ -423,6 +483,12 @@ class GateTest(unittest.TestCase):
         command = "cat > build/notes.md <<'EOF'\ngh pr create --fill\ngit push\nEOF\necho done"
         self.assertIsNone(self.repo.evaluate(command))
 
+    def test_quoted_shift_does_not_hide_following_push(self):
+        self.change_behavior()
+        for quoted in ('"shift by 1 << shift"', "'shift by 1 << shift'"):
+            self.assertIsNotNone(self.repo.evaluate(f"git commit -m {quoted}\ngit push"))
+        self.assertIsNotNone(self.repo.evaluate("echo ok # <<EOF\ngit push"))
+
     def test_arithmetic_shift_is_not_a_heredoc(self):
         for first in ("echo $((1 << shift))", "(( x = 1 << n ))", "echo $(( (1 << a) + (1 << b) ))"):
             commands = gate.find_commands(f"{first}\ngit push origin main")
@@ -440,8 +506,8 @@ class GateTest(unittest.TestCase):
                       ">/dev/null let x=1<<n", "2>&1 let x=1<<n", "exec let x=1<<n",
                       "if let x=1<<n; then :", "while let x=1<<n", "FOO=1 let x=1<<n", "time let x=1<<n",
                       "builtin let x=1<<n", "! let x=1<<n"):
-            commands = gate.find_commands(f"{first}\ngit push origin main")
-            self.assertEqual(len([c for c in commands if c[0] == "push"]), 1, first)
+            # strip_heredocs, not find_commands: some of these use `$'..'`, which shlex cannot split.
+            self.assertTrue(gate.strip_heredocs(f"{first}\ngit push origin main").endswith("git push origin main"), first)
 
     def test_heredoc_after_let_or_bracket_still_strips_body(self):
         for first in ("let x=1<<2; cat <<EOF", "echo $[1 << 2] | cat <<EOF", "let x=1 && cat <<EOF",
@@ -449,6 +515,32 @@ class GateTest(unittest.TestCase):
                       "echo \"do let it\" <<EOF", "echo 'a;let b' <<EOF", "echo \"so; let users\" <<EOF"):
             command = f"{first}\ngit push\nEOF\ngit push origin main"
             self.assertEqual(len(gate.find_commands(command)), 1, first)
+
+    def test_unterminated_heredoc_is_not_dropped(self):
+        for first in ("git commit -m x && let \"a = 1 << 2\"", "echo \"a << b\"", "echo '<<EOF'",
+                      "echo $(( 1 << 2 )) $(( 3 <<n ))"):
+            commands = gate.find_commands(f"{first}; git push origin main\ngit push origin main")
+            self.assertEqual(len([c for c in commands if c[0] == "push"]), 2, first)
+
+    def test_unterminated_heredoc_after_closed_one_keeps_only_the_open_tail(self):
+        command = "cat <<A\ngit push body\nA\ncat <<B\ngit push origin main"
+        self.assertEqual(len(gate.find_commands(command)), 1)
+
+    def test_closed_heredoc_body_is_dropped_when_a_later_one_on_the_line_is_open(self):
+        command = "cat <<A <<B\nx git push body\nA\ny\nz"
+        self.assertEqual(gate.find_commands(command), [])
+
+    def test_unclosed_quote_is_denied_with_skip_hint(self):
+        for command in ("git push origin 'feature", "echo \"x; gh pr create --fill"):
+            message = self.repo.evaluate(command)
+            self.assertIn("CHRONODAWN_PR_GATE_SKIP", message or "", command)
+
+    def test_unclosed_quote_without_git_or_gh_passes(self):
+        self.assertIsNone(self.repo.evaluate("echo don't"))
+
+    def test_unclosed_quote_passes_with_skip_reason(self):
+        command = 'CHRONODAWN_PR_GATE_SKIP="owner asked for it" git push origin \'feature'
+        self.assertIsNone(self.repo.evaluate(command))
 
     def test_heredoc_in_nested_subshells_is_not_arithmetic(self):
         command = "((cat <<EOF) | (cat))\ngit push body\nEOF\necho ok"

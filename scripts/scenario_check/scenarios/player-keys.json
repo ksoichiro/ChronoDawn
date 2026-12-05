@@ -1,0 +1,25 @@
+{
+  "description": "The key step presses the inventory key and holds movement keys in the client: the inventory screen opens, the player walks east to a marked strip, and a held jump leaves the ground. Uses overworld x 96-127, z 0-15.",
+  "steps": [
+    "forceload add 96 0 127 15",
+    {"command": "execute if loaded 120 200 3", "match": "Test passed", "await": true, "timeout": 60},
+    "fill 96 200 0 124 200 6 minecraft:white_concrete",
+    "fill 112 200 0 124 200 6 minecraft:red_concrete",
+    "fill 125 201 0 125 203 6 minecraft:stone",
+    "tp ${player} 97.5 201 3.5 -90 0",
+    "gamemode survival ${player}",
+    {"settle": 60},
+    {"command": "data get entity ${player} OnGround", "match": "1b", "await": true, "timeout": 20},
+    {"key": "inventory"},
+    {"screen": "Crafting", "check": "inventory-opens"},
+    {"shot": "inventory", "note": "The player inventory screen is open over the white and red strip."},
+    {"input": "close"},
+    {"screen": "^$"},
+    {"key": "forward", "until": "execute if entity @p[name=${player},x=112,dx=13,y=200,dy=3,z=0,dz=6]", "match": "Test passed", "timeout": 15},
+    {"command": "execute if entity @p[name=${player},x=112,dx=13,y=200,dy=3,z=0,dz=6]", "match": "Test passed", "check": "walked-to-red-strip"},
+    {"key": "jump", "until": "data get entity ${player} OnGround", "match": "0b", "timeout": 5},
+    {"key": ["sneak", "forward"], "hold": 1},
+    {"shot": "on-red-strip", "note": "The player stands on the red strip, after walking east from the white one."},
+    "forceload remove 96 0 127 15"
+  ]
+}

@@ -56,10 +56,10 @@ behind wrappers (`timeout`, `env`), keywords, `bash -c` and `eval`. It exists
 to catch a forgotten step, so it parses commands the way an agent writes them
 and does not try to be a sandbox. Never route a push around it.
 
-Known limits: a `<<` inside a quoted string is read as a heredoc and hides
-the lines after it, and a body passed through stdin (`--body-file -`) or a
-shell variable (`--body "$BODY"`) is not read, so such a `gh pr create` is
-denied. Pass the body with `--body-file <path>`.
+Known limits: a body passed through a shell variable (`--body "$BODY"`) is
+not read. Pass it directly with `--body-file <path>`. A literal file redirected
+to stdin also works (`--body-file - < path`) when the command has no other
+simple commands or output redirections. Use `--body-file <path>` otherwise.
 
 ## Satisfying the checks
 
