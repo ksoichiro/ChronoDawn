@@ -15,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -42,6 +43,8 @@ public final class UnstablePocketWatchTests {
     private static final int SWAP_LIFT = 30;
     private static final int COOLDOWN_LIFT = 50;
     private static final int NO_EFFECTS_LIFT = 70;
+    private static final int AMBIENT_LIFT = 90;
+    private static final int REFUSING_MOB_LIFT = 110;
 
     private UnstablePocketWatchTests() {
         // Utility class
@@ -55,6 +58,10 @@ public final class UnstablePocketWatchTests {
             helper -> withPlayer(helper, COOLDOWN_LIFT, UnstablePocketWatchTests::testNothingOnCooldown)));
         tests.add(factory.create("unstable_pocket_watch_without_effects_skips_cooldown",
             helper -> withPlayer(helper, NO_EFFECTS_LIFT, UnstablePocketWatchTests::testNoEffectsSkipsCooldown)));
+        tests.add(factory.create("unstable_pocket_watch_ignores_ambient_effects",
+            helper -> withPlayer(helper, AMBIENT_LIFT, UnstablePocketWatchTests::testIgnoresAmbientEffects)));
+        tests.add(factory.create("unstable_pocket_watch_keeps_effect_no_mob_can_take",
+            helper -> withPlayer(helper, REFUSING_MOB_LIFT, UnstablePocketWatchTests::testKeepsEffectNoMobCanTake)));
         return tests;
     }
 
@@ -87,15 +94,34 @@ public final class UnstablePocketWatchTests {
         }
 
         Mob spawnZombie(BlockPos pos) {
-            Mob mob = helper.spawn(vanillaType("zombie"), pos.above(lift));
+            return spawn(entityType("minecraft", "zombie"), pos);
+        }
+
+        Mob spawn(EntityType<? extends Mob> type, BlockPos pos) {
+            Mob mob = helper.spawn(type, pos.above(lift));
             mobs.add(mob);
             return mob;
         }
 
         void give(Entity entity, String effect, int amplifier) {
+            run("effect give " + entity.getStringUUID() + " minecraft:" + effect + " 60 " + amplifier + " true");
+        }
+
+        /**
+         * Replaces the entity's effect with an ambient copy, like the one Time Distortion puts on
+         * mobs in the Chrono Dawn dimension. /effect cannot make ambient effects, so the copy is
+         * built with {@link #ambientCopy}.
+         */
+        void makeAmbient(LivingEntity entity, String effect) {
+            MobEffectInstance ambient = ambientCopy(find(entity, effect));
+            run("effect clear " + entity.getStringUUID() + " minecraft:" + effect);
+            entity.addEffect(ambient);
+        }
+
+        private void run(String command) {
             MinecraftServer server = helper.getLevel().getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
-                "effect give " + entity.getStringUUID() + " minecraft:" + effect + " 60 " + amplifier + " true");
+                command);
         }
 
         /** Fails the test and returns false unless the entity has exactly the expected speed effects. */
@@ -113,13 +139,44 @@ public final class UnstablePocketWatchTests {
     }
 
     /**
-     * Looks a vanilla type up by path because Minecraft 26.x no longer exposes the
-     * EntityType constants under the same names as older versions.
+     * Looks a type up by id because Minecraft 26.x no longer exposes the vanilla EntityType
+     * constants under the same names as older versions.
      */
     @SuppressWarnings("unchecked")
-    private static EntityType<? extends Mob> vanillaType(String path) {
+    private static EntityType<? extends Mob> entityType(String namespace, String path) {
         return (EntityType<? extends Mob>) BuiltInRegistries.ENTITY_TYPE.stream()
-            .filter(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().equals(path))
+            .filter(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(namespace)
+                && BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().equals(path))
+            .findFirst()
+            .orElseThrow();
+    }
+
+    /**
+     * Returns an ambient copy of the instance. The MobEffectInstance constructor takes a MobEffect
+     * on 1.20.1 and a Holder later, so the (effect, duration, amplifier, ambient, visible)
+     * constructor is found by its parameter types.
+     */
+    private static MobEffectInstance ambientCopy(MobEffectInstance source) {
+        for (Constructor<?> constructor : MobEffectInstance.class.getConstructors()) {
+            Class<?>[] params = constructor.getParameterTypes();
+            if (params.length == 5 && params[0].isInstance(source.getEffect())
+                && params[1] == int.class && params[2] == int.class
+                && params[3] == boolean.class && params[4] == boolean.class) {
+                try {
+                    return (MobEffectInstance) constructor.newInstance(
+                        source.getEffect(), source.getDuration(), source.getAmplifier(), true, false);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("Could not copy " + source.getDescriptionId(), e);
+                }
+            }
+        }
+        throw new IllegalStateException("No MobEffectInstance(effect, int, int, boolean, boolean) constructor");
+    }
+
+    private static MobEffectInstance find(LivingEntity entity, String effect) {
+        String descriptionId = "effect.minecraft." + effect;
+        return entity.getActiveEffects().stream()
+            .filter(instance -> instance.getDescriptionId().equals(descriptionId))
             .findFirst()
             .orElseThrow();
     }
@@ -189,6 +246,53 @@ public final class UnstablePocketWatchTests {
 
         if (ctx.expect("player after the second use", ctx.player(), NONE, NONE)
             && ctx.expect("mob after the second use", near, NONE, 1)) {
+            ctx.helper().succeed();
+        }
+    }
+
+    /**
+     * The ambient Slowness that Time Distortion keeps on mobs in the Chrono Dawn dimension is
+     * not handed to the player, and with nothing else to swap the cooldown is not spent.
+     */
+    private static void testIgnoresAmbientEffects(Context ctx) {
+        Mob near = ctx.spawnZombie(NEAR_MOB_POS);
+        ctx.give(near, "slowness", 2);
+        ctx.makeAmbient(near, "slowness");
+
+        ctx.use();
+        if (!ctx.expect("player after the use", ctx.player(), NONE, NONE)
+            || !ctx.expect("mob after the use", near, NONE, 2)) {
+            return;
+        }
+
+        ctx.give(ctx.player(), "speed", 0);
+        ctx.use();
+
+        if (ctx.expect("player after the second use", ctx.player(), NONE, NONE)
+            && ctx.expect("mob after the second use", near, 0, 2)) {
+            ctx.helper().succeed();
+        }
+    }
+
+    /**
+     * A Clockwork Sentinel refuses Slowness, so the player keeps it instead of losing it, and the
+     * cooldown is not spent. The Sentinel still takes Speed.
+     */
+    private static void testKeepsEffectNoMobCanTake(Context ctx) {
+        Mob sentinel = ctx.spawn(entityType("chronodawn", "clockwork_sentinel"), NEAR_MOB_POS);
+        ctx.give(ctx.player(), "slowness", 1);
+
+        ctx.use();
+        if (!ctx.expect("player after the use", ctx.player(), NONE, 1)
+            || !ctx.expect("sentinel after the use", sentinel, NONE, NONE)) {
+            return;
+        }
+
+        ctx.give(ctx.player(), "speed", 0);
+        ctx.use();
+
+        if (ctx.expect("player after the second use", ctx.player(), NONE, 1)
+            && ctx.expect("sentinel after the second use", sentinel, 0, NONE)) {
             ctx.helper().succeed();
         }
     }

@@ -22,7 +22,7 @@ import java.util.Map;
  *
  * The player's speed effects go to every mob in range, and the player takes the strongest
  * instance of each speed effect found on those mobs (higher amplifier first, then longer
- * duration). Effects that are not in the swapped set are left alone.
+ * duration). Effects that are not in the swapped set, and ambient effects, are left alone.
  *
  * The swapped effects are passed in by each version's UnstablePocketWatchItem, because this
  * file compiles against every Minecraft version and the MobEffects constants differ between
@@ -40,8 +40,8 @@ public final class UnstablePocketWatchSwapHandler {
      * Swaps the given effects between the player and the mobs around them.
      *
      * @param swappedEffects the effect objects to swap, as returned by MobEffectInstance#getEffect
-     * @return true when the swap ran, false when there was no mob in range or neither side had
-     *     any of the effects (the caller then skips the cooldown)
+     * @return true when the swap ran, false when there was no mob in range or nothing could move
+     *     in either direction (the caller then skips the cooldown)
      */
     public static boolean swapEffects(Player player, Level level, Collection<?> swappedEffects) {
         double radiusSqr = RADIUS * RADIUS;
@@ -51,7 +51,14 @@ public final class UnstablePocketWatchSwapHandler {
             return false;
         }
 
-        List<MobEffectInstance> fromPlayer = swappedInstances(player, swappedEffects);
+        // A player effect that no mob in range can take (Clockwork Sentinel and Colossus refuse
+        // Slowness) stays on the player, so the watch does not become a free cleanse.
+        List<MobEffectInstance> fromPlayer = new ArrayList<>();
+        for (MobEffectInstance instance : swappedInstances(player, swappedEffects)) {
+            if (mobs.stream().anyMatch(mob -> mob.canBeAffected(instance))) {
+                fromPlayer.add(instance);
+            }
+        }
         Map<Object, MobEffectInstance> strongestFromMobs = new HashMap<>();
         for (Mob mob : mobs) {
             for (MobEffectInstance instance : swappedInstances(mob, swappedEffects)) {
@@ -66,7 +73,9 @@ public final class UnstablePocketWatchSwapHandler {
         for (Mob mob : mobs) {
             removeAll(mob, swappedInstances(mob, swappedEffects));
             for (MobEffectInstance instance : fromPlayer) {
-                mob.addEffect(new MobEffectInstance(instance));
+                if (mob.canBeAffected(instance)) {
+                    mob.addEffect(new MobEffectInstance(instance));
+                }
             }
         }
         removeAll(player, fromPlayer);
@@ -80,11 +89,17 @@ public final class UnstablePocketWatchSwapHandler {
         return true;
     }
 
-    /** Copies the list first, so callers can remove effects while walking it. */
+    /**
+     * Copies the list first, so callers can remove effects while walking it.
+     *
+     * Ambient effects are left out. Their source (Time Distortion on mobs in the Chrono Dawn
+     * dimension, a beacon or conduit on the player) puts them back within seconds, so swapping
+     * them would hand the dimension's Slowness to the player while the mob gets it right back.
+     */
     private static List<MobEffectInstance> swappedInstances(LivingEntity entity, Collection<?> swappedEffects) {
         List<MobEffectInstance> result = new ArrayList<>();
         for (MobEffectInstance instance : entity.getActiveEffects()) {
-            if (swappedEffects.contains(instance.getEffect())) {
+            if (!instance.isAmbient() && swappedEffects.contains(instance.getEffect())) {
                 result.add(instance);
             }
         }
