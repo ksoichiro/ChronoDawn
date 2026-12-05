@@ -209,16 +209,22 @@ def _blank_arithmetic(line):
     return _blank_let_and_bracket("".join(out))
 
 
-def strip_heredocs(command):
-    """Drop heredoc bodies while preserving quoted and arithmetic shift operators."""
-    out, pending, bodies = [], [], []
+def strip_heredocs(command, expanded=None):
+    """Drop heredoc bodies while preserving quoted and arithmetic shift operators.
+
+    The lines of every heredoc with an unquoted delimiter are appended to `expanded` when it is given,
+    because the shell runs the substitutions in such a body.
+    """
+    out, pending, bodies, quoted = [], [], [], []
     quote = None
     substitutions = []
     for line in command.split("\n"):
         if pending:
             if line.strip() == pending[0]:
                 pending.pop(0)
-                bodies.pop(0)
+                body = bodies.pop(0)
+                if not quoted.pop(0) and expanded is not None:
+                    expanded.extend(body)
             else:
                 bodies[0].append(line)
             continue
@@ -248,6 +254,7 @@ def strip_heredocs(command):
                 match = _HEREDOC.match(line, i)
                 if match:
                     pending.append(match.group(2))
+                    quoted.append(bool(match.group(1)))
                     bodies.append([])
                     i = match.end()
                     continue
@@ -343,6 +350,14 @@ def _match_gh_pr_create(tokens, j):
 _SUBSTITUTION = re.compile(r"\$\(|`|<\(|>\(")
 # The body's own `$(cat file)` or `$(cat <<'EOF' ... )` (the heredoc text is already stripped).
 _OWN_BODY_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+(?:<<-?\s*(['\"]?)\w+\1|['\"]?[^\s()'\"]+['\"]?)\s*\)")
+# A substitution inside a heredoc body whose delimiter is not quoted. A backslash-escaped one is text.
+_HEREDOC_SUBSTITUTION = re.compile(r"(?<!\\)(?:\\\\)*(?:\$\((?!\()|`)")
+# `gh` followed by a substitution and then `pr create`, as in `gh --repo=$(...) pr create`.
+_GH_SUBSTITUTION_BEFORE_PR = re.compile(
+    r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s[^\n;&|]*?(?:\$\(|`|<\(|>\()[\s\S]*?\bpr\s+(?:create|new)\b")
+
+
+_SKIP_ASSIGNMENT = re.compile(SKIP_VAR + r"=(?:\"([^\"]*)\"|'([^']*)'|(\S+))")
 
 
 def find_commands(command, base_dir=None):
@@ -357,7 +372,8 @@ def find_commands(command, base_dir=None):
     """
     found = []
     cd_dir = base_dir
-    stripped = strip_heredocs(command)
+    expanded = []
+    stripped = strip_heredocs(command, expanded)
     for tokens in _simple_commands(_shell_tokens(stripped)):
         redirects = [t for t in tokens if t.startswith("\x00stdin=")]
         tokens = [t for t in tokens if not t.startswith("\x00stdin=")]
@@ -402,10 +418,25 @@ def find_commands(command, base_dir=None):
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
                     # Substitutions outside the body can change the file before gh reads it.
+                    # The shell also runs substitutions in a heredoc body whose delimiter is not quoted.
                     other = _OWN_BODY_SUBSTITUTION.sub("", stripped)
-                    prefix = ["$("] if _SUBSTITUTION.search(other) else []
+                    prefix = ["$("] if _SUBSTITUTION.search(other) or _HEREDOC_SUBSTITUTION.search(
+                        "\n".join(expanded)) else []
                     found.append(("pr", args + redirects + prefix, cd_dir, skip))
                     break
+    # `gh --repo=$(...) pr create`: the tokenizer cuts the command at `(`, so `pr create` lands in another
+    # simple command and the loop above never sees it. Treat it as a `gh pr create` with a substitution.
+    # Quotes, backslashes and line continuations are removed first, as the shell does
+    # (`gh -R $(...) "pr" cr""eate`). Anything may follow the substitution, because it can hold `;` or `|`.
+    joined = re.sub(r"\\\n", "", stripped)
+    if _GH_SUBSTITUTION_BEFORE_PR.search(re.sub(r"[\"'\\]", "", joined)):
+        # The skip reason keeps its quotes, so read it from `joined`: only the assignments in front of
+        # the first `gh` and after the last operator before it belong to that command.
+        gh = re.search(r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s", joined)
+        before = re.split(r"[;&|(\n]", joined[:gh.start()] if gh else "")[-1]
+        assigned = _SKIP_ASSIGNMENT.findall(before)
+        skip = "".join(assigned[-1]).strip() if assigned else None
+        found.append(("pr", ["$("], cd_dir, skip))
     return found
 
 
