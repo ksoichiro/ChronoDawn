@@ -1,0 +1,24 @@
+{
+  "description": "The Boss Room Door uses its own textures, both as an item and as a placed block, instead of the vanilla iron door ones. A white platform in the sky holds two placed Boss Room Doors, a closed one on the left and an open one on the right, and the player holds the Boss Room Door item in the right hand (bottom right of each shot, first person). The item and the door blocks must not look like a vanilla iron door. The second shot looks down at the item in the hand for a closer view of the icon. The scenario cannot tell hand-drawn art from a copy of the vanilla texture by itself, so whether the colors are right is a Human review.",
+  "steps": [
+    "execute in minecraft:overworld run forceload add 80 -16 95 15",
+    {"command": "execute in minecraft:overworld if loaded 88 200 0", "match": "Test passed", "await": true, "timeout": 60},
+    "execute in minecraft:overworld run fill 82 200 -2 94 200 8 minecraft:white_concrete",
+    "execute in minecraft:overworld run fill 82 201 -2 94 205 -2 minecraft:black_concrete",
+    "execute in minecraft:overworld run setblock 85 201 0 chronodawn:boss_room_door[facing=south,half=lower,hinge=left,open=false]",
+    "execute in minecraft:overworld run setblock 85 202 0 chronodawn:boss_room_door[facing=south,half=upper,hinge=left,open=false]",
+    "execute in minecraft:overworld run setblock 91 201 0 chronodawn:boss_room_door[facing=south,half=lower,hinge=left,open=true]",
+    "execute in minecraft:overworld run setblock 91 202 0 chronodawn:boss_room_door[facing=south,half=upper,hinge=left,open=true]",
+    {"command": "execute in minecraft:overworld if block 85 201 0 chronodawn:boss_room_door", "match": "Test passed", "check": "closed-door-placed"},
+    {"command": "execute in minecraft:overworld if block 91 201 0 chronodawn:boss_room_door", "match": "Test passed", "check": "open-door-placed"},
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "give ${player} chronodawn:boss_room_door",
+    "execute in minecraft:overworld run tp ${player} 88.5 201 5.5 180 5",
+    {"settle": 60},
+    {"shot": "doors", "note": "Two placed Boss Room Doors in front of a black wall, a closed one on the left and an open one on the right, and the Boss Room Door item in the right hand at the bottom right. NG if the doors or the item look like a vanilla iron door (light gray with a plain square window grid)."},
+    "execute in minecraft:overworld run tp ${player} 88.5 201 5.5 180 40",
+    {"shot": "item-in-hand", "note": "Looking down so the item in the right hand and the hotbar icon are easy to read. The Boss Room Door icon must be the hand-drawn blue-gray door, not the vanilla iron door icon."},
+    "execute in minecraft:overworld run forceload remove 80 -16 95 15"
+  ]
+}
