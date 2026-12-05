@@ -2,7 +2,7 @@
   "parent": "minecraft:block/door_top_left_open",
   "render_type": "minecraft:cutout",
   "textures": {
-    "top": "minecraft:block/iron_door_top",
-    "bottom": "minecraft:block/iron_door_bottom"
+    "top": "chronodawn:block/boss_room_door_top",
+    "bottom": "chronodawn:block/boss_room_door_bottom"
   }
 }
