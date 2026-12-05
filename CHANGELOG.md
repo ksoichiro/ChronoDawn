@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Boss Room Door now has its own look. The item and the placed door used
+  the vanilla iron door textures, so it could not be told apart from one. It now
+  uses a blue-gray door of its own, both in the inventory and once placed.
+
 - New Chrono Dawn chunks next to a snowy biome now generate faster. The snow
   transition now looks up each 4 x 4 block biome cell once instead of once per
   block, which cuts the work of the snow edge pass in these chunks to about
