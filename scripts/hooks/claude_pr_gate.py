@@ -354,7 +354,7 @@ _OWN_BODY_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+(?:<<-?\s*(['\"]?)\w+\1|['\"]
 _HEREDOC_SUBSTITUTION = re.compile(r"(?<!\\)(?:\\\\)*(?:\$\((?!\()|`)")
 # `gh` followed by a substitution and then `pr create`, as in `gh --repo=$(...) pr create`.
 _GH_SUBSTITUTION_BEFORE_PR = re.compile(
-    r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s[^\n;&|]*?(?:\$\(|`|<\(|>\()[^;&|]*?\bpr\s+(?:create|new)\b")
+    r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s[^\n;&|]*?(?:\$\(|`|<\(|>\()[\s\S]*?\bpr\s+(?:create|new)\b")
 
 
 _SKIP_ASSIGNMENT = re.compile(SKIP_VAR + r"=(?:\"([^\"]*)\"|'([^']*)'|(\S+))")
@@ -426,12 +426,14 @@ def find_commands(command, base_dir=None):
                     break
     # `gh --repo=$(...) pr create`: the tokenizer cuts the command at `(`, so `pr create` lands in another
     # simple command and the loop above never sees it. Treat it as a `gh pr create` with a substitution.
-    # Quotes and line continuations are dropped first, as the shell does (`gh -R $(...) "pr" create`).
+    # Quotes, backslashes and line continuations are removed first, as the shell does
+    # (`gh -R $(...) "pr" cr""eate`). Anything may follow the substitution, because it can hold `;` or `|`.
     joined = re.sub(r"\\\n", "", stripped)
-    flat = re.sub(r"[\"']", " ", joined)  # same length as `joined`, so positions carry over
-    for m in _GH_SUBSTITUTION_BEFORE_PR.finditer(flat):
-        # The skip reason keeps its quotes, so read it from `joined` (the text in front of this `gh`).
-        before = joined[joined.rfind("\n", 0, m.start() + 1) + 1:m.start()]
+    if _GH_SUBSTITUTION_BEFORE_PR.search(re.sub(r"[\"'\\]", "", joined)):
+        # The skip reason keeps its quotes, so read it from `joined`: only the assignments in front of
+        # the first `gh` and after the last operator before it belong to that command.
+        gh = re.search(r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s", joined)
+        before = re.split(r"[;&|(\n]", joined[:gh.start()] if gh else "")[-1]
         assigned = _SKIP_ASSIGNMENT.findall(before)
         skip = "".join(assigned[-1]).strip() if assigned else None
         found.append(("pr", ["$("], cd_dir, skip))

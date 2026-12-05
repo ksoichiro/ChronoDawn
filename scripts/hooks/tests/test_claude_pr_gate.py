@@ -340,7 +340,15 @@ class GateTest(unittest.TestCase):
                         '/usr/bin/gh --repo=$(cp invalid.md body.md) pr create --title t --body-file body.md',
                         'gh -R $(cp invalid.md body.md) pr "create" --title t --body-file body.md',
                         'gh -R $(cp invalid.md body.md) "pr" create --title t --body-file body.md',
-                        'gh --repo=$(cp invalid.md body.md) \\\n pr create --title t --body-file body.md'):
+                        'gh --repo=$(cp invalid.md body.md) \\\n pr create --title t --body-file body.md',
+                        'gh --repo=$(cp invalid.md body.md\ntrue) pr create --title t --body-file body.md',
+                        'gh --repo=$(\ncp invalid.md body.md\n) pr create --title t --body-file body.md',
+                        "bash -c 'gh --repo=$(cp invalid.md body.md) pr create --body-file body.md'",
+                        'gh -R $(cp invalid.md body.md; echo o/r) pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md && echo o/r) pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) pr cr""eate --title t --body-file body.md',
+                        'CHRONODAWN_PR_GATE_SKIP="long reason here ok" true; '
+                        'gh -R $(cp invalid.md body.md) pr create --title t --body-file body.md'):
             message = self.repo.evaluate(command)
             self.assertIn("`## Verification` section", message or "", command)
 
@@ -352,7 +360,8 @@ class GateTest(unittest.TestCase):
         for command in ("gh pr create --title t --body-file body.md <<'EOF'\n$(cp invalid.md body.md)\nEOF",
                         "gh pr create --title t --body-file body.md <<EOF\n\\$(cp invalid.md body.md)\nEOF",
                         "gh --repo owner/repo pr create --title t --body-file body.md",
-                        "gh api $(echo user); gh pr list"):
+                        "gh api $(echo user); gh pr list",
+                        "gh pr create --title t --body-file body.md <<EOF\n$((1+1))\nEOF"):
             self.assertIsNone(self.repo.evaluate(command), command)
 
     def test_gh_global_option_substitution_honors_skip_reason(self):
