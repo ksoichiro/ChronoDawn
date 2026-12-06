@@ -294,6 +294,39 @@ class GateTest(unittest.TestCase):
         message = self.repo.evaluate('BODY=$(cat build/pr-body.md); gh pr create --body "$BODY"')
         self.assertIn("--body-file <path>", message)
 
+    def test_special_parameter_body_requests_direct_file(self):
+        # The shell expands `$1`, `$?`, `$@` and `$$` inside double quotes, so the body is unknown.
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        for param in ("$1", "$?", "$@", "$$", "$*", "$#", "$!", "$0"):
+            with self.subTest(param=param):
+                message = self.repo.evaluate(f'gh pr create --body "{BODY}Exit {param}."')
+                self.assertIn("--body-file <path>", message)
+        # An escaped dollar followed by `$$` still leaves the pid expandable.
+        message = self.repo.evaluate(f'gh pr create --body "{BODY}Escaped \\$$$ pid."')
+        self.assertIn("--body-file <path>", message)
+
+    def test_escaped_backslash_before_parameter_requests_direct_file(self):
+        # In double quotes `\\` is one backslash, so the `$` after it is not escaped.
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        for param in ("$1", "$HOME"):
+            with self.subTest(param=param):
+                message = self.repo.evaluate(f'gh pr create --body "{BODY}a \\\\{param}"')
+                self.assertIn("--body-file <path>", message)
+
+    def test_protected_special_parameter_body_passes(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        for param in (r"\$1", r"\$?", r"\$@", r"\$$"):
+            with self.subTest(param=param):
+                self.assertIsNone(self.repo.evaluate(f'gh pr create --body "{BODY}Exit {param} x."'))
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --body '{BODY}Exit $1 $? $@ $$.'"))
+        self.assertIsNone(self.repo.evaluate(f'gh pr create --body "{BODY}costs 5$ today"'))
+
     def test_literal_markdown_body_with_shell_characters_passes(self):
         self.change_behavior()
         self.add_scenario()
