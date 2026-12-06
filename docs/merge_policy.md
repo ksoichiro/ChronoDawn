@@ -123,7 +123,7 @@ cover the check. Run the scenario where possible and attach its evidence as
 required by the PR rules. These mechanical checks do not establish that a test
 ran or that an exception is justified.
 
-For the fuda `実機確認` label and its conditions, see Verification Reporting
+For the fuda `in-game-check` label and its conditions, see Verification Reporting
 in `AGENTS.md`.
 
 The workflow runs the classifier and `rules.json` from the base branch, not

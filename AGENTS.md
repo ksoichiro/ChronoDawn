@@ -242,7 +242,7 @@ Before a PR:
   in `/hooks`. Do not work around a denial.
 - After creating a PR whose `Manual checks:` line leaves an in-game check for
   the owner, and before the final task comment, mark the fuda task with the
-  `実機確認` label. Screenshot review alone does not qualify. If label assignment
+  `in-game-check` label. Screenshot review alone does not qualify. If label assignment
   is unavailable, state `実機確認待ち` in the task comment and ask the owner to
   apply it. The owner removes the label after checking, unless closing the task.
   Agents do not remove it.

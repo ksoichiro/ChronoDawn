@@ -112,7 +112,7 @@ first-pass image check flags a screenshot.
    Minecraft versions) are listed in the PR as manual checks. Mining a block
    in survival is not one of them: use a held `attack` (see "Player input and
    screens").
-   For the fuda `実機確認` label and its conditions, see Verification Reporting
+   For the fuda `in-game-check` label and its conditions, see Verification Reporting
    in `AGENTS.md`.
 
 ## Writing a scenario
