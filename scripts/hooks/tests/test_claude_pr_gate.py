@@ -326,6 +326,50 @@ class GateTest(unittest.TestCase):
             message = self.repo.evaluate(command)
             self.assertIn("`## Verification` section", message or "", command)
 
+    def test_substitution_in_unquoted_heredoc_or_gh_global_option_is_denied(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("body.md", BODY)
+        self.repo.write("invalid.md", "Not verified in game.\n")
+        for command in ('gh pr create --title t --body-file body.md <<EOF\n$(cp invalid.md body.md)\nEOF',
+                        'gh pr create --title t --body-file body.md <<EOF\n`cp invalid.md body.md`\nEOF',
+                        'gh --repo=$(cp invalid.md body.md) pr create --title t --body-file body.md',
+                        'gh --repo `cp invalid.md body.md` pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) pr new --title t --body-file body.md',
+                        '/usr/bin/gh --repo=$(cp invalid.md body.md) pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) pr "create" --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) "pr" create --title t --body-file body.md',
+                        'gh --repo=$(cp invalid.md body.md) \\\n pr create --title t --body-file body.md',
+                        'gh --repo=$(cp invalid.md body.md\ntrue) pr create --title t --body-file body.md',
+                        'gh --repo=$(\ncp invalid.md body.md\n) pr create --title t --body-file body.md',
+                        "bash -c 'gh --repo=$(cp invalid.md body.md) pr create --body-file body.md'",
+                        'gh -R $(cp invalid.md body.md; echo o/r) pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md && echo o/r) pr create --title t --body-file body.md',
+                        'gh -R $(cp invalid.md body.md) pr cr""eate --title t --body-file body.md',
+                        'CHRONODAWN_PR_GATE_SKIP="long reason here ok" true; '
+                        'gh -R $(cp invalid.md body.md) pr create --title t --body-file body.md'):
+            message = self.repo.evaluate(command)
+            self.assertIn("`## Verification` section", message or "", command)
+
+    def test_quoted_heredoc_and_escaped_substitution_pass(self):
+        self.change_behavior()
+        self.add_scenario()
+        self.repo.verify()
+        self.repo.write("body.md", BODY)
+        for command in ("gh pr create --title t --body-file body.md <<'EOF'\n$(cp invalid.md body.md)\nEOF",
+                        "gh pr create --title t --body-file body.md <<EOF\n\\$(cp invalid.md body.md)\nEOF",
+                        "gh --repo owner/repo pr create --title t --body-file body.md",
+                        "gh api $(echo user); gh pr list",
+                        "gh pr create --title t --body-file body.md <<EOF\n$((1+1))\nEOF"):
+            self.assertIsNone(self.repo.evaluate(command), command)
+
+    def test_gh_global_option_substitution_honors_skip_reason(self):
+        self.change_behavior()
+        command = ('CHRONODAWN_PR_GATE_SKIP="owner asked for this one" '
+                   'gh --repo=$(echo o/r) pr create --title t --body-file body.md')
+        self.assertIsNone(self.repo.evaluate(command))
+
     def test_pr_create_without_verification_section_is_denied(self):
         self.change_behavior()
         self.add_scenario()
