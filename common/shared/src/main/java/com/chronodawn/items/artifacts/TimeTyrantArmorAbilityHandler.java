@@ -219,6 +219,7 @@ public final class TimeTyrantArmorAbilityHandler {
         decoy.setYRot(player.getYRot());
         decoy.setYHeadRot(player.getYHeadRot());
         decoy.setYBodyRot(player.getYRot());
+        decoy.setAfterimageOf(player);
         if (!level.addFreshEntity(decoy)) {
             return;
         }
