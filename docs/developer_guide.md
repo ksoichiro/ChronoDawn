@@ -896,6 +896,29 @@ trailing commit sha or content hash removed from the key. It keeps two for
 old backlog, and the expected total is about 3 GB plus the entries the push
 saves. Check the usage a few days after the merge.
 
+The read-only jobs then restored stale entries. The `setup-gradle` key starts
+with the job id (`gradle-home-v2|Linux-X64|<job>[<hash of matrix and
+workflow>]-<sha>`), so `prod-smoke` and `gametest` kept restoring their own
+last entries from 2026-11-23. The cleanup keeps one entry per family, so those
+entries stayed, but the `gradle-dependencies` entries they pointed to were
+deleted. The jobs started with no dependencies and downloaded all of them from
+Maven Central, which answered HTTP 429. From 2026-11-23 to 2026-12-05, 5 of
+200 CI runs failed this way, always in `prod-smoke` or `gametest` and never in
+`build`. Both jobs now set `GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build`, so they
+restore the newest `build` entry of the same Minecraft version. Their old
+entries are no longer read, and GitHub removes entries that nobody reads for 7
+days. The nightly matrix job already has the id `build`.
+
+Gradle itself retries a download that fails with HTTP 429, a 5xx status or a
+network timeout. By default it tries 3 times with 1 and 2 seconds between
+tries, too short for a rate limit. `ci.yml` and `nightly.yml` set `GRADLE_OPTS`
+to try 6 times with 5, 10, 20, 40 and 80 seconds between tries
+(`org.gradle.internal.repository.max.tentatives` and
+`org.gradle.internal.repository.initial.backoff`, internal Gradle properties
+checked against Gradle 9.5.1). A `-D` option in `GRADLE_OPTS` reaches the
+daemon of that build only. Local builds keep the defaults, so an unreachable
+repository does not hold them for minutes. A failing test is not retried.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
