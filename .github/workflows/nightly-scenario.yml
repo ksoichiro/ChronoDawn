@@ -37,6 +37,10 @@ env:
   JAVA_OPTS: --enable-native-access=ALL-UNNAMED
   # See ci.yml: the free disk guard is for parallel checkouts on one machine.
   ORG_GRADLE_PROJECT_min_free_disk_gb: 0
+  # Longer retries for HTTP 429 from Maven Central, see ci.yml.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=6
+    -Dorg.gradle.internal.repository.initial.backoff=5000
   # Software rendering through Mesa llvmpipe on the Xvfb display.
   LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: llvmpipe

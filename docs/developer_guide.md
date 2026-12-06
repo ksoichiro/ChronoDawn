@@ -911,8 +911,8 @@ days. The nightly matrix job already has the id `build`.
 
 Gradle itself retries a download that fails with HTTP 429, a 5xx status or a
 network timeout. By default it tries 3 times with 1 and 2 seconds between
-tries, too short for a rate limit. `ci.yml` and `nightly.yml` set `GRADLE_OPTS`
-to try 6 times with 5, 10, 20, 40 and 80 seconds between tries
+tries, too short for a rate limit. `ci.yml`, `nightly.yml` and
+`nightly-scenario.yml` set `GRADLE_OPTS` to try 6 times with 5, 10, 20, 40 and 80 seconds between tries
 (`org.gradle.internal.repository.max.tentatives` and
 `org.gradle.internal.repository.initial.backoff`, internal Gradle properties
 checked against Gradle 9.5.1). A `-D` option in `GRADLE_OPTS` reaches the
