@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3 blocks of one, within one second of the hit. Marks that are never used no
   longer pile up on the server.
 
+- The Unstable Pocket Watch's Status Reversal now works. Using the watch did
+  nothing, although the guide says it swaps speed effects with nearby mobs.
+  It now swaps Speed and Slowness between you and every mob within 10 blocks
+  and then goes on a 30 second cooldown. The Time Distortion effects that mobs
+  carry in the Chrono Dawn dimension are not swapped, and an effect that no
+  mob in range can receive stays on you. When there is nothing to swap, the
+  watch does nothing and the cooldown is not used.
+
 - The Sentinel Outpost entrance no longer blocks you. A quartz block above the
   south doorway left too little headroom, so walking in stopped you at the door
   and you could not step onto the first stair. The doorway is now clear in

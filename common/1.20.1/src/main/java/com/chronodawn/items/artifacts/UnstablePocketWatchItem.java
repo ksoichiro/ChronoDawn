@@ -2,10 +2,13 @@ package com.chronodawn.items.artifacts;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+
+import java.util.List;
 
 /**
  * Unstable Pocket Watch - Speed Effect Swapping Utility
@@ -14,13 +17,15 @@ import net.minecraft.world.level.Level;
  * - Stack Size: 1
  * - Rarity: Epic
  *
- * Special Ability - Temporal Flux:
- * - Swaps speed effects between player and nearby mobs
- * - 30 second cooldown
+ * Special Ability - Status Reversal:
+ * - Swaps Speed and Slowness between the player and every mob within 10 blocks
+ * - 30 second cooldown, only spent when something was swapped
  *
  * Reference: T167-171
  */
 public class UnstablePocketWatchItem extends Item {
+    private static final List<Object> SWAPPED_EFFECTS = List.of(MobEffects.MOVEMENT_SPEED, MobEffects.MOVEMENT_SLOWDOWN);
+
     public UnstablePocketWatchItem(Properties properties) {
         super(properties);
     }
@@ -34,10 +39,16 @@ public class UnstablePocketWatchItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
 
         if (!level.isClientSide()) {
-            // Effect swapping logic handled by UnstablePocketWatchSwapHandler
-            UnstablePocketWatchSwapHandler.swapEffects(player, level);
+            // Only the server sees the mobs' effects, so it alone decides whether to spend the cooldown.
+            if (!UnstablePocketWatchSwapHandler.swapEffects(player, level, SWAPPED_EFFECTS)) {
+                return InteractionResultHolder.pass(stack);
+            }
+            player.getCooldowns().addCooldown(this, UnstablePocketWatchSwapHandler.COOLDOWN_TICKS);
         }
 
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
