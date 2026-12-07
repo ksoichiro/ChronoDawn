@@ -243,7 +243,7 @@ Before a PR:
 - After creating a PR whose `Manual checks:` line leaves an in-game check for
   the owner, and before the final task comment, mark the fuda task with the
   `in-game-check` label. Screenshot review alone does not qualify. If label assignment
-  is unavailable, state `実機確認待ち` in the task comment and ask the owner to
+  is unavailable, state `in-game check pending` in the task comment and ask the owner to
   apply it. The owner removes the label after checking, unless closing the task.
   Agents do not remove it.
 - Classify the diff with `python3 scripts/merge_tier/classify.py` and put a
