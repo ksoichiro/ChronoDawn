@@ -257,7 +257,7 @@ public class ModEntities {
     /**
      * Temporal Echo Decoy - afterimage left by Echoing Time Boots
      *
-     * Invisible, short-lived lure that nearby mobs target instead of the wearer.
+     * Short-lived afterimage of the wearer (drawn translucent) that nearby mobs target instead of the wearer.
      * noSave() keeps it from persisting across restarts.
      */
     public static final RegistrySupplier<EntityType<com.chronodawn.entities.misc.TemporalEchoDecoyEntity>> TEMPORAL_ECHO_DECOY = ENTITIES.register(

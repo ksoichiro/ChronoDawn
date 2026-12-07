@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Temporal Echo decoy left by Echoing Time Boots is now visible. It was
+  invisible, so only a column of particles showed where it stood. It now
+  appears as a see-through copy of you, wearing your skin, and fades out over
+  its last second. It still cannot be clicked or hit and does not block arrows.
+  Armor and held items are not drawn on it.
+
 - The Boss Room Door now has its own look. The item and the placed door used
   the vanilla iron door textures, so it could not be told apart from one. It now
   uses a blue-gray door of its own, both in the inventory and once placed.

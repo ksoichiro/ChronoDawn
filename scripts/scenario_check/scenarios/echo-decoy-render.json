@@ -1,0 +1,21 @@
+{
+  "description": "The Temporal Echo decoy (Echoing Time Boots) is drawn as a translucent copy of the player who left it, using that player's skin. The decoy is summoned 4 blocks in front of the player with the player's name as its custom name, which is how the afterimage is tied to its owner, and the game is frozen with /tick freeze so the 3 second lifetime does not run out before the shots. The player stands on a white platform in the sky so only the decoy is in view. The first shot is the decoy from the front, the second from behind. A decoy summoned without a name must still draw, with a default skin.",
+  "steps": [
+    "execute in minecraft:overworld run forceload add 120 -16 135 15",
+    {"command": "execute in minecraft:overworld if loaded 128 200 0", "match": "Test passed", "await": true, "timeout": 60},
+    "execute in minecraft:overworld run fill 124 200 -4 132 200 12 minecraft:white_concrete",
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "execute in minecraft:overworld run tp ${player} 128.5 201 0.5 0 10",
+    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 128.5 201 4.5 {CustomName:'{\"text\":\"${player}\"}',Rotation:[180.0f,0.0f]}",
+    {"command": "execute in minecraft:overworld if entity @e[type=chronodawn:temporal_echo_decoy,x=128,y=201,z=4,distance=..3]", "match": "Test passed", "check": "decoy-present", "await": true, "timeout": 10},
+    "tick freeze",
+    {"settle": 60},
+    {"shot": "decoy-front", "note": "The decoy faces the player, 4 blocks ahead. It is a see-through figure with the player's own skin (not a white or black silhouette), and the white platform shows through its body. NG if nothing is drawn, if the figure is fully opaque, or if a name tag floats above its head."},
+    "execute in minecraft:overworld run tp ${player} 128.5 201 8.5 180 10",
+    {"shot": "decoy-back", "note": "The player now looks at the decoy's back. The same see-through figure with the skin's back side. NG if nothing is drawn."},
+    "tick unfreeze",
+    "kill @e[type=chronodawn:temporal_echo_decoy]",
+    "execute in minecraft:overworld run forceload remove 120 -16 135 15"
+  ]
+}

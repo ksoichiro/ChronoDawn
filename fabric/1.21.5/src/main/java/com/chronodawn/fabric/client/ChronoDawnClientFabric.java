@@ -449,10 +449,10 @@ public class ChronoDawnClientFabric implements ClientModInitializer {
             TimeBlastRenderer::new
         );
 
-        // Temporal Echo Decoy is invisible; its visual is server-side particles
+        // Temporal Echo Decoy is drawn as a translucent copy of the wearer
         EntityRendererRegistry.register(
             ModEntities.TEMPORAL_ECHO_DECOY.get(),
-            net.minecraft.client.renderer.entity.NoopRenderer::new
+            com.chronodawn.client.renderer.TemporalEchoDecoyRenderer::new
         );
 
         // Register Gear Projectile with custom renderer
