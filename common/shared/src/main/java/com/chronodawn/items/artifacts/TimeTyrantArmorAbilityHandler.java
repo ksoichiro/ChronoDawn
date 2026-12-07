@@ -226,7 +226,12 @@ public final class TimeTyrantArmorAbilityHandler {
             mob.setTarget(decoy);
         }
         ECHO_COOLDOWN_END.put(uuid, now + ECHO_COOLDOWN_TICKS);
+        // A burst at the wearer's spot, so the player sees where the afterimage was left.
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL,
+            player.getX(), player.getY() + 0.9, player.getZ(), 50, 0.3, 0.8, 0.3, 0.15);
+        level.sendParticles(ParticleTypes.END_ROD,
+            player.getX(), player.getY() + 0.9, player.getZ(), 15, 0.3, 0.8, 0.3, 0.05);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-            SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 1.2f);
+            SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 1.2f);
     }
 }

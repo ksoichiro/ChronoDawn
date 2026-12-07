@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Chronoblade, Time Tyrant's Mail and Echoing Time Boots now list their
+  ability, chance, trigger condition and cooldown in the item tooltip (English
+  and Japanese).
+- Ultimate artifact abilities are easier to notice. The Chronoblade's Temporal
+  Strike now shows particles and plays a sound on the mob when it stops an
+  attack. Echoing Time Boots leave a bigger burst of particles and a louder
+  sound when the decoy appears, and the decoy's trail is taller and denser.
+
 ### Fixed
 
 - The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an

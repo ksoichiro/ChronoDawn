@@ -1,0 +1,59 @@
+{
+  "description": "A player hovers the Chronoblade, Time Tyrant's Mail and Echoing Time Boots in the hotbar of an open crafting table. Each tooltip shows the name and two lines naming the ability, chance, condition and cooldown.",
+  "steps": [
+    "execute in minecraft:overworld run forceload add 250 0 265 15",
+    {
+      "command": "execute in minecraft:overworld if loaded 258 200 8",
+      "match": "Test passed",
+      "await": true,
+      "timeout": 60
+    },
+    "execute in minecraft:overworld run fill 254 200 4 262 200 12 minecraft:white_concrete",
+    "execute in minecraft:overworld run setblock 258 201 10 minecraft:crafting_table",
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "give ${player} chronodawn:chronoblade",
+    "give ${player} chronodawn:time_tyrant_mail",
+    "give ${player} chronodawn:echoing_time_boots",
+    "execute in minecraft:overworld run tp ${player} 258.5 201 8.5 0 30",
+    {
+      "settle": 60
+    },
+    {
+      "input": "use"
+    },
+    {
+      "screen": "Crafting",
+      "check": "crafting-screen-opened"
+    },
+    {
+      "hover_slot": 37
+    },
+    {
+      "shot": "artifact-tooltip-chronoblade",
+      "note": "A tooltip next to a hotbar slot: 'Chronoblade' then two gray lines: Temporal Strike: 25% chance on hit to mark the target / A marked mob that closes within 3 blocks within 1s has its attack cancelled. No missing-translation keys (item.chronodawn....tooltip) are shown and the tooltip is not cut off."
+    },
+    {
+      "hover_slot": 38
+    },
+    {
+      "shot": "artifact-tooltip-time-tyrant-mail",
+      "note": "A tooltip next to a hotbar slot: 'Time Tyrant's Mail' then two gray lines: Temporal Rollback: 20% chance on a fatal hit to rewind to 3s ago (60s cooldown) / Does not work against /kill or the void. No missing-translation keys (item.chronodawn....tooltip) are shown and the tooltip is not cut off."
+    },
+    {
+      "hover_slot": 39
+    },
+    {
+      "shot": "artifact-tooltip-echoing-time-boots",
+      "note": "A tooltip next to a hotbar slot: 'Echoing Time Boots' then two gray lines: Temporal Echo: sprint while mobs within 16 blocks chase you to leave a decoy for 3s / 15s cooldown. No missing-translation keys (item.chronodawn....tooltip) are shown and the tooltip is not cut off."
+    },
+    {
+      "input": "close"
+    },
+    {
+      "screen": "^$",
+      "check": "crafting-screen-closed"
+    },
+    "execute in minecraft:overworld run forceload remove 250 0 265 15"
+  ]
+}

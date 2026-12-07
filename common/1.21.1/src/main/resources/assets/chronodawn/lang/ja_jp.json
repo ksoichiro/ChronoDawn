@@ -389,8 +389,14 @@
   "item.chronodawn.temporal_amber_boots": "時琥珀のブーツ",
 
   "item.chronodawn.chronoblade": "クロノブレード",
+  "item.chronodawn.chronoblade.tooltip.1": "タイムストライク：命中時25%で対象にマークを付ける",
+  "item.chronodawn.chronoblade.tooltip.2": "マークされたMobが1秒以内に3ブロック以内へ近づくと、その攻撃を止める",
   "item.chronodawn.time_tyrant_mail": "時間の暴君のメイル",
+  "item.chronodawn.time_tyrant_mail.tooltip.1": "タイムロールバック：致命傷を受けたとき20%で3秒前の状態に巻き戻す（クールダウン60秒）",
+  "item.chronodawn.time_tyrant_mail.tooltip.2": "/kill と奈落には無効",
   "item.chronodawn.echoing_time_boots": "時間の残響ブーツ",
+  "item.chronodawn.echoing_time_boots.tooltip.1": "タイムエコー：16ブロック以内のMobに追われながらダッシュすると、3秒間おとりの分身を残す",
+  "item.chronodawn.echoing_time_boots.tooltip.2": "クールダウン15秒",
   "item.chronodawn.unstable_pocket_watch": "不安定な懐中時計",
 
   "item.chronodawn.portal_stabilizer.invalid_block": "ポータル安定化装置はクロックストーンブロックのフレームに使用してください",
