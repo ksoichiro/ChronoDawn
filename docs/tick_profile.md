@@ -189,9 +189,8 @@ JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/bu
 
 Limits: the agent gives averages and no per-tick maximum, so the 10 ms spike target was not checked by this
 method. The summoned boss stands in the open and not in its boss room, so room-bound behavior is not covered.
-It was not confirmed that the boss attacks with every ability during the window. Only NeoForge was run,
-and Fabric 1.21.1 was not. Many-mob load with AI was not measured: `tick-profile-crowded` uses NoAI cows,
-and the audit's `MobAICanceller` and `ReversedResonance` `getEntitiesOfClass` calls are not covered.
+It was not confirmed that the boss attacks with every ability during the window. Only NeoForge was run for
+the bosses, and Fabric 1.21.1 was not. Many-mob load with AI is in the next section.
 
 ## Many mobs with AI (one player, 60 hostile mobs)
 
@@ -222,13 +221,17 @@ JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/bu
   naturally spawned mobs (Floq, Ticking Sheep, Paradox Crawler, Moment Creeper, Secondhand Archer, 0.14 to
   0.27 ms/tick each). The Paradox Crawler, Moment Creeper and Secondhand Archer lines come from the summoned
   mobs and the natural ones together, so they are not a per-mob cost.
-- `MobAICanceller` and `ReversedResonance` do not run per tick. The first runs once per Time Clock use and the
-  second once per boss defeat or Unstable Hourglass craft, each with one `getEntitiesOfClass` over a 8 or 20
-  block box. With a 2 ms sampling interval, a single call that cost under about 2 ms would be missed, and no
-  sample landed in either. This run does not prove that the Time Clock use took effect (the scenario did not
-  check the mob targets), and `ReversedResonance` was not triggered at all. So the one-shot cost is bounded by
-  the code (one box query and a loop over the hit mobs), not measured.
-- Nothing here exceeds the 0.5 ms/tick target on its own, so no follow-up task for code was needed.
+- `MobAICanceller` and `ReversedResonance` do not run per tick. `MobAICanceller.cancelAttackAI` runs once per
+  Time Clock use (one `getEntitiesOfClass` over an 8 block box). On 1.21.1 `ReversedResonance.trigger` is reached
+  only from the Time Tyrant defeat (`EntityEventHandler`), and it makes two `getEntitiesOfClass` calls (Player
+  and LivingEntity, 20 blocks around). The Unstable Hourglass craft does not use `ReversedResonance`: it has its
+  own query over 16 blocks. With a 2 ms sampling interval, a single call under about 2 ms would be missed, and
+  no sample landed in `MobAICanceller`. This run does not prove that the Time Clock use took effect (the
+  scenario did not check the mob targets), and `ReversedResonance` was not triggered at all. So the one-shot
+  cost is bounded by the code (a box query and a loop over the hit entities), not measured.
+- The whole-mod figures are above the 0.5 ms/tick target, but the excess is the arrival burst and the vanilla
+  mob logic named above, which the earlier sections already track. The mod code that the 60 mobs run is below
+  0.02 ms/tick, so no follow-up task for code was needed.
 
 Limits: the same as the boss section. Averages only, so the 10 ms spike target is not checked, and one player
 only.
