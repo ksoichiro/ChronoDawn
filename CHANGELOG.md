@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Spawn eggs on Minecraft 1.21.5 and later no longer ship the vanilla egg and
+  speckle textures. The mod now has its own egg shape and a spiral pattern,
+  colored per mob as before.
+
 - The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an
   enemy's next attack was recorded but never applied, so enemies kept attacking.
   A marked mob now drops its target and stops moving the next time it is within

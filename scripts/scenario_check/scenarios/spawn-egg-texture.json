@@ -1,0 +1,19 @@
+{
+  "description": "Spawn eggs use the mod's own egg and pattern textures, tinted per mob. On 1.21.5 and later every Chrono Dawn spawn egg shares one model with a base layer and a pattern layer, each tinted with its own constant color. The player holds three eggs with clearly different colors in the right hand, shown at the bottom right of each shot. Each shot must show an egg shape whose base color and pattern color differ. The pattern is a spiral, not the vanilla speckles. The hotbar icons show the same textures but are small. On 1.21.1 the eggs reuse the vanilla textures, so this scenario only checks that the item still renders there.",
+  "steps": [
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "give ${player} chronodawn:time_keeper_spawn_egg",
+    "give ${player} chronodawn:ticking_sheep_spawn_egg",
+    "give ${player} chronodawn:time_tyrant_spawn_egg",
+    {"settle": 40},
+    {"shot": "slot-1", "note": "The Time Keeper spawn egg is held in the right hand. NG if the egg is black, purple-black, missing, or has no second pattern color."},
+    "item replace entity ${player} weapon.mainhand from entity ${player} hotbar.1",
+    {"settle": 20},
+    {"shot": "slot-2", "note": "The Ticking Sheep spawn egg is held in the right hand. The base and pattern colors differ from slot-1."},
+    "item replace entity ${player} weapon.mainhand from entity ${player} hotbar.2",
+    {"settle": 20},
+    {"shot": "slot-3", "note": "The Time Tyrant spawn egg is held in the right hand. The base and pattern colors differ from slot-1 and slot-2."},
+    "clear ${player}"
+  ]
+}
