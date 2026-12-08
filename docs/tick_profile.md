@@ -192,3 +192,43 @@ method. The summoned boss stands in the open and not in its boss room, so room-b
 It was not confirmed that the boss attacks with every ability during the window. Only NeoForge was run,
 and Fabric 1.21.1 was not. Many-mob load with AI was not measured: `tick-profile-crowded` uses NoAI cows,
 and the audit's `MobAICanceller` and `ReversedResonance` `getEntitiesOfClass` calls are not covered.
+
+## Many mobs with AI (one player, 60 hostile mobs)
+
+`tick-profile-crowded` uses NoAI cows, so AI was not covered. `tick-profile-ai-crowd` puts one survival player
+(Resistance IV, Regeneration IV, normal difficulty) in Chrono Dawn with 60 persistent mobs that have AI and
+attack: 10 each of Epoch Husk, Temporal Wraith, Clockwork Sentinel, Paradox Crawler, Moment Creeper and
+Secondhand Archer, within about 30 blocks. After 60 s the player gets a Time Clock and uses it once
+(`MobAICanceller.cancelAttackAI`), then the window runs 60 s more. Measured on 2026-12-09, 1.21.1, one run per
+loader (the summon commands succeeded 60 times on NeoForge):
+
+```bash
+SCENARIO_CHECK_SCENARIOS_DIR=$W/scripts/tick_profile/scenarios \
+JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/build/tick-profile/ai-crowd" \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1 \
+    -Pscenario_check_scenarios=tick-profile-ai-crowd
+```
+
+| Loader | Whole mod (ms/tick) | `MobAICanceller` / `ReversedResonance` samples |
+|--------|--------------------:|-----------------------------------------------:|
+| NeoForge | 1.63 | 0 |
+| Fabric | 1.40 | 0 |
+
+- The 60 mobs add almost nothing in mod code. `TemporalWraithEntity.doHurtTarget` is the only one of the six
+  kinds that shows up (0.007 to 0.010 ms/tick), and `ClockworkSentinelEntity` has 1 sample. Their AI is vanilla
+  goals, which the agent does not count unless a mod frame is on the stack.
+- Most of the whole-mod figure is what the earlier sections already separate out: the arrival burst
+  (`PlayerEventHandler`, 0.31 to 0.36 ms/tick) and the vanilla `super.tick()` / `aiStep()` of the mod's
+  naturally spawned mobs (Floq, Ticking Sheep, Paradox Crawler, Moment Creeper, Secondhand Archer, 0.14 to
+  0.27 ms/tick each). The Paradox Crawler, Moment Creeper and Secondhand Archer lines come from the summoned
+  mobs and the natural ones together, so they are not a per-mob cost.
+- `MobAICanceller` and `ReversedResonance` do not run per tick. The first runs once per Time Clock use and the
+  second once per boss defeat or Unstable Hourglass craft, each with one `getEntitiesOfClass` over a 8 or 20
+  block box. With a 2 ms sampling interval, a single call that cost under about 2 ms would be missed, and no
+  sample landed in either. This run does not prove that the Time Clock use took effect (the scenario did not
+  check the mob targets), and `ReversedResonance` was not triggered at all. So the one-shot cost is bounded by
+  the code (one box query and a loop over the hit mobs), not measured.
+- Nothing here exceeds the 0.5 ms/tick target on its own, so no follow-up task for code was needed.
+
+Limits: the same as the boss section. Averages only, so the 10 ms spike target is not checked, and one player
+only.
