@@ -151,3 +151,44 @@ Only 1.21.1 NeoForge was timed. The `time-keeper-village` scenario also passes o
 26.3 NeoForge. The placer is the same text in every version, but 1.21.6 and later have their own
 `PlayerEventHandler`, so the per-tick call is wired into each of those copies. The Fabric `TimeGuardianSpawner` spike stays open and belongs to the
 follow-up that dedupes its chunk scan.
+
+## Boss fight (one boss, one player)
+
+The scenarios above have no boss. `tick-profile-boss-<boss>` (one per boss) puts one survival player in
+Chrono Dawn with Resistance IV and Regeneration IV, so the player cannot die, and summons one boss 6 blocks
+away on normal difficulty. Measured on 2026-12-09, 1.21.1 NeoForge, one run (one JVM) per boss, because the
+agent report is per JVM and a boss from an earlier scenario stays in the world. Run each boss alone:
+
+```bash
+SCENARIO_CHECK_SCENARIOS_DIR=$W/scripts/tick_profile/scenarios \
+JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/build/tick-profile/boss-time-tyrant" \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1 \
+    -Pscenario_check_scenarios=tick-profile-boss-time-tyrant
+```
+
+| Boss | Boss `tick` (ms/tick) | Whole mod (ms/tick) |
+|------|----------------------:|--------------------:|
+| Time Guardian | 0.045 | 1.48 |
+| Chronos Warden | 0.082 | 1.42 |
+| Clockwork Colossus | 0.078 | 1.52 |
+| Entropy Keeper | 0.095 | 1.27 |
+| Temporal Phantom | 0.060 | 1.41 |
+| Time Tyrant | 0.144 | 1.51 |
+
+- Every boss stays at or under 0.15 ms/tick, including the vanilla `super.tick()` and `aiStep()` it calls,
+  so a boss fight is well inside the 0.5 ms/tick target. None of the bosses died during the window.
+- The whole-mod figures are 1.3 to 1.5 ms/tick, above the 0.5 target, but the boss is not the reason. Each
+  window is shorter than the earlier ones and includes the arrival burst (`PlayerEventHandler`, 0.27 to
+  0.36 ms/tick) and the vanilla mob logic of the mod's mobs (`Floq`, `Ticking Sheep`, `Moment Creeper`,
+  `Secondhand Archer`, `Paradox Crawler`, 0.1 to 0.24 ms/tick each) that the earlier sections already
+  separate out. Without those, the rest is under 0.5 ms/tick.
+- `EntropyKeeperEntity.applyDecayAura`, the item named in the audit's "Not reviewed" list, does not show up
+  as a leaf. The Entropy Keeper `tick` is 0.095 ms/tick in total.
+- `TimeGuardianSpawner.checkAndSpawnGuardians` showed 0.013 ms/tick in the Entropy Keeper run, so the
+  spike seen on Fabric before was not reproduced on NeoForge here.
+
+Limits: the agent gives averages and no per-tick maximum, so the 10 ms spike target was not checked by this
+method. The summoned boss stands in the open and not in its boss room, so room-bound behavior is not covered.
+It was not confirmed that the boss attacks with every ability during the window. Only NeoForge was run,
+and Fabric 1.21.1 was not. Many-mob load with AI was not measured: `tick-profile-crowded` uses NoAI cows,
+and the audit's `MobAICanceller` and `ReversedResonance` `getEntitiesOfClass` calls are not covered.
