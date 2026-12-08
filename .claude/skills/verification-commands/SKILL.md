@@ -71,6 +71,7 @@ Several worktrees or agents on one machine. Details in `docs/developer_guide.md`
 - When a change needs an in-game check, do not stop and wait for the owner. If RCON commands and screenshots can cover the check, add or extend a scenario, run it on both 1.21.1 loaders (and both 26.3 loaders when the change affects 26.3), fix what the shots show is wrong, commit the scenario with the change, attach `sheet.png` to the PR or task, and continue through the PR. The owner answers OK or NG per shot later.
 - A scenario can also act as the player: one right-click or left-click on what the crosshair points at, opening a screen such as a trader, and checking the open screen's title (`input` and `screen` steps).
 - List only what a scenario cannot cover (typing or clicking inside a GUI screen, a hold with no command that tells when to let go such as drawing a bow, Minecraft versions other than 1.21.1 and 26.3) as manual checks in the PR body or task, and still continue. A `server-log` FAIL from a WARN that an existing task already tracks does not block the change. Name that task in the report.
+- For the fuda `in-game-check` label and its conditions, see Verification Reporting in `AGENTS.md`.
 
 ## Resource validation
 

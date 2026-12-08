@@ -240,6 +240,12 @@ Before a PR:
   `scripts/hooks/claude_pr_gate.py` (`.claude/skills/pr-gate/SKILL.md` lists
   the checks). Codex runs it from `.codex/hooks.json` once the owner trusts it
   in `/hooks`. Do not work around a denial.
+- After creating a PR whose `Manual checks:` line leaves an in-game check for
+  the owner, and before the final task comment, mark the fuda task with the
+  `in-game-check` label. Screenshot review alone does not qualify. If label assignment
+  is unavailable, state `in-game check pending` in the task comment and ask the owner to
+  apply it. The owner removes the label after checking, unless closing the task.
+  Agents do not remove it.
 - Classify the diff with `python3 scripts/merge_tier/classify.py` and put a
   `Merge tier:` line in the PR body (`docs/merge_policy.md`). The `Merge tier`
   CI check fails when the declared tier is lower than the diff's.
