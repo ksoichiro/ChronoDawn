@@ -7,7 +7,7 @@
     "gamemode creative ${player}",
     "clear ${player}",
     "execute in minecraft:overworld run tp ${player} 128.5 201 0.5 0 10",
-    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 128.5 201 4.5 {CustomName:'{\"text\":\"${player}\"}',Rotation:[180.0f,0.0f]}",
+    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 128.5 201 4.5 {CustomName:\"${player}\",Rotation:[180.0f,0.0f]}",
     {"command": "execute in minecraft:overworld if entity @e[type=chronodawn:temporal_echo_decoy,x=128,y=201,z=4,distance=..3]", "match": "Test passed", "check": "decoy-present", "await": true, "timeout": 10},
     "tick freeze",
     {"settle": 60},

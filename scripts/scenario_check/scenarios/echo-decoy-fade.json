@@ -1,5 +1,5 @@
 {
-  "description": "Scratch: the Temporal Echo decoy fades out over its last second, and a decoy with no custom name draws with a default skin. Two decoys are summoned side by side (the right one named after the player, the left one unnamed), the game is frozen at once, and tick step advances their age so the alpha at tick 0, 50 and 58 can be compared.",
+  "description": "The Temporal Echo decoy fades out over its last second, and a decoy with no custom name draws with a default skin. Two decoys are summoned side by side (the left one named after the player, the right one unnamed), the game is frozen at once, and tick step advances their age so the alpha at tick 0, 50 and 58 can be compared.",
   "steps": [
     "execute in minecraft:overworld run forceload add 320 -16 335 15",
     {"command": "execute in minecraft:overworld if loaded 328 200 0", "match": "Test passed", "await": true, "timeout": 60},
@@ -8,11 +8,11 @@
     "clear ${player}",
     "execute in minecraft:overworld run tp ${player} 328.5 201 0.5 0 10",
     {"settle": 60},
-    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 329.5 201 4.5 {CustomName:'{\"text\":\"${player}\"}',Rotation:[180.0f,0.0f]}",
+    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 329.5 201 4.5 {CustomName:\"${player}\",Rotation:[180.0f,0.0f]}",
     "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 327.0 201 4.5 {Rotation:[180.0f,0.0f]}",
     "tick freeze",
     {"command": "execute in minecraft:overworld if entity @e[type=chronodawn:temporal_echo_decoy,x=327,y=201,z=4,distance=..6]", "match": "Test passed", "check": "decoys-present", "await": true, "timeout": 10},
-    {"shot": "age-0", "note": "Just summoned. Two see-through figures 4 blocks ahead: the right one with the player's skin, the left one (no custom name) with a default skin (Steve or Alex), not magenta/black. Both at full translucency (about 55% alpha)."},
+    {"shot": "age-0", "note": "Just summoned. Two see-through figures 4 blocks ahead: the left one with the player's skin, the right one (no custom name) with a default skin (Steve or Alex), not magenta/black. Both at full translucency (about 55% alpha)."},
     "tick step 50",
     {"command": "execute in minecraft:overworld if entity @e[type=chronodawn:temporal_echo_decoy,x=327,y=201,z=4,distance=..6]", "match": "Test passed", "check": "decoys-alive-at-50", "await": true, "timeout": 10},
     {"shot": "age-50", "note": "10 ticks before the decoys vanish. The two figures must be clearly fainter than in age-0 (about half the alpha). NG if they look as solid as before."},
