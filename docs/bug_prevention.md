@@ -45,7 +45,7 @@ later) weigh more when choosing what to automate.
 | Config and upgrade compatibility | ~4 | few | 0.14.0 | upgradeTest |
 | Thread safety and performance | ~7 | ~8 | 0.4.0-beta | Not covered, no recent cases |
 | Changelog house style (em dash, semicolon) | 0 | 1 | 2026-09 | **New: pre-commit hook** |
-| PR gate shell parsing holes (`claude_pr_gate.py`) | 0 | 13 in one week (2026-11-23 to 11-29) | 2026-11 | **New: fail closed.** An unterminated `<<` no longer drops the rest of the command, and a command with an unclosed quote that mentions git or gh is denied. The hand-written scanners stay as precision, not as the guard |
+| PR gate shell parsing holes (`claude_pr_gate.py`) | 0 | 13 in one week (2026-11-23 to 11-29), then 10 more from 12-01 to 12-04: 2 right after fail closed, 8 on how the PR body reaches `pr_body()` | 2026-12 | Two causes. Shell parsing: **fail closed.** An unterminated `<<` no longer drops the rest of the command, and a command with an unclosed quote that mentions git or gh is denied. The hand-written scanners stay as precision, not as the guard. Body source: **New: unreadable means denied.** `pr_body()` reads only a literal `--body` and `--body-file <existing path>`, and every other spelling is denied (see "PR gate reads two body spellings") |
 
 ## New checks
 
@@ -187,6 +187,30 @@ Reproduction: on the tree before this change, the new tests
 `python3 -m unittest discover -s scripts/hooks/tests -t .` passes on the
 current tree (76 tests). By hand, `git commit -m "x" && let "a = 1 << 2"; git
 push` followed by a second line used to yield no `push` from `find_commands`.
+
+### PR gate reads two body spellings (claude_pr_gate.py)
+
+After fail closed, 8 more fixes in 12-01 to 12-04 (and the substitution and
+special-parameter fixes before them) each closed one more way to hand
+`gh pr create` its body: redirects, substitutions, nested shells, env prefixes.
+They all fixed `pr_body()` and its caller in `find_commands()`, which listed the
+readable and unreadable spellings one by one, and the next spelling was open
+again. Now `pr_body()` reads only a literal `--body '<text>'` and
+`--body-file <path>` that names a file existing now, and returns "" (denied)
+for everything else: stdin, `$(cat ...)`, heredocs, variables, globs, a file the
+same command writes, a substitution elsewhere in the command, and no body
+option. A new spelling is denied until someone allows it on purpose. The
+deny message tells the agent to write the body to a file first and pass
+`--body-file <path>`. `find_commands()` is unchanged apart from ignoring
+single-quoted text and escaped characters when it looks for a substitution,
+so a literal body that mentions `$(...)` or backticks is not mistaken for one.
+
+Reproduction: on the tree before this change, the new test
+`test_unreadable_body_spellings_are_denied` fails on 7 spellings (stdin
+redirects, `--body "$(cat <file>)"`, `--body "$(cat <<'EOF' ...)"` and a body
+file written in the same command), and
+`python3 -m unittest discover -s scripts/hooks/tests -t .` passes on the
+current tree (86 tests).
 
 ### validateRepoConventions
 
