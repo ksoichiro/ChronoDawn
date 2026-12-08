@@ -420,6 +420,9 @@ public final class TimeEquipmentEffectTests {
     /** The Time Echo absorbs a blockable hit even though the shield is not raised (damage Mixin). */
     private static void testDamagePathEcho(Context ctx) {
         java.util.UUID id = ctx.player().getUUID();
+        // Without this Player#hurt would drop the hit for the creative mock player anyway, and the test
+        // could not tell whether the Mixin cancelled it.
+        ctx.player().getAbilities().invulnerable = false;
         settle(ctx);
         ctx.data().setShieldEchoActiveUntil(id, ctx.now() + 100);
         if (ctx.player().isBlocking()) {
@@ -432,9 +435,14 @@ public final class TimeEquipmentEffectTests {
             ctx.fail("a shield-bypassing hit must not consume the echo");
             return;
         }
+        float healthBefore = ctx.player().getHealth();
         boolean applied = hit(ctx);
         if (applied) {
             ctx.fail("the echo should absorb the hit so hurt returns false");
+            return;
+        }
+        if (ctx.player().getHealth() < healthBefore) {
+            ctx.fail("the absorbed hit must not hurt the player, health is " + ctx.player().getHealth());
             return;
         }
         if (ctx.data().getShieldEchoActiveUntil(id) != 0L
