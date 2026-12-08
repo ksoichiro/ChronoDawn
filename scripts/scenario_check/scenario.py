@@ -112,6 +112,16 @@ Each step is one of:
                                  shot shows its tooltip.
 - {"scroll": [dx, dy], "amount": -5}
                                  Scroll the wheel there (positive scrolls up).
+- {"frames": 20, "label": "name"}
+                                 Record how long each rendered frame takes for
+                                 that many seconds and report the result as a
+                                 FRAMES line: frame count, average FPS, the 99th
+                                 percentile frame time, the "1% low" (average FPS
+                                 of the slowest 1% of frames) and the longest
+                                 frame. It judges nothing. Run it with
+                                 SCENARIO_CHECK_MAX_FPS=260, since the default
+                                 60 FPS cap hides the differences. Procedure and
+                                 results are in docs/frame_time.md.
 
 Commands and notes may use ${name} for captured variables and ${player} for
 the test player's name. Every reply is written to the transcript.
@@ -210,6 +220,7 @@ _STEP_KEYS = {
     "hover": {"hover"},
     "hover_slot": {"hover_slot"},
     "scroll": {"scroll", "amount"},
+    "frames": {"frames", "label"},
 }
 SLOT_ACTIONS = ("pickup", "quick_move")
 SCREEN_OPERATIONS = ("click", "slot", "hover", "hover_slot", "scroll")
@@ -368,6 +379,11 @@ def _validate_step(name, index, step):
                 re.compile(step["match"])
             except re.error as e:
                 raise ScenarioError(f"{where}: invalid match regex: {e}") from e
+    if kinds[0] == "frames":
+        if not _is_number(step["frames"]) or not 0 < step["frames"] < float("inf"):
+            raise ScenarioError(f"{where}: frames is the measuring time in seconds")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", str(step.get("label", ""))):
+            raise ScenarioError(f"{where}: frames needs a label of letters, digits, '.', '_' and '-'")
     if kinds[0] == "shot" and not re.fullmatch(r"[A-Za-z0-9_.-]+", step["shot"]):
         raise ScenarioError(f"{where}: shot names may use letters, digits, '.', '_' and '-' only")
     if kinds[0] == "shot" and "expect" in step:
@@ -489,6 +505,9 @@ class Runner:
         if "screen" in step:
             self._screen_step(name, step, outcome)
             return
+        if "frames" in step:
+            self._frames_step(name, step, outcome)
+            return
         for kind in SCREEN_OPERATIONS:
             if kind in step:
                 operation = _screen_operation(step)
@@ -507,6 +526,16 @@ class Runner:
             raise StepFailed("SETUP FAILED", f"{operation!r}: {type(e).__name__}: {e}") from e
         outcome.transcript.append(f"> (client) {operation}\n{answer}")
         return answer
+
+    def _frames_step(self, name, step, outcome):
+        """Measure frame times for a fixed window. The window is the measurement, so it is not a wait."""
+        for operation in ("frames start", "frames stop"):
+            if operation == "frames stop":
+                self.sleep(step["frames"])
+            answer = self._client(operation, outcome)
+            if answer.startswith("error:"):
+                raise StepFailed("SETUP FAILED", f"{operation!r} -> {answer!r}")
+        outcome.results.append(("FRAMES", f"{name}/frames:{step['label']}", answer))
 
     def _input_step(self, step, variables, outcome):
         if step.get("hold"):
