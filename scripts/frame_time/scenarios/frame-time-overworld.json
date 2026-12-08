@@ -1,0 +1,19 @@
+{
+  "description": "Frame time baseline: one player standing on the Overworld surface at 0,0 facing north, same render distance as the Chrono Dawn scenario.",
+  "steps": [
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    "execute as ${player} at @s run tp @s ~ ~ ~ 0 20",
+    {
+      "settle": 120
+    },
+    {
+      "frames": 10,
+      "label": "overworld-warmup"
+    },
+    {
+      "frames": 30,
+      "label": "overworld"
+    }
+  ]
+}

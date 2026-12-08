@@ -174,6 +174,12 @@ class LoadTest(unittest.TestCase):
         scenario = load_scenario(self._write({"steps": [{"sleep": 5, "reason": "no condition shows it"}]}))
         self.assertEqual(len(scenario.steps), 1)
 
+    def test_rejects_bad_frames_step(self):
+        for step in ({"frames": 0, "label": "a"}, {"frames": "x", "label": "a"}, {"frames": 5},
+                     {"frames": 5, "label": "a b"}, {"frames": 5, "label": "a", "reason": "x"}):
+            with self.subTest(step=step), self.assertRaises(ScenarioError):
+                load_scenario(self._write({"steps": [step]}))
+
     def test_rejects_shot_wait_without_reason(self):
         with self.assertRaises(ScenarioError):
             load_scenario(self._write({"steps": [{"shot": "a", "wait": 5}]}))
@@ -508,3 +514,29 @@ class ScreenStepTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FramesStepTest(unittest.TestCase):
+    STATS = "frames=1800 seconds=30.0 avg_fps=60.0 p50_ms=16.60 p99_ms=20.00 low1_fps=45.0 max_ms=30.0"
+
+    def _run(self, client):
+        clock = FakeClock()
+        runner = Runner(FakeRcon({}), lambda name: Path(name), "Dev", client, clock=clock, sleep=clock.sleep)
+        scenario = Scenario("s", "d", [{"frames": 30, "label": "run"}])
+        return runner.run(scenario), clock
+
+    def test_measures_for_the_window_and_reports_the_answer(self):
+        class Client(FakeClient):
+            def __call__(self, operation):
+                self.sent.append(operation)
+                return FramesStepTest.STATS if operation == "frames stop" else "ok"
+
+        client = Client()
+        outcome, clock = self._run(client)
+        self.assertEqual(client.sent, ["frames start", "frames stop"])
+        self.assertGreaterEqual(clock.now, 30)
+        self.assertEqual(outcome.results, [("FRAMES", "s/frames:run", self.STATS)])
+
+    def test_an_agent_error_is_a_setup_failure(self):
+        outcome, _ = self._run(FakeClient(errors=("frames start",)))
+        self.assertEqual(outcome.results[0][0], "SETUP FAILED")

@@ -273,6 +273,7 @@ public final class ScenarioShotAgent {
                         case "click", "slot", "hover", "hover_slot", "scroll" ->
                                 writeDone(dir, name, screenInput(args));
                         case "render" -> writeDone(dir, name, render());
+                        case "frames" -> writeDone(dir, name, frames(args));
                         default -> writeDone(dir, name, "error: unknown operation " + operation);
                     }
                 } catch (Throwable t) {
@@ -326,6 +327,17 @@ public final class ScenarioShotAgent {
             }
             setDown.invoke(mapping, true);
             return "ok";
+        }
+
+        private String frames(String[] args) {
+            if (args.length != 2) {
+                return "error: frames start|stop";
+            }
+            return switch (args[1]) {
+                case "start" -> FrameSampler.start((Executor) minecraft);
+                case "stop" -> FrameSampler.stop();
+                default -> "error: frames start|stop";
+            };
         }
 
         private String key(String[] args) throws ReflectiveOperationException {
@@ -625,6 +637,95 @@ public final class ScenarioShotAgent {
             return message instanceof String s ? s : (String) message.getClass().getMethod("getString").invoke(message);
         } catch (ReflectiveOperationException e) {
             return String.valueOf(message);
+        }
+    }
+
+    /**
+     * Measures the time between rendered frames without any Minecraft name.
+     * The sampler thread queues one task on the render thread, which runs the
+     * queue once per frame, and queues the next only after that one ran and
+     * a short pause, so each frame runs one task. The gap between two runs is
+     * the frame time, including the frame cap and VSync waits. A frame shorter
+     * than the pause is counted with its neighbour, so use it below about 500
+     * FPS.
+     */
+    private static final class FrameSampler {
+        private static final long PAUSE_MILLIS = 1;
+        private static final Object LOCK = new Object();
+        private static Thread thread;
+        private static final java.util.ArrayList<Long> STAMPS = new java.util.ArrayList<>();
+
+        static String start(Executor executor) {
+            synchronized (LOCK) {
+                if (thread != null) {
+                    return "error: frames already started";
+                }
+                STAMPS.clear();
+                thread = new Thread(() -> sample(executor), "scenario-frame-sampler");
+                thread.setDaemon(true);
+                thread.start();
+                return "ok";
+            }
+        }
+
+        private static void sample(Executor executor) {
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    java.util.concurrent.CountDownLatch ran = new java.util.concurrent.CountDownLatch(1);
+                    executor.execute(() -> {
+                        synchronized (LOCK) {
+                            STAMPS.add(System.nanoTime());
+                        }
+                        ran.countDown();
+                    });
+                    ran.await();
+                    Thread.sleep(PAUSE_MILLIS);
+                }
+            } catch (InterruptedException e) {
+                // stop() asked for the end.
+            }
+        }
+
+        static String stop() {
+            Thread sampler;
+            long[] stamps;
+            synchronized (LOCK) {
+                sampler = thread;
+                thread = null;
+            }
+            if (sampler == null) {
+                return "error: frames not started";
+            }
+            sampler.interrupt();
+            try {
+                sampler.join(2000);
+            } catch (InterruptedException e) {
+                return "error: " + e;
+            }
+            synchronized (LOCK) {
+                stamps = STAMPS.stream().mapToLong(Long::longValue).toArray();
+            }
+            if (stamps.length < 3) {
+                return "error: only " + stamps.length + " frames ran";
+            }
+            long[] gaps = new long[stamps.length - 1];
+            for (int i = 0; i < gaps.length; i++) {
+                gaps[i] = stamps[i + 1] - stamps[i];
+            }
+            double seconds = (stamps[stamps.length - 1] - stamps[0]) / 1e9;
+            java.util.Arrays.sort(gaps);
+            int count = gaps.length;
+            int worst = Math.max(1, (int) Math.ceil(count * 0.01));
+            double worstMean = 0;
+            for (int i = count - worst; i < count; i++) {
+                worstMean += gaps[i];
+            }
+            worstMean /= worst;
+            return String.format(java.util.Locale.ROOT,
+                    "frames=%d seconds=%.1f avg_fps=%.1f p50_ms=%.2f p99_ms=%.2f low1_fps=%.1f max_ms=%.1f",
+                    count, seconds, count / seconds, gaps[count / 2] / 1e6,
+                    gaps[Math.min(count - 1, (int) Math.ceil(count * 0.99) - 1)] / 1e6,
+                    1e9 / worstMean, gaps[count - 1] / 1e6);
         }
     }
 
