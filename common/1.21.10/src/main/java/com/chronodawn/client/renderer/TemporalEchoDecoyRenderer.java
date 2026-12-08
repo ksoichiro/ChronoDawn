@@ -3,6 +3,8 @@ package com.chronodawn.client.renderer;
 import com.chronodawn.entities.misc.TemporalEchoDecoyEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -12,6 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
@@ -27,17 +30,17 @@ import net.minecraft.world.entity.player.PlayerSkin;
  */
 public class TemporalEchoDecoyRenderer
     extends LivingEntityRenderer<TemporalEchoDecoyEntity, TemporalEchoDecoyRenderer.DecoyRenderState,
-        PlayerModel> {
+        TemporalEchoDecoyRenderer.GhostModel> {
 
     private static final float MAX_ALPHA = 0.55f;
 
-    private final PlayerModel wideModel;
-    private final PlayerModel slimModel;
+    private final GhostModel wideModel;
+    private final GhostModel slimModel;
 
     public TemporalEchoDecoyRenderer(EntityRendererProvider.Context context) {
-        super(context, new PlayerModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.0f);
+        super(context, new GhostModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.0f);
         this.wideModel = this.model;
-        this.slimModel = new PlayerModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+        this.slimModel = new GhostModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
     }
 
     @Override
@@ -57,7 +60,7 @@ public class TemporalEchoDecoyRenderer
     @Override
     public void submit(DecoyRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
                        CameraRenderState camera) {
-        PlayerModel selected = state.skin.model() == PlayerModelType.SLIM ? this.slimModel : this.wideModel;
+        GhostModel selected = state.skin.model() == PlayerModelType.SLIM ? this.slimModel : this.wideModel;
         this.model = selected;
         super.submit(state, poseStack, collector, camera);
     }
@@ -91,7 +94,43 @@ public class TemporalEchoDecoyRenderer
         return info != null ? info.getSkin() : DefaultPlayerSkin.get(entity.getUUID());
     }
 
-    public static class DecoyRenderState extends AvatarRenderState {
+    /**
+     * Deliberately not an {@link AvatarRenderState}: the entity render dispatcher picks the vanilla
+     * player renderer for any state of that type, which would draw the decoy opaque and skip the fade.
+     */
+    public static class DecoyRenderState extends LivingEntityRenderState {
         public float alpha = MAX_ALPHA;
+        public PlayerSkin skin;
+    }
+
+    /** Reuses {@link PlayerModel}'s pose logic by feeding it a private {@link AvatarRenderState}. */
+    public static class GhostModel extends EntityModel<DecoyRenderState> {
+        private final PlayerModel delegate;
+        private final AvatarRenderState avatar = new AvatarRenderState();
+
+        public GhostModel(ModelPart root, boolean slim) {
+            super(root);
+            this.delegate = new PlayerModel(root, slim);
+            this.avatar.showHat = true;
+            this.avatar.showJacket = true;
+            this.avatar.showLeftPants = true;
+            this.avatar.showRightPants = true;
+            this.avatar.showLeftSleeve = true;
+            this.avatar.showRightSleeve = true;
+        }
+
+        @Override
+        public void setupAnim(DecoyRenderState state) {
+            super.setupAnim(state);
+            avatar.ageInTicks = state.ageInTicks;
+            avatar.bodyRot = state.bodyRot;
+            avatar.yRot = state.yRot;
+            avatar.xRot = state.xRot;
+            avatar.walkAnimationPos = state.walkAnimationPos;
+            avatar.walkAnimationSpeed = state.walkAnimationSpeed;
+            avatar.pose = state.pose;
+            avatar.isBaby = state.isBaby;
+            delegate.setupAnim(avatar);
+        }
     }
 }

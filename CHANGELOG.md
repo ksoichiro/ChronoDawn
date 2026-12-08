@@ -45,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   appears as a see-through copy of you, wearing your skin, and fades out over
   its last second. It still cannot be clicked or hit and does not block arrows.
   Armor and held items are not drawn on it.
+  On Minecraft 1.21.9 and newer it was drawn solid and did not fade, and that
+  is fixed too.
 
 - The Boss Room Door now has its own look. The item and the placed door used
   the vanilla iron door textures, so it could not be told apart from one. It now
