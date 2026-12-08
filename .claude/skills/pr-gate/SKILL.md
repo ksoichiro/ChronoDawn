@@ -37,9 +37,10 @@ named in `build/verification/base` when the file exists.
    `build/verification/review.md` must hold the reviewer's report (with its
    `Commands run:` list) and be newer than the patch. Any commit after the
    review makes the patch stale, so review last.
-3. **The PR body (`gh pr create` only).** The body from `--body`,
-   `--body "$(cat <file>)"` or `--body-file` has a `## Verification` heading and a `Merge tier:` line.
-   `--fill` and `--web` bodies do not.
+3. **The PR body (`gh pr create` only).** The body has a `## Verification` heading and a `Merge tier:` line.
+   The gate reads only a literal `--body '<text>'` and `--body-file <path>` naming a file that exists
+   now. Any other way to hand over the body is unreadable and denied (see "Known limits").
+   `--fill` and `--web` bodies are unreadable too.
 
 `gh pr create --head <branch>` checks that branch instead of `HEAD`. The
 alias `gh pr new` is checked the same way, and `--help` is never gated.
@@ -56,10 +57,14 @@ behind wrappers (`timeout`, `env`), keywords, `bash -c` and `eval`. It exists
 to catch a forgotten step, so it parses commands the way an agent writes them
 and does not try to be a sandbox. Never route a push around it.
 
-Known limits: a body passed through a shell variable (`--body "$BODY"`) is
-not read. Pass it directly with `--body-file <path>`. A literal file redirected
-to stdin also works (`--body-file - < path`) when the command has no other
-simple commands or output redirections. Use `--body-file <path>` otherwise.
+Known limits: the gate denies every body it cannot read from the command text,
+instead of detecting each spelling. That covers a shell variable
+(`--body "$BODY"`), a substitution (`--body "$(cat file)"`, `--body "$(cat <<'EOF' ...)"`),
+stdin (`--body-file -`, with or without a redirect), a path with a variable or
+glob, a file the same command writes (`cat > body.md <<EOF ...; gh pr create
+--body-file body.md`), and a command with a substitution anywhere that could
+rewrite the file. Write the body to a file in an earlier command, then pass
+it directly with `--body-file <path>`.
 
 ## Satisfying the checks
 
@@ -87,8 +92,9 @@ simple commands or output redirections. Use `--body-file <path>` otherwise.
   how the separate review gets started. A hook cannot start a subagent.
 - Check 3: write the body as step 4 of the `independent-verification` skill
   shows. Put it in a git-ignored file in the checkout (such as
-  `build/pr-body.md`) and pass `--body-file`, since `$TMPDIR` differs inside
-  and outside the sandbox.
+  `build/pr-body.md`) in its own command, then run
+  `gh pr create --title "..." --body-file build/pr-body.md`. `$TMPDIR`
+  differs inside and outside the sandbox, so do not use it for this file.
 
 ## Skipping the gate
 

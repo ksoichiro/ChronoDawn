@@ -86,7 +86,6 @@ _JAVA_COMMENT_OR_LITERAL = re.compile(
     r'//[^\n]*|/\*.*?\*/|"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'',
     re.DOTALL,
 )
-_BODY_FROM_CAT = re.compile(r"^\$\(\s*cat\s+(['\"]?)([^'\"\s()]+)\1\s*\)$")
 
 
 def _matches(regexes, path):
@@ -348,13 +347,34 @@ def _match_gh_pr_create(tokens, j):
 # A command substitution or process substitution anywhere in the command. The tokenizer cuts words at
 # `(`, so spellings such as `--head=$(...)`, `X="$(...)" gh` or `2>$(...)` cannot be told apart per argument.
 _SUBSTITUTION = re.compile(r"\$\(|`|<\(|>\(")
-# The body's own `$(cat file)` or `$(cat <<'EOF' ... )` (the heredoc text is already stripped).
-_OWN_BODY_SUBSTITUTION = re.compile(r"\$\(\s*cat\s+(?:<<-?\s*(['\"]?)\w+\1|['\"]?[^\s()'\"]+['\"]?)\s*\)")
 # A substitution inside a heredoc body whose delimiter is not quoted. A backslash-escaped one is text.
 _HEREDOC_SUBSTITUTION = re.compile(r"(?<!\\)(?:\\\\)*(?:\$\((?!\()|`)")
 # `gh` followed by a substitution and then `pr create`, as in `gh --repo=$(...) pr create`.
 _GH_SUBSTITUTION_BEFORE_PR = re.compile(
     r"(?:^|[\s;&|(){!])(?:\S*/)?gh\s[^\n;&|]*?(?:\$\(|`|<\(|>\()[\s\S]*?\bpr\s+(?:create|new)\b")
+
+
+def _expandable_text(text):
+    """text without what the shell cannot expand: single-quoted strings and backslash-escaped characters.
+
+    A quote inside double quotes is text, so it opens no string.
+    """
+    out, i, double = [], 0, False
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and i + 1 < len(text):
+            i += 2
+            continue
+        if c == '"':
+            double = not double
+        elif c == "'" and not double:
+            end = text.find("'", i + 1)
+            if end != -1:
+                i = end + 1
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 _SKIP_ASSIGNMENT = re.compile(SKIP_VAR + r"=(?:\"([^\"]*)\"|'([^']*)'|(\S+))")
@@ -417,10 +437,9 @@ def find_commands(command, base_dir=None):
             if token == "gh":
                 args = _match_gh_pr_create(tokens, j)
                 if args is not None:
-                    # Substitutions outside the body can change the file before gh reads it.
-                    # The shell also runs substitutions in a heredoc body whose delimiter is not quoted.
-                    other = _OWN_BODY_SUBSTITUTION.sub("", stripped)
-                    prefix = ["$("] if _SUBSTITUTION.search(other) or _HEREDOC_SUBSTITUTION.search(
+                    # A substitution can change the body or the file before gh reads it, and the shell also
+                    # runs substitutions in a heredoc body whose delimiter is not quoted.
+                    prefix = ["$("] if _SUBSTITUTION.search(_expandable_text(stripped)) or _HEREDOC_SUBSTITUTION.search(
                         "\n".join(expanded)) else []
                     found.append(("pr", args + redirects + prefix, cd_dir, skip))
                     break
@@ -580,52 +599,43 @@ _VERIFICATION_HEADING = re.compile(r"^##\s+Verification\s*$", re.MULTILINE)
 
 
 def pr_body(args, cwd, command):
-    """The body gh pr create will send, as far as the hook can know it before the command runs."""
+    """The body gh pr create will send, or "" when the hook cannot know it before the command runs.
+
+    Only two spellings are read: a literal `--body '<text>'` and `--body-file <path>` naming a file that
+    exists now. Everything else (substitutions, variables, stdin, a file the same command writes, no body
+    option) is unreadable. Do not add a case per spelling here: a new way to hand over the body is
+    unreadable until it is deliberately allowed.
+    """
     for i, arg in enumerate(args):
         name, _, inline = arg.partition("=")
         if name not in ("--body-file", "-F", "--body", "-b"):
             continue
         value = inline if inline or "=" in arg else (args[i + 1] if i + 1 < len(args) else "")
         # A substitution in another argument (`--title "$(cp invalid.md body.md)"`) runs before gh reads
-        # the body and can rewrite the file or stdin the hook is about to inspect. The body cannot be
-        # known then, so return the command text, which fails the check unless it carries the body itself.
+        # the body and can rewrite it, so the body cannot be known.
         skipped = {i} if inline or "=" in arg else {i, i + 1}
         if any(re.search(r"\$\(|`|<\(|>\(", other) for j, other in enumerate(args) if j not in skipped):
-            return command
+            return ""
         if name in ("--body", "-b"):
-            m = _BODY_FROM_CAT.match(value.strip())
-            if not m:
-                literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|[;|&<>)]|$)", command)
-                # `$1`, `$?`, `$@` and `$$` are special and positional parameters the shell expands too.
-                expands = re.compile(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{|[0-9?@$*#!-])|`)")
-                # shlex already turned `\\` into `\` in value, so an escaped backslash before a
-                # parameter (`\\$1`, which the shell expands) looks protected there. Read the raw command too.
-                if not literal and (expands.search(value) or ("\\" in value and expands.search(command))):
-                    return ""
-                # Inline text. A `$(...)` in it is expanded only by the shell, so
-                # also search the command, which holds a heredoc it reads.
-                return value + "\n" + command if "$(" in value else value
-            value = m.group(2)
-        from_stdin = value == "-"
-        if from_stdin:
-            if ">" in command or len(_simple_commands(_shell_tokens(strip_heredocs(command)))) != 1:
+            literal = re.search(r"(?:^|\s)(?:--body|-b)(?:=|\s+)'" + re.escape(value) + r"'(?=\s|[;|&<>)]|$)", command)
+            # The shell expands `$name`, `${`, `$(`, `$1`, `$?`, `$@`, `$$` and backticks inside double quotes.
+            expands = re.compile(r"(?<!\\)(?:\\\\)*(?:\$(?:[A-Za-z_][A-Za-z0-9_]*|\{|\(|[0-9?@$*#!-])|`)")
+            # shlex already turned `\\` into `\` in value, so an escaped backslash before a
+            # parameter (`\\$1`, which the shell expands) looks protected there. Read the raw command too.
+            if not literal and (expands.search(value) or ("\\" in value and expands.search(command))):
                 return ""
-            redirects = [a.removeprefix("\x00stdin=") for a in args if a.startswith("\x00stdin=")]
-            if len(redirects) != 1 or re.search(r"[$`*?\[\]]", redirects[0]):
-                return ""
-            value = redirects[0]
-        if not value:
-            return command
-        # A file the same command writes first (`cat > body.md <<EOF ...; gh pr create
-        # --body-file body.md`) does not exist yet, but its heredoc is in the command.
+            return value
+        if not value or value == "-" or re.search(r"[$`*?\[\]]", value):
+            return ""
+        # A file the same command writes first does not exist yet or is about to change.
         if re.search(r">\s*['\"]?" + re.escape(value) + r"['\"]?(?=\s|[;|&)]|$)", command):
-            return "" if from_stdin else command
+            return ""
         path = Path(value) if os.path.isabs(value) else Path(cwd) / value
         try:
             return path.read_text(encoding="utf-8")
         except OSError:
             return ""
-    return command
+    return ""
 
 
 def check_pr_body(body):
@@ -639,7 +649,9 @@ def check_pr_body(body):
     if problems:
         body_problems.insert(0, f"The pull request body lacks {' and '.join(problems)}. Pass the body with "
                              "--body or --body-file and fill it as the independent-verification skill describes. "
-                             "For variable or unreadable bodies, pass a file directly with --body-file <path>.")
+                             "The gate reads only a literal --body '<text>' or --body-file <path> naming an existing file: no "
+                             "variables, substitutions, stdin, or file written by the same command. "
+                             "Write the body to a file first, then pass it directly with --body-file <path>.")
     return " ".join(body_problems) or None
 
 
