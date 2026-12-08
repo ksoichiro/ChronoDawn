@@ -152,7 +152,7 @@ Only 1.21.1 NeoForge was timed. The `time-keeper-village` scenario also passes o
 `PlayerEventHandler`, so the per-tick call is wired into each of those copies. The Fabric `TimeGuardianSpawner` spike stays open and belongs to the
 follow-up that dedupes its chunk scan.
 
-## Phantom Catacombs boss room placement
+## Phantom Catacombs boss room placement, before the split
 
 The two steps that the static audit left as "not read" were timed with temporary `System.nanoTime`
 logs that are not in the code (1.21.1 NeoForge, the `phantom-catacombs` scenario, one catacombs with
@@ -168,7 +168,22 @@ runs in one tick and exceeds the target, about 32 ms (a skipped 50 ms tick is cl
 catacombs, when a player is within 8 chunks of it. The cost is `countCollidingRooms`, which calls
 `level.getBlockState` on every block of the boss room box for each candidate. The code comments still
 say it runs on an async thread, but `progressCandidateEvaluation` calls it on the server thread.
-Splitting the evaluation over several ticks (a batch of dead ends per tick) is tracked as a separate task.
+The next section describes the split over several ticks that followed.
 
 Only one catacombs on one loader was timed, so the 32 ms is an order of magnitude and not a
 distribution. The number of markers differs per structure.
+
+## Phantom Catacombs boss room placement, split over ticks
+
+`PhantomCatacombsBossRoomPlacer.evaluateAllPlacements` evaluated every dead end marker in one tick and took
+about 32 ms once per catacombs (33 markers, 1.21.1 NeoForge, `phantom-catacombs` scenario). It is now
+`evaluatePlacementBatch`, and `progressCandidateEvaluation` evaluates 3 markers per tick
+(`EVALUATION_MARKERS_PER_TICK`). `currentCandidateIndex` counts the markers done and `evaluationComplete`
+marks the end. The candidate selection is unchanged and runs in the tick of the last batch. The same change
+is in every version's placer.
+
+Measured the same way as before (temporary `System.nanoTime` logs, not in the code, same 33 markers,
+one run): the longest evaluation tick is 7.0 ms (the first batch, 5.4 ms for the second, 2.2 to 2.5 ms for
+the rest), down from 32 ms. The 11 ticks add up to about 33 ms, so the total work did not change, only how it
+is spread. The first batch is the longest because the chunks it reads are cold. The `phantom-catacombs`
+scenario passes (no WARN or ERROR from the placer). Only 1.21.1 NeoForge was timed.
