@@ -235,3 +235,18 @@ JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/bu
 
 Limits: the same as the boss section. Averages only, so the 10 ms spike target is not checked, and one player
 only.
+
+## Phantom Catacombs boss room placement, split over ticks
+
+`PhantomCatacombsBossRoomPlacer.evaluateAllPlacements` evaluated every dead end marker in one tick and took
+about 32 ms once per catacombs (33 markers, 1.21.1 NeoForge, `phantom-catacombs` scenario). It is now
+`evaluatePlacementBatch`, and `progressCandidateEvaluation` evaluates 3 markers per tick
+(`EVALUATION_MARKERS_PER_TICK`). `currentCandidateIndex` counts the markers done and `evaluationComplete`
+marks the end. The candidate selection is unchanged and runs in the tick of the last batch. The same change
+is in every version's placer.
+
+Measured the same way as before (temporary `System.nanoTime` logs, not in the code, same 33 markers,
+one run): the longest evaluation tick is 7.0 ms (the first batch, 5.4 ms for the second, 2.2 to 2.5 ms for
+the rest), down from 32 ms. The 11 ticks add up to about 33 ms, so the total work did not change, only how it
+is spread. The first batch is the longest because the chunks it reads are cold. The `phantom-catacombs`
+scenario passes (no WARN or ERROR from the placer). Only 1.21.1 NeoForge was timed.

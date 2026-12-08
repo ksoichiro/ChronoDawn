@@ -90,6 +90,9 @@ public class PhantomCatacombsBossRoomPlacer {
         COMPLETED              // Processing completed
     }
 
+    /** Dead_end markers evaluated per tick in EVALUATING_CANDIDATES. */
+    private static final int EVALUATION_MARKERS_PER_TICK = 3;
+
     /**
      * State object for tracking multi-tick processing of a structure.
      * This allows processing to be spread across multiple ticks to prevent freezing.
@@ -108,8 +111,10 @@ public class PhantomCatacombsBossRoomPlacer {
         int retryCount;
 
         // Evaluation state
+        // currentCandidateIndex counts the dead_end markers evaluated so far (candidates grow with it)
         List<PlacementCandidate> candidates;
         int currentCandidateIndex;
+        boolean evaluationComplete;
 
         // Templates
         StructureTemplate room7Template;
@@ -1424,30 +1429,49 @@ public class PhantomCatacombsBossRoomPlacer {
      * Progress candidate evaluation phase - evaluates a batch of candidates per tick.
      */
     private static void progressCandidateEvaluation(ServerLevel level, StructureProcessingState state) {
-        // Generate all candidates on first evaluation tick
-        if (state.candidates == null) {
-            state.candidates = evaluateAllPlacements(
+        // Evaluating every dead_end in one tick took about 32 ms (countCollidingRooms reads every block of the
+        // boss room box per candidate), so only a few markers are evaluated per tick.
+        if (!state.evaluationComplete) {
+            if (state.candidates == null) {
+                state.candidates = new ArrayList<>();
+            }
+
+            int endIndex = Math.min(
+                state.foundMarkers.size(),
+                state.currentCandidateIndex + EVALUATION_MARKERS_PER_TICK
+            );
+            boolean templatesValid = evaluatePlacementBatch(
                 level,
                 state.foundMarkers,
+                state.currentCandidateIndex,
+                endIndex,
                 state.room7Template,
-                state.bossRoomTemplate
+                state.bossRoomTemplate,
+                state.candidates
             );
+            state.currentCandidateIndex = endIndex;
 
-            if (state.candidates.isEmpty()) {
+            if (!templatesValid || (state.candidates.isEmpty() && endIndex >= state.foundMarkers.size())) {
                 ChronoDawn.LOGGER.error("No placement candidates generated for structure {}", state.structureOrigin);
+                state.evaluationComplete = true;
                 state.phase = ProcessingPhase.PLACING_ROOMS; // Fallback
                 return;
             }
 
+            if (endIndex < state.foundMarkers.size()) {
+                return; // Continue with the next markers on the next tick
+            }
+
+            state.evaluationComplete = true;
             ChronoDawn.LOGGER.debug(
-                "Generated {} placement candidates for structure {}. Starting evaluation...",
+                "Generated {} placement candidates for structure {}. Selecting placement...",
                 state.candidates.size(),
                 state.structureOrigin
             );
         }
 
-        // All candidates evaluated - select best one
-        if (state.currentCandidateIndex >= state.candidates.size()) {
+        // All candidates evaluated - select best one. The block is kept (not un-indented) to keep the diff small.
+        {
             // Select best candidate
             List<PlacementCandidate> collisionFree = state.candidates.stream()
                 .filter(c -> c.collidingRoomCount == 0)
@@ -1488,10 +1512,6 @@ public class PhantomCatacombsBossRoomPlacer {
             state.phase = ProcessingPhase.PLACING_ROOMS;
             return;
         }
-
-        // Note: We evaluate all candidates immediately for now
-        // Could be split further if needed, but evaluation is relatively fast
-        state.currentCandidateIndex = state.candidates.size();
     }
 
     /**
@@ -1762,23 +1782,27 @@ public class PhantomCatacombsBossRoomPlacer {
     }
 
     /**
-     * Evaluate all possible placements for boss_room.
-     * Tests all dead_end markers with all 4 rotations.
+     * Evaluate possible placements for boss_room for the dead_end markers in [startIndex, endIndex).
+     * Tests each marker with all 4 rotations and appends the candidates to {@code candidates}.
      *
      * @param level           ServerLevel
      * @param deadEndMarkers  List of dead_end marker positions
+     * @param startIndex      First marker index to evaluate (inclusive)
+     * @param endIndex        Last marker index to evaluate (exclusive)
      * @param room7Template   room_7 structure template
      * @param bossRoomTemplate boss_room structure template
-     * @return List of placement candidates with collision info
+     * @param candidates      Output list of placement candidates with collision info
+     * @return false when the templates lack the markers needed for evaluation
      */
-    private static List<PlacementCandidate> evaluateAllPlacements(
+    private static boolean evaluatePlacementBatch(
         ServerLevel level,
         List<BlockPos> deadEndMarkers,
+        int startIndex,
+        int endIndex,
         StructureTemplate room7Template,
-        StructureTemplate bossRoomTemplate
+        StructureTemplate bossRoomTemplate,
+        List<PlacementCandidate> candidates
     ) {
-        List<PlacementCandidate> candidates = new ArrayList<>();
-
         // Get relative positions from templates (only once)
         BlockPos room7Marker = findRoom7Marker(room7Template);
         BlockPos room7Connector = findRoom7Connector(room7Template);
@@ -1786,16 +1810,12 @@ public class PhantomCatacombsBossRoomPlacer {
 
         if (room7Marker == null || room7Connector == null || bossRoomConnector == null) {
             ChronoDawn.LOGGER.error("Cannot evaluate placements: missing markers in templates");
-            return candidates;
+            return false;
         }
 
-        ChronoDawn.LOGGER.debug(
-            "Evaluating placement candidates for {} dead_ends (each with 3 boss_room directions)",
-            deadEndMarkers.size()
-        );
-
-        // Evaluate all dead_ends with 3 boss_room directions (excluding maze entrance direction)
-        for (BlockPos deadEndPos : deadEndMarkers) {
+        // Evaluate dead_ends with 3 boss_room directions (excluding maze entrance direction)
+        for (int i = startIndex; i < endIndex; i++) {
+            BlockPos deadEndPos = deadEndMarkers.get(i);
             // Detect actual entrance direction of this dead_end (for maze connection)
             Direction entranceDir = detectEntranceDirection(level, deadEndPos);
 
@@ -1877,21 +1897,14 @@ public class PhantomCatacombsBossRoomPlacer {
             }
         }
 
-        ChronoDawn.LOGGER.debug(
-            "Evaluation complete: {} candidates generated",
-            candidates.size()
-        );
-
-        return candidates;
+        return true;
     }
 
     /**
      * Count maze rooms that collide with boss_room placement area.
      *
-     * Performance: Now runs asynchronously (T309), so we can scan every block
-     * for accurate collision detection without freezing the main thread.
-     *
-     * NOTE: This method is called from async thread - only read world state, don't modify!
+     * Performance: scans every block of the box on the server thread (about 1 ms per call),
+     * so callers spread calls over several ticks (see progressCandidateEvaluation).
      *
      * @param level           ServerLevel
      * @param bossRoomBox     Boss_room bounding box
@@ -1901,7 +1914,7 @@ public class PhantomCatacombsBossRoomPlacer {
     private static int countCollidingRooms(ServerLevel level, BoundingBox bossRoomBox, Set<BlockPos> outCollidingRooms) {
         Set<BlockPos> collidingRooms = new HashSet<>();
 
-        // Scan boss_room area for maze structure blocks (T309: now async, so full scan is OK)
+        // Scan boss_room area for maze structure blocks (full scan, callers spread the calls over ticks)
         for (BlockPos pos : BlockPos.betweenClosed(
             bossRoomBox.minX(), bossRoomBox.minY(), bossRoomBox.minZ(),
             bossRoomBox.maxX(), bossRoomBox.maxY(), bossRoomBox.maxZ()
