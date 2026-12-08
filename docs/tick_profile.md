@@ -213,13 +213,16 @@ JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/bu
 | NeoForge | 1.63 | 0 |
 | Fabric | 1.40 | 0 |
 
+- Fabric's `idle` is always 0 (see Method), so only the mod share is comparable between the two loaders, not the
+  busy time. `EntityEventHandler` took 0.13 ms/tick on Fabric and 0.05 on NeoForge in this run, which is the
+  per-entity sweep with 60 mobs and is well under the target.
 - The 60 mobs add almost nothing in mod code. `TemporalWraithEntity.doHurtTarget` is the only one of the six
   kinds that shows up (0.007 to 0.010 ms/tick), and `ClockworkSentinelEntity` has 1 sample. Their AI is vanilla
   goals, which the agent does not count unless a mod frame is on the stack.
 - Most of the whole-mod figure is what the earlier sections already separate out: the arrival burst
   (`PlayerEventHandler`, 0.31 to 0.36 ms/tick) and the vanilla `super.tick()` / `aiStep()` of the mod's
-  naturally spawned mobs (Floq, Ticking Sheep, Paradox Crawler, Moment Creeper, Secondhand Archer, 0.14 to
-  0.27 ms/tick each). The Paradox Crawler, Moment Creeper and Secondhand Archer lines come from the summoned
+  naturally spawned mobs (Floq, Ticking Sheep, Paradox Crawler, Moment Creeper, Secondhand Archer, 0.08 to
+  0.27 ms/tick each, `Floq` being the 0.08 on Fabric). The Paradox Crawler, Moment Creeper and Secondhand Archer lines come from the summoned
   mobs and the natural ones together, so they are not a per-mob cost.
 - `MobAICanceller` and `ReversedResonance` do not run per tick. `MobAICanceller.cancelAttackAI` runs once per
   Time Clock use (one `getEntitiesOfClass` over an 8 block box). On 1.21.1 `ReversedResonance.trigger` is reached
