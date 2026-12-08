@@ -178,7 +178,7 @@ JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/bu
 - Every boss stays at or under 0.15 ms/tick, including the vanilla `super.tick()` and `aiStep()` it calls,
   so a boss fight is well inside the 0.5 ms/tick target. None of the bosses died during the window.
 - The whole-mod figures are 1.3 to 1.5 ms/tick, above the 0.5 target, but the boss is not the reason. Each
-  window is shorter than the earlier ones and includes the arrival burst (`PlayerEventHandler`, 0.27 to
+  window includes the arrival burst (`PlayerEventHandler`, 0.27 to
   0.36 ms/tick) and the vanilla mob logic of the mod's mobs (`Floq`, `Ticking Sheep`, `Moment Creeper`,
   `Secondhand Archer`, `Paradox Crawler`, 0.1 to 0.24 ms/tick each) that the earlier sections already
   separate out. Without those, the rest is under 0.5 ms/tick.
