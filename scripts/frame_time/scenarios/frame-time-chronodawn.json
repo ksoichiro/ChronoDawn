@@ -1,0 +1,19 @@
+{
+  "description": "Frame time: one player standing in Chrono Dawn at 0,0 facing north, same render distance as the Overworld baseline.",
+  "steps": [
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    "execute as ${player} at @s run tp @s ~ ~ ~ 0 20",
+    {
+      "settle": 120
+    },
+    {
+      "frames": 10,
+      "label": "chronodawn-warmup"
+    },
+    {
+      "frames": 30,
+      "label": "chronodawn"
+    }
+  ]
+}
