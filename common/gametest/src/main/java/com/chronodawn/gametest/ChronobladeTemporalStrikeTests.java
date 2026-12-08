@@ -34,6 +34,10 @@ public final class ChronobladeTemporalStrikeTests {
             ChronobladeTemporalStrikeTests::testMarkedMobDropsTarget));
         tests.add(factory.create("chronoblade_unmarked_mob_keeps_target",
             ChronobladeTemporalStrikeTests::testUnmarkedMobKeepsTarget));
+        tests.add(factory.create("chronoblade_marked_ranged_mob_drops_target_outside_melee_range",
+            ChronobladeTemporalStrikeTests::testMarkedRangedMobDropsTarget));
+        tests.add(factory.create("chronoblade_unmarked_ranged_mob_keeps_target",
+            ChronobladeTemporalStrikeTests::testUnmarkedRangedMobKeepsTarget));
         return tests;
     }
 
@@ -80,6 +84,40 @@ public final class ChronobladeTemporalStrikeTests {
             } else {
                 CompatGameTestHelper.fail(helper,
                     "Unmarked mob lost its target, the control setup is not stable");
+            }
+        });
+    }
+
+    /** A skeleton 8 blocks from its target is far outside melee range but still in bow range. */
+    private static Mob spawnSkeletonWithFarTarget(GameTestHelper helper) {
+        Mob mob = helper.spawn(vanillaType("skeleton"), MOB_POS);
+        Mob target = helper.spawn(vanillaType("cow"), new BlockPos(9, 2, 1));
+        mob.setTarget(target);
+        return mob;
+    }
+
+    private static void testMarkedRangedMobDropsTarget(GameTestHelper helper) {
+        Mob mob = spawnSkeletonWithFarTarget(helper);
+        ChronobladeAISkipHandler.applyAISkip(mob);
+        helper.runAfterDelay(WAIT_TICKS, () -> {
+            if (mob.getTarget() == null) {
+                helper.succeed();
+            } else {
+                CompatGameTestHelper.fail(helper,
+                    "Marked ranged mob still has a target after " + WAIT_TICKS + " ticks");
+            }
+        });
+    }
+
+    /** Control for the ranged case: the same far setup keeps the target without a mark. */
+    private static void testUnmarkedRangedMobKeepsTarget(GameTestHelper helper) {
+        Mob mob = spawnSkeletonWithFarTarget(helper);
+        helper.runAfterDelay(WAIT_TICKS, () -> {
+            if (mob.getTarget() != null) {
+                helper.succeed();
+            } else {
+                CompatGameTestHelper.fail(helper,
+                    "Unmarked ranged mob lost its target, the control setup is not stable");
             }
         });
     }
