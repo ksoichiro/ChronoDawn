@@ -324,6 +324,7 @@ public final class RegistryDrivenTestGenerator {
         all.addAll(TimelessMushroomTests.generateTests(NamedTest::new));
         all.addAll(ChronobladeTemporalStrikeTests.generateTests(NamedTest::new));
         all.addAll(TimeEquipmentEffectTests.generateTests(NamedTest::new));
+        all.addAll(BossPhaseAbilityTests.generateTests(NamedTest::new));
         all.addAll(UnstablePocketWatchTests.generateTests(NamedTest::new));
         all.addAll(SundialGnomonTests.generateTests(NamedTest::new));
         all.addAll(MemorialPlateTests.generateTests(NamedTest::new));

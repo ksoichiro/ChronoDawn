@@ -48,6 +48,30 @@ loom {
             ideConfigGenerated(true)
             runDir("run")
         }
+        // Separate run directory so the flat-world server.properties written below does not
+        // touch the world of the normal dev server.
+        gameTestServer {
+            server()
+            setConfigName("Forge GameTest Server")
+            ideConfigGenerated(true)
+            runDir("run/gametest")
+            property("forge.enabledGameTestNamespaces", "chronodawn")
+            property("forge.gameTestServer", "true")
+            property("forge.enableGameTest", "true")
+            programArgs("--nogui")
+        }
+    }
+}
+
+// Unlike Fabric, Forge builds the GameTest world from server.properties. The default
+// level-type is normal terrain, where the test cells sit under an ocean and tests that read
+// the surface height (such as the Time Cairn echo) see water instead of their own platform.
+def gameTestRunDir = layout.projectDirectory.dir("run/gametest").asFile
+tasks.matching { it.name == "runGameTestServer" }.configureEach {
+    doFirst {
+        gameTestRunDir.mkdirs()
+        new File(gameTestRunDir, "world").deleteDir()
+        new File(gameTestRunDir, "server.properties").text = "level-type=minecraft\\:flat\n"
     }
 }
 

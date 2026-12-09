@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spawn eggs on Minecraft 1.21.5 and later no longer ship the vanilla egg and
   speckle textures. The mod now has its own egg shape and a spiral pattern,
   colored per mob as before.
+- Phantom Catacombs no longer causes a short server stall (about 30 ms) when the
+  boss room position is chosen. The work is now spread over several ticks.
 
 - The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an
   enemy's next attack was recorded but never applied, so enemies kept attacking.
@@ -43,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   south doorway left too little headroom, so walking in stopped you at the door
   and you could not step onto the first stair. The doorway is now clear in
   newly generated outposts.
+
+- Temporal Dead Bush on Forge 1.20.1 no longer survives on grass. Forge's own
+  plant rules let it stand on any block that grows plants, so it stayed on
+  Temporal Grass Block and vanilla grass. It now needs the same ground as on
+  Fabric: sand, red sand, Temporal Sand, Temporal Dirt, Coarse Temporal Dirt,
+  Parched Temporal Dirt or Temporal Gravel.
 
 ### Changed
 

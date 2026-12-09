@@ -87,6 +87,12 @@ The task fails when a check fails, a setup command fails, a server log line
 is an unexpected WARN or ERROR, a client log line about this mod is, or a
 first-pass image check flags a screenshot.
 
+## Frame time
+
+A `{"frames": 30, "label": "name"}` step records the client's frame times for that many
+seconds and writes a `FRAMES` line to `report.txt`. It judges nothing. The procedure and the
+first result are in `docs/frame_time.md`.
+
 ## Review flow
 
 1. The driver checks every screenshot automatically, and any miss fails the
