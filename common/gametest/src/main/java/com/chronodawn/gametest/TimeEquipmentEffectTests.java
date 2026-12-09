@@ -43,6 +43,8 @@ public final class TimeEquipmentEffectTests {
     private static final BlockPos PLAYER_POS = new BlockPos(1, 2, 1);
     private static final BlockPos MOB_POS = new BlockPos(3, 2, 1);
     private static final int NONE = -1;
+    private static final int SETTLE_TICKS = 70;
+    private static final int SHIELD_RAISE_TICKS = 6;
     private static final int GIVEN_SECONDS = 60;
     private static final int GIVEN_TICKS = GIVEN_SECONDS * 20;
     private static final int MAX_FREEZE_ROLLS = 200;
@@ -83,6 +85,12 @@ public final class TimeEquipmentEffectTests {
             helper -> withPlayer(helper, TimeEquipmentEffectTests::testT2NoEcho)));
         tests.add(factory.create("time_equipment_expired_echo_absorbs_nothing",
             helper -> withPlayer(helper, TimeEquipmentEffectTests::testExpiredEchoAbsorbsNothing)));
+        tests.add(factory.create("time_equipment_damage_path_echo_absorbs_hit_without_raised_shield",
+            helper -> withPlayer(helper, TimeEquipmentEffectTests::testDamagePathEcho)));
+        tests.add(factory.create("time_equipment_damage_path_raised_t2_shield_gives_speed",
+            helper -> withPlayer(helper, ctx -> testDamagePathBlock(ctx, ShieldSpec.ENHANCED))));
+        tests.add(factory.create("time_equipment_damage_path_raised_t3_shield_starts_echo",
+            helper -> withPlayer(helper, ctx -> testDamagePathBlock(ctx, ShieldSpec.ENTROPY))));
         tests.add(factory.create("time_equipment_enhanced_sword_freeze_applies_slowness_x",
             TimeEquipmentEffectTests::testSwordFreeze));
         return tests;
@@ -386,6 +394,94 @@ public final class TimeEquipmentEffectTests {
         ctx.data().setShieldEchoActiveUntil(ctx.player().getUUID(), ctx.now());
         if (ChronoShieldEffectHandler.tryConsumeEcho(ctx.player())) {
             ctx.fail("an echo whose window has passed must not absorb a hit");
+            return;
+        }
+        ctx.helper().succeed();
+    }
+
+    /**
+     * Ticks the player until the join protection (60 ticks) is over. {@code ServerPlayer#hurt} returns
+     * early while it lasts, so the damage Mixins would never run. The mock player being creative does
+     * not stop them: the Mixins sit at the head of the damage entry, ahead of the creative checks.
+     */
+    private static void settle(Context ctx) {
+        for (int i = 0; i < SETTLE_TICKS; i++) {
+            ctx.player().tick();
+        }
+    }
+
+    /** Hits the player from the mob position through the real damage entry, so the damage Mixins run. */
+    private static boolean hit(Context ctx) {
+        Mob attacker = ctx.helper().spawn(zombieType(), MOB_POS);
+        attacker.setNoAi(true);
+        return CompatGameTestHelper.hurt(ctx.player(), ctx.level().damageSources().mobAttack(attacker), 4.0F);
+    }
+
+    /** The Time Echo absorbs a blockable hit even though the shield is not raised (damage Mixin). */
+    private static void testDamagePathEcho(Context ctx) {
+        java.util.UUID id = ctx.player().getUUID();
+        // Without this Player#hurt would drop the hit for the creative mock player anyway, and the test
+        // could not tell whether the Mixin cancelled it.
+        ctx.player().getAbilities().invulnerable = false;
+        settle(ctx);
+        ctx.data().setShieldEchoActiveUntil(id, ctx.now() + 100);
+        if (ctx.player().isBlocking()) {
+            ctx.fail("the player must not be blocking in this test");
+            return;
+        }
+        // A hit that bypasses shields is not blockable, so the echo must be left alone.
+        CompatGameTestHelper.hurt(ctx.player(), ctx.level().damageSources().magic(), 1.0F);
+        if (ctx.data().getShieldEchoActiveUntil(id) == 0L) {
+            ctx.fail("a shield-bypassing hit must not consume the echo");
+            return;
+        }
+        float healthBefore = ctx.player().getHealth();
+        boolean applied = hit(ctx);
+        if (applied) {
+            ctx.fail("the echo should absorb the hit so hurt returns false");
+            return;
+        }
+        if (ctx.player().getHealth() < healthBefore) {
+            ctx.fail("the absorbed hit must not hurt the player, health is " + ctx.player().getHealth());
+            return;
+        }
+        if (ctx.data().getShieldEchoActiveUntil(id) != 0L
+            || ctx.data().getShieldEchoCooldownEnd(id) - ctx.now() != 600) {
+            ctx.fail("the absorbed hit should end the echo and start the 600 tick cooldown");
+            return;
+        }
+        ctx.helper().succeed();
+    }
+
+    /** A hit that a raised Chrono shield blocks reaches the block Mixin and starts the tier's effect. */
+    private static void testDamagePathBlock(Context ctx, ShieldSpec shield) {
+        // Player#hurt drops every hit for a creative player after the Mixin head, which is before the
+        // vanilla shield code. The block Mixin sits inside that code, so the player must be harmable.
+        ctx.player().getAbilities().invulnerable = false;
+        ctx.hold(shield.item.get(), InteractionHand.MAIN_HAND);
+        ctx.player().startUsingItem(InteractionHand.MAIN_HAND);
+        // The mob is east of the player, so face east (+x is yaw -90). The shield angle check reads the
+        // head rotation, not the body rotation.
+        ctx.player().setYRot(-90.0F);
+        ctx.player().setYHeadRot(-90.0F);
+        settle(ctx);
+        // tick() only counts down the join protection. doTick() runs the entity tick that advances the
+        // item use, and a shield blocks only after it has been raised for 5 ticks.
+        for (int i = 0; i < SHIELD_RAISE_TICKS; i++) {
+            ctx.player().doTick();
+        }
+        if (!ctx.player().isBlocking()) {
+            ctx.fail("the raised shield should be blocking before the hit");
+            return;
+        }
+        hit(ctx);
+        if (shield.tier == ChronoShieldTier.T2 && duration(ctx.player(), "speed") != 20) {
+            ctx.fail("the blocked hit should give Speed for 20 ticks, got " + duration(ctx.player(), "speed"));
+            return;
+        }
+        if (shield.tier == ChronoShieldTier.T3
+            && ctx.data().getShieldEchoActiveUntil(ctx.player().getUUID()) - ctx.now() != 100) {
+            ctx.fail("the blocked hit should start a 100 tick echo");
             return;
         }
         ctx.helper().succeed();
