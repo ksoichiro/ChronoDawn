@@ -1,0 +1,98 @@
+{
+  "description": "Frame time baseline: the same 6 repeated windows after a dimension change into the Nether (no fade overlay), plus a steady window.",
+  "steps": [
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade1"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade2"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade3"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade4"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade5"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade6"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    {
+      "frames": 2,
+      "label": "steady"
+    }
+  ]
+}
