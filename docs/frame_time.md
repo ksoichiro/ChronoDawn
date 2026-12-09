@@ -67,6 +67,28 @@ The warm-up windows (10 s each) gave 257.3 / 91.7 (Overworld) and 231.4 / 84.6 (
 average FPS / 1% low, so the 3% gap between the two measurement windows is inside the run to run
 noise. Standing still in Chrono Dawn costs the client no more than in the Overworld.
 
-This is the idle case only. Nothing in it triggers the portal fade, the Time Distortion effects,
-the mod's particles or its entity renderers, so it does not clear those suspects. They need their
-own scenes. A scene that adds mobs or a structure belongs in a follow-up task.
+## Result under load (1.21.1 NeoForge, 2026-12-09)
+
+One run per scene, 30 s after a 10 s warm-up, same session, same render distance. Each scene has
+a vanilla counterpart (`scripts/frame_time/scenarios/frame-time-<scene>-*.json`).
+
+| Scene | Chrono Dawn avg / 1% low FPS | Vanilla avg / 1% low FPS | Vanilla scene |
+|-------|-----------------------------:|-------------------------:|---------------|
+| Idle (rerun) | 226.9 / 95.9 | 226.0 / 89.2 | Overworld surface |
+| 60 NoAI animals in view | 241.2 / 92.2 | 229.2 / 95.2 | sheep, cow, goat, pig, chicken, rabbit |
+| 12 particle clouds | 229.1 / 90.6 | 241.2 / 82.5 | `portal` particle vs `chrono_dawn_portal` |
+| Boss fight, player cannot die | 238.3 / 88.7 | 226.4 / 91.7 | `time_tyrant` vs `wither` |
+| 3 s after a dimension change (portal fade) | 257.4 / 89.4 | 195.9 / 65.9 | Nether |
+
+No Chrono Dawn scene is worse than its vanilla counterpart beyond the run to run noise seen in
+the idle case (about 5%, and the difference points both ways). The single `max_ms` spikes (50.5 ms
+in the animal crowd, 54.4 ms in the vanilla particle scene) happened once each and are not
+repeatable evidence. No follow-up task is needed from this run.
+
+Limits of this run:
+
+- The crowd uses the mod's passive animals with `NoAI`. The hostile mobs and their special
+  renderers (for example the boss models) are covered only by the boss scene.
+- The portal fade lasts 20 ticks and sits inside a 3 s window that is mostly chunk loading,
+  so it cannot be told apart from the dimension change itself.
+- Fabric 1.21.1 and 26.3 were not run.

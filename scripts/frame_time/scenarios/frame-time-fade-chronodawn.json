@@ -1,0 +1,15 @@
+{
+  "description": "Frame time: the 3 seconds after a dimension change into Chrono Dawn, which includes the portal fade overlay (20 ticks). Chunk loading is part of the window.",
+  "steps": [
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 3,
+      "label": "fade"
+    }
+  ]
+}
