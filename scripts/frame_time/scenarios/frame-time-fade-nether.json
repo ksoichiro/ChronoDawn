@@ -1,0 +1,15 @@
+{
+  "description": "Frame time baseline: the 3 seconds after a dimension change into the Nether, which has no fade overlay.",
+  "steps": [
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:the_nether run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 3,
+      "label": "fade"
+    }
+  ]
+}

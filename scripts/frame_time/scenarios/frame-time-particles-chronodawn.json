@@ -1,0 +1,31 @@
+{
+  "description": "Frame time: 12 long-lived area effect clouds that emit the Chrono Dawn portal particle around the player in Chrono Dawn.",
+  "steps": [
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    "execute as ${player} at @s run tp @s ~ ~ ~ 0 20",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~-6 ~1 ~-3 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~-2 ~1 ~-3 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~2 ~1 ~-3 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~6 ~1 ~-3 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~-6 ~1 ~-7 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~-2 ~1 ~-7 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~2 ~1 ~-7 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~6 ~1 ~-7 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~-6 ~1 ~-11 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~-2 ~1 ~-11 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~2 ~1 ~-11 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    "execute in chronodawn:chronodawn as ${player} at @s run summon minecraft:area_effect_cloud ~6 ~1 ~-11 {Particle:{type:\"chronodawn:chrono_dawn_portal\"},Radius:3.0f,Duration:3000,Age:0,WaitTime:0}",
+    {
+      "frames": 10,
+      "label": "particles-warmup"
+    },
+    {
+      "frames": 30,
+      "label": "particles"
+    }
+  ]
+}
