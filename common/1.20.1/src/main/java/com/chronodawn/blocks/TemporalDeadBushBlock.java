@@ -2,6 +2,7 @@ package com.chronodawn.blocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -30,6 +31,15 @@ public class TemporalDeadBushBlock extends BushBlock {
             .instabreak()
             .sound(SoundType.GRASS)
             .offsetType(BlockBehaviour.OffsetType.XZ);
+    }
+
+    // Forge patches BushBlock#canSurvive to ask the block below canSustainPlant, which lets this
+    // bush stand on grass and skips mayPlaceOn. Checking mayPlaceOn directly keeps the
+    // substrate list the same on every loader.
+    @Override
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        BlockPos below = pos.below();
+        return mayPlaceOn(level.getBlockState(below), level, below);
     }
 
     @Override
