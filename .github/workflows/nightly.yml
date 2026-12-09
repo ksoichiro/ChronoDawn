@@ -2,8 +2,9 @@ name: Nightly
 
 # Builds and unit tests the versions that ci.yml does not cover (everything in
 # supported_mc_versions except 1.21.1, 26.3 and the hotfix 1.21.3, which shares
-# the 1.21.2 modules). It runs only when main changed code since the last
-# successful scheduled run, so a quiet night costs one short job.
+# the 1.21.2 modules). It also runs the GameTests on Forge 1.20.1, the one
+# loader that ci.yml has no runtime check for. It runs only when main changed
+# code since the last successful scheduled run, so a quiet night costs one short job.
 # Actions are pinned to commit SHAs and the runner to a fixed image, as in
 # ci.yml. Update the actions with `pinact run -u`.
 
@@ -112,3 +113,28 @@ jobs:
           cache-read-only: true
       # Do not upload Minecraft JARs, mappings or world data as artifacts.
       - run: ./gradlew build -Ptarget_mc_version=${{ matrix.mc }}
+
+  # Forge 1.20.1 has no prodSmokeTest (the installer path stops at Forge 50), so this
+  # GameTest server run is its only runtime check. It covers what a compile cannot:
+  # Forge event buses, registries and the Forge-patched vanilla classes.
+  forge-gametest:
+    name: GameTest (Forge 1.20.1)
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      # Read only, see the build job.
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-read-only: true
+      - run: ./gradlew :forge:runGameTestServer -Ptarget_mc_version=1.20.1
