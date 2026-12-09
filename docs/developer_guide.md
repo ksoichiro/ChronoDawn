@@ -53,7 +53,7 @@ Chrono Dawn uses the **Architectury** framework to support Fabric and NeoForge l
 - **Gradle**: Build automation (Groovy DSL)
 - **Mojang Mappings**: Official Minecraft class names
 
-*Note: 1.21.3 is a hotfix release that shares code modules with 1.21.2. Minecraft 1.20.1 is a legacy target that predates NeoForge (which requires 1.20.5+), so it uses Forge instead; it has no GameTest coverage since Forge has no standard GameTest integration in this project.*
+*Note: 1.21.3 is a hotfix release that shares code modules with 1.21.2. Minecraft 1.20.1 is a legacy target that predates NeoForge (which requires 1.20.5+), so it uses Forge instead; its GameTests run through `./gradlew :forge:runGameTestServer -Ptarget_mc_version=1.20.1` (nightly CI only, not part of `gameTestAll`).*
 
 ---
 
@@ -752,10 +752,18 @@ progression, are checked over every reachable state. CI runs this in the
 ./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.5
 ./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.2
 ./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.1
+./gradlew :forge:runGameTestServer -Ptarget_mc_version=1.20.1
 
 # Run for all versions and loaders (fully parallel)
 ./gradlew gameTestAll
 ```
+
+### Forge 1.20.1 GameTests
+
+Forge 1.20.1 has its own GameTest server run (`:forge:runGameTestServer`), registered by `forge/base/.../gametest/ChronoDawnGameTestsForge.java` and running the same generated tests as NeoForge. It is not in `gameTestAll`, which is defined in the `gradle/shared` submodule and covers Fabric and NeoForge only. The nightly workflow (`.github/workflows/nightly.yml`, job `forge-gametest`) runs it instead. It is the only runtime check for Forge 1.20.1, because `prodSmokeTest` does not support Forge below 50.
+
+- The server runs in `forge/1.20.1/run/gametest/`. Before each run the Gradle task recreates that directory's world and writes `server.properties` with `level-type=minecraft:flat`. Forge builds the test world from `server.properties`, and the default normal terrain puts the test cells under an ocean, where tests that read the surface height fail.
+- Vanilla `makeMockServerPlayerInLevel()` joins with a `Connection` that has no channel, and Forge's login hooks throw an NPE on it. `CompatGameTestHelper.makeMockServerPlayer` in `common/1.20.1` therefore builds the same player with an in-memory channel.
 
 ### gameTestAll Architecture
 
