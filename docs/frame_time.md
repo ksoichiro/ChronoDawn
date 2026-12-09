@@ -106,27 +106,32 @@ after a dimension change from the Overworld (the fade lasts 20 ticks = 1 s), and
 window after settling in the dimension. The Nether has no fade overlay, so it is the baseline for
 a dimension change. The `fade` rows are the mean of the 6 windows.
 
-| Loader (1.21.1) | Scene | Avg FPS (min-max) | 1% low FPS | Max ms | Steady avg / 1% low / max ms |
-|-----------------|-------|------------------:|-----------:|-------:|-----------------------------:|
-| NeoForge | Chrono Dawn fade | 216.5 (184-244) | 74.9 | 15.2 | 191.3 / 90.3 / 11.7 |
-| NeoForge | Nether | 201.7 (178-226) | 88.3 | 12.3 | 224.0 / 96.6 / 11.4 |
-| Fabric | Chrono Dawn fade | 219.8 (190-261) | 84.9 | 15.1 | 291.4 / 100.0 / 11.9 |
-| Fabric | Nether | 205.0 (170-230) | 90.2 | 12.5 | 206.3 / 95.3 / 10.8 |
+| Loader (1.21.1) | Scene | Avg FPS (min-max) | 1% low FPS (mean) | Max ms (mean of window maxima / longest) | Steady avg / 1% low / max ms |
+|-----------------|-------|------------------:|------------------:|-----------------------------------------:|-----------------------------:|
+| NeoForge | Chrono Dawn fade | 216.5 (184-244) | 74.9 | 15.2 / 18.2 | 191.3 / 90.3 / 11.7 |
+| NeoForge | Nether | 201.7 (178-226) | 88.3 | 12.3 / 14.6 | 224.0 / 96.6 / 11.4 |
+| Fabric | Chrono Dawn fade | 219.8 (190-261) | 84.9 | 15.1 / 28.9 | 291.4 / 100.0 / 11.9 |
+| Fabric | Nether | 205.0 (170-230) | 90.2 | 12.5 / 13.3 | 206.3 / 95.3 / 10.8 |
 
 Reading: the average FPS of the fade windows is equal to or higher than the Nether's, and the
 window to window spread (about 25%) is larger than any difference between the scenes. The tail
-is slightly worse in Chrono Dawn: the 1% low is 5 to 13 FPS lower and the longest frame about
-3 ms longer (15 ms against 12 ms), on both loaders. It is worst in the first windows (NeoForge
+is slightly worse in Chrono Dawn: the 1% low is 5 to 13 FPS lower and the typical window
+maximum about 3 ms longer (15 ms against 12 ms), on both loaders. One Fabric window (fade3) had a
+28.9 ms frame, against 13.3 ms at most in the Nether. One such frame in 6 windows is not enough
+to call it a regression. It is worst in the first windows (NeoForge
 fade1 to fade3: 1% low 59 to 72 FPS) and falls back to 80 to 88 later. The overlay itself is a
 single full-screen fill (`GuiGraphics.fill`), so the likely cause is the first frames of the new
-dimension (chunk meshing, sky and fog), not the fade. A 3 ms worse longest frame is not a
+dimension (chunk meshing, sky and fog), not the fade. A 3 ms worse window maximum is not a
 visible stutter, so no follow-up task is registered for the fade.
 
 Limits:
 
 - The fade cannot be switched off, so the measurement compares dimension changes and cannot
   isolate the 20 ticks of fade drawing.
-- 26.3 (Fabric and NeoForge) ran at 6 to 9 FPS with 180 ms longest frames in both the Chrono
-  Dawn and Nether scenes, including the steady window. This is far below 1.21.1 and is the same
-  in vanilla, so the frame-time agent or the 26.3 client setup is suspect, and the 26.3 numbers
-  are not used here.
+- 26.3 (Fabric and NeoForge) is not used for the comparison. Both loaders ran at about
+  102 to 109 FPS (longest frames 17 to 54 ms) for the first 4 to 5 Chrono Dawn windows, then
+  collapsed to 6 to 9 FPS with 180 ms frames from `fade5` or `fade6` of the Chrono Dawn scene
+  (NeoForge `fade5`: 40 FPS). It stayed there for the `steady` window and for every window of
+  the Nether scene that ran after it, so the client degraded over the run and did not recover
+  after a dimension change. The cause (a leak or stall in 26.3, or the frame-time agent) is not
+  known. No vanilla-only 26.3 scene was run.
