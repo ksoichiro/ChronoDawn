@@ -78,12 +78,20 @@ a vanilla counterpart (`scripts/frame_time/scenarios/frame-time-<scene>-*.json`)
 | 60 NoAI animals in view | 241.2 / 92.2 | 229.2 / 95.2 | sheep, cow, goat, pig, chicken, rabbit |
 | 12 particle clouds | 229.1 / 90.6 | 241.2 / 82.5 | `portal` particle vs `chrono_dawn_portal` |
 | Boss fight, player cannot die | 238.3 / 88.7 | 226.4 / 91.7 | `time_tyrant` vs `wither` |
-| 3 s after a dimension change (portal fade) | 257.4 / 89.4 | 195.9 / 65.9 | Nether |
+| 3 s after a dimension change (portal fade), run 1 | 257.4 / 89.4 | 195.9 / 65.9 | Nether |
+| 3 s after a dimension change (portal fade), rerun | 207.9 / 57.8 | 180.6 / 63.0 | Nether |
 
-No Chrono Dawn scene is worse than its vanilla counterpart beyond the run to run noise seen in
-the idle case (about 5%, and the difference points both ways). The single `max_ms` spikes (50.5 ms
-in the animal crowd, 54.4 ms in the vanilla particle scene) happened once each and are not
-repeatable evidence. No follow-up task is needed from this run.
+In the idle, crowd, particle and boss scenes no Chrono Dawn scene is clearly worse than its
+vanilla counterpart: the differences are about 5% to 10% and point both ways. A rerun of the
+crowd scene moved 11% between its warm-up and measurement windows, so treat anything under
+about 10% as noise. The single `max_ms` spikes (50.5 ms in the animal crowd, 54.4 ms in the
+vanilla particle scene) happened once each.
+
+The portal fade scene is inconclusive. Its 3 s window holds about 7 frames in the 1% low, and
+the Chrono Dawn average moved 19% between two runs of the same scenario (257.4 and 207.9 FPS).
+In the rerun the 1% low (57.8 vs 63.0 FPS) and the longest frame (30.1 vs 25.0 ms) were
+slightly worse than the Nether, the opposite of run 1. Nothing shows the fade overlay costs
+frames, but this run cannot rule it out either. No follow-up task is registered from it.
 
 Limits of this run:
 
