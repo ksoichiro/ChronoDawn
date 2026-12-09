@@ -187,3 +187,90 @@ one run): the longest evaluation tick is 7.0 ms (the first batch, 5.4 ms for the
 the rest), down from 32 ms. The 11 ticks add up to about 33 ms, so the total work did not change, only how it
 is spread. The first batch is the longest because the chunks it reads are cold. The `phantom-catacombs`
 scenario passes (no WARN or ERROR from the placer). Only 1.21.1 NeoForge was timed.
+
+## Boss fight (one boss, one player)
+
+The scenarios above have no boss. `tick-profile-boss-<boss>` (one per boss) puts one survival player in
+Chrono Dawn with Resistance IV and Regeneration IV, so the player cannot die, and summons one boss 6 blocks
+away on normal difficulty. Measured on 2026-12-09, 1.21.1 NeoForge, one run (one JVM) per boss, because the
+agent report is per JVM and a boss from an earlier scenario stays in the world. Run each boss alone:
+
+```bash
+SCENARIO_CHECK_SCENARIOS_DIR=$W/scripts/tick_profile/scenarios \
+JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/build/tick-profile/boss-time-tyrant" \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1 \
+    -Pscenario_check_scenarios=tick-profile-boss-time-tyrant
+```
+
+| Boss | Boss `tick` (ms/tick) | Whole mod (ms/tick) |
+|------|----------------------:|--------------------:|
+| Time Guardian | 0.045 | 1.48 |
+| Chronos Warden | 0.082 | 1.42 |
+| Clockwork Colossus | 0.078 | 1.52 |
+| Entropy Keeper | 0.095 | 1.27 |
+| Temporal Phantom | 0.060 | 1.41 |
+| Time Tyrant | 0.144 | 1.51 |
+
+- Every boss stays at or under 0.15 ms/tick, including the vanilla `super.tick()` and `aiStep()` it calls,
+  so a boss fight is well inside the 0.5 ms/tick target. None of the bosses died during the window.
+- The whole-mod figures are 1.3 to 1.5 ms/tick, above the 0.5 target, but the boss is not the reason. Each
+  window includes the arrival burst (`PlayerEventHandler`, 0.27 to
+  0.36 ms/tick) and the vanilla mob logic of the mod's mobs (`Floq`, `Ticking Sheep`, `Moment Creeper`,
+  `Secondhand Archer`, `Paradox Crawler`, 0.1 to 0.24 ms/tick each) that the earlier sections already
+  separate out. Without those, the rest is under 0.5 ms/tick.
+- `EntropyKeeperEntity.applyDecayAura`, the item named in the audit's "Not reviewed" list, does not show up
+  as a leaf. The Entropy Keeper `tick` is 0.095 ms/tick in total.
+- `TimeGuardianSpawner.checkAndSpawnGuardians` showed 0.013 ms/tick in the Entropy Keeper run, so the
+  spike seen on Fabric before was not reproduced on NeoForge here.
+
+Limits: the agent gives averages and no per-tick maximum, so the 10 ms spike target was not checked by this
+method. The summoned boss stands in the open and not in its boss room, so room-bound behavior is not covered.
+It was not confirmed that the boss attacks with every ability during the window. Only NeoForge was run for
+the bosses, and Fabric 1.21.1 was not. Many-mob load with AI is in the next section.
+
+## Many mobs with AI (one player, 60 hostile mobs)
+
+`tick-profile-crowded` uses NoAI cows, so AI was not covered. `tick-profile-ai-crowd` puts one survival player
+(Resistance IV, Regeneration IV, normal difficulty) in Chrono Dawn with 60 persistent mobs that have AI and
+attack: 10 each of Epoch Husk, Temporal Wraith, Clockwork Sentinel, Paradox Crawler, Moment Creeper and
+Secondhand Archer, within about 30 blocks. After 60 s the player gets a Time Clock and uses it once
+(`MobAICanceller.cancelAttackAI`), then the window runs 60 s more. Measured on 2026-12-09, 1.21.1, one run per
+loader (the summon commands succeeded 60 times on NeoForge):
+
+```bash
+SCENARIO_CHECK_SCENARIOS_DIR=$W/scripts/tick_profile/scenarios \
+JAVA_TOOL_OPTIONS="-javaagent:$W/build/tick-profile/tick-profile-agent.jar=$W/build/tick-profile/ai-crowd" \
+./gradlew :neoforge:scenarioCheck -Ptarget_mc_version=1.21.1 \
+    -Pscenario_check_scenarios=tick-profile-ai-crowd
+```
+
+| Loader | Whole mod (ms/tick) | `MobAICanceller` / `ReversedResonance` samples |
+|--------|--------------------:|-----------------------------------------------:|
+| NeoForge | 1.63 | 0 |
+| Fabric | 1.40 | 0 |
+
+- Fabric's `idle` is always 0 (see Method), so only the mod share is comparable between the two loaders, not the
+  busy time. `EntityEventHandler` took 0.13 ms/tick on Fabric and 0.05 on NeoForge in this run, which is the
+  per-entity sweep with 60 mobs and is well under the target.
+- The 60 mobs add almost nothing in mod code. `TemporalWraithEntity.doHurtTarget` is the only one of the six
+  kinds that shows up (0.007 to 0.010 ms/tick), and `ClockworkSentinelEntity` has 1 sample. Their AI is vanilla
+  goals, which the agent does not count unless a mod frame is on the stack.
+- Most of the whole-mod figure is what the earlier sections already separate out: the arrival burst
+  (`PlayerEventHandler`, 0.31 to 0.36 ms/tick) and the vanilla `super.tick()` / `aiStep()` of the mod's
+  naturally spawned mobs (Floq, Ticking Sheep, Paradox Crawler, Moment Creeper, Secondhand Archer, 0.08 to
+  0.27 ms/tick each, `Floq` being the 0.08 on Fabric). The Paradox Crawler, Moment Creeper and Secondhand Archer lines come from the summoned
+  mobs and the natural ones together, so they are not a per-mob cost.
+- `MobAICanceller` and `ReversedResonance` do not run per tick. `MobAICanceller.cancelAttackAI` runs once per
+  Time Clock use (one `getEntitiesOfClass` over an 8 block box). On 1.21.1 `ReversedResonance.trigger` is reached
+  only from the Time Tyrant defeat (`EntityEventHandler`), and it makes two `getEntitiesOfClass` calls (Player
+  and LivingEntity, 20 blocks around). The Unstable Hourglass craft does not use `ReversedResonance`: it has its
+  own query over 16 blocks. With a 2 ms sampling interval, a single call under about 2 ms would be missed, and
+  no sample landed in `MobAICanceller`. This run does not prove that the Time Clock use took effect (the
+  scenario did not check the mob targets), and `ReversedResonance` was not triggered at all. So the one-shot
+  cost is bounded by the code (a box query and a loop over the hit entities), not measured.
+- The whole-mod figures are above the 0.5 ms/tick target, but the excess is the arrival burst and the vanilla
+  mob logic named above, which the earlier sections already track. The mod code that the 60 mobs run is below
+  0.02 ms/tick, so no follow-up task for code was needed.
+
+Limits: the same as the boss section. Averages only, so the 10 ms spike target is not checked, and one player
+only.
