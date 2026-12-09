@@ -152,6 +152,27 @@ Only 1.21.1 NeoForge was timed. The `time-keeper-village` scenario also passes o
 `PlayerEventHandler`, so the per-tick call is wired into each of those copies. The Fabric `TimeGuardianSpawner` spike stays open and belongs to the
 follow-up that dedupes its chunk scan.
 
+## Phantom Catacombs boss room placement, before the split
+
+The two steps that the static audit left as "not read" were timed with temporary `System.nanoTime`
+logs that are not in the code (1.21.1 NeoForge, the `phantom-catacombs` scenario, one catacombs with
+61 chunks and 33 dead end markers, one run):
+
+| Step | Calls | Longest single tick | Note |
+|------|------:|--------------------:|------|
+| `progressMarkerSearch` (one chunk per tick) | 61 | 4.4 ms | 1.4 ms on average, 0.5 to 2.9 ms once the chunks were warm |
+| `evaluateAllPlacements` | 1 | 32 ms | 33 markers, up to 3 boss room directions each, every candidate runs `countCollidingRooms` |
+
+`progressMarkerSearch` is under the 10 ms spike target, so it is left as it is. `evaluateAllPlacements`
+runs in one tick and exceeds the target, about 32 ms (a skipped 50 ms tick is close). It happens once per
+catacombs, when a player is within 8 chunks of it. The cost is `countCollidingRooms`, which calls
+`level.getBlockState` on every block of the boss room box for each candidate. The code comments still
+say it runs on an async thread, but `progressCandidateEvaluation` calls it on the server thread.
+The next section describes the split over several ticks that followed.
+
+Only one catacombs on one loader was timed, so the 32 ms is an order of magnitude and not a
+distribution. The number of markers differs per structure.
+
 ## Phantom Catacombs boss room placement, split over ticks
 
 `PhantomCatacombsBossRoomPlacer.evaluateAllPlacements` evaluated every dead end marker in one tick and took
