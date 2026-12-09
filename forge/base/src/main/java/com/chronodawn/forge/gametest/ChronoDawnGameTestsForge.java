@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 public class ChronoDawnGameTestsForge {
 
     private static final String BATCH = "chronodawn";
-    // Empty 10x10x10 template shipped in forge/1.20.1 resources (Forge has no built-in one).
+    // Empty 10x10x10 template, converted from the shared 1.21.1 one by common-1.20.1's convertNbt.
     private static final String TEMPLATE = "chronodawn:empty_test";
     private static final int DEFAULT_TIMEOUT = 100;
 
