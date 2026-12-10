@@ -7,20 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Chronoblade, Time Tyrant's Mail and Echoing Time Boots now list their
+  ability, chance, trigger condition and cooldown in the item tooltip (English
+  and Japanese).
+- Ultimate artifact abilities are easier to notice. The Chronoblade's Temporal
+  Strike now shows particles and plays a sound on the mob when it stops an
+  attack. Echoing Time Boots leave a bigger burst of particles and a louder
+  sound when the decoy appears, and the decoy's trail is taller and denser.
+
 ### Fixed
+
+- Spawn eggs on Minecraft 1.21.5 and later no longer ship the vanilla egg and
+  speckle textures. The mod now has its own egg shape and a spiral pattern,
+  colored per mob as before.
+- Phantom Catacombs no longer causes a short server stall (about 30 ms) when the
+  boss room position is chosen. The work is now spread over several ticks.
 
 - The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an
   enemy's next attack was recorded but never applied, so enemies kept attacking.
   A marked mob now drops its target and stops moving the next time it is within
-  3 blocks of one, within one second of the hit. Marks that are never used no
+  3 blocks of one, within one second of the hit. Mobs that shoot from a distance
+  (Pillager, Skeleton, Secondhand Archer, Temporal Phantom and similar) are
+  stopped as soon as their target is within 20 blocks. Marks that are never used no
   longer pile up on the server.
+
+- The Unstable Pocket Watch's Status Reversal now works. Using the watch did
+  nothing, although the guide says it swaps speed effects with nearby mobs.
+  It now swaps Speed and Slowness between you and every mob within 10 blocks
+  and then goes on a 30 second cooldown. The Time Distortion effects that mobs
+  carry in the Chrono Dawn dimension are not swapped, and an effect that no
+  mob in range can receive stays on you. When there is nothing to swap, the
+  watch does nothing and the cooldown is not used.
 
 - The Sentinel Outpost entrance no longer blocks you. A quartz block above the
   south doorway left too little headroom, so walking in stopped you at the door
   and you could not step onto the first stair. The doorway is now clear in
   newly generated outposts.
 
+- Temporal Dead Bush on Forge 1.20.1 no longer survives on grass. Forge's own
+  plant rules let it stand on any block that grows plants, so it stayed on
+  Temporal Grass Block and vanilla grass. It now needs the same ground as on
+  Fabric: sand, red sand, Temporal Sand, Temporal Dirt, Coarse Temporal Dirt,
+  Parched Temporal Dirt or Temporal Gravel.
+
 ### Changed
+
+- The Temporal Echo decoy left by Echoing Time Boots is now visible. It was
+  invisible, so only a column of particles showed where it stood. It now
+  appears as a see-through copy of you, wearing your skin, and fades out over
+  its last second. It still cannot be clicked or hit and does not block arrows.
+  Armor and held items are not drawn on it.
+  On Minecraft 1.21.9 and newer it was drawn solid and did not fade, and that
+  is fixed too.
 
 - The Boss Room Door now has its own look. The item and the placed door used
   the vanilla iron door textures, so it could not be told apart from one. It now

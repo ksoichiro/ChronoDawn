@@ -45,7 +45,7 @@ chatVisibility:2
 narrator:0
 soundCategory_master:0.0
 enableVsync:false
-maxFps:60
+maxFps:{max_fps}
 renderClouds:"false"
 """
 
@@ -111,7 +111,9 @@ def run(env, scenarios, candidate_jar, out_dir, ports):
     client_dir = out_dir / "client"
     processes.prepare_server_dir(env.server, server_dir, ports)
     client_dir.mkdir(parents=True)
-    (client_dir / "options.txt").write_text(_CLIENT_OPTIONS)
+    # SCENARIO_CHECK_MAX_FPS=260 lifts the frame cap for the frame time measurement (docs/frame_time.md).
+    # With the default 60 every scene would report the cap, not what it costs.
+    (client_dir / "options.txt").write_text(_CLIENT_OPTIONS.format(max_fps=int(os.environ.get("SCENARIO_CHECK_MAX_FPS") or 60)))
     request_dir = out_dir / "agent"
     agent_jar = capture.build_agent(env.client.java, out_dir)
     env = copy.copy(env)

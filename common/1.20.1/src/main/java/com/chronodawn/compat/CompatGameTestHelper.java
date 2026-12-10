@@ -15,7 +15,30 @@ public class CompatGameTestHelper {
      * otherwise the player stays logged in for every later test.
      */
     public static ServerPlayer makeMockServerPlayer(GameTestHelper helper) {
-        return helper.makeMockServerPlayerInLevel();
+        // Vanilla's makeMockServerPlayerInLevel() joins with a Connection that has no channel.
+        // Forge's login hooks call connection.channel().pipeline() and throw an NPE, so the same
+        // player is built here with a Connection attached to an in-memory channel. It behaves
+        // the same on Fabric, where nothing reads the channel.
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-mock-player")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return true;
+            }
+        };
+        net.minecraft.network.Connection connection =
+            new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        // Constructing the channel with the Connection as its handler fires channelActive,
+        // which is what stores the channel in the Connection.
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player);
+        return player;
     }
 
     /**

@@ -1015,21 +1015,21 @@ The Chronoblade, Time Tyrant Mail, Echoing Time Boots and Unstable Pocket Watch 
 - **Attack Damage**: 8.5
 - **Attack Speed**: 1.6
 - **Durability**: 2000
-- **Special Ability**: **Temporal Strike** - 25% chance to skip enemy's next attack AI
+- **Special Ability**: **Temporal Strike** - 25% chance on hit to mark the enemy. A marked enemy that comes within 3 blocks of its target within 1 second drops its target and stops moving (it does not work on shooters that keep their distance). The enemy shows purple and critical-hit particles and a teleport sound when it triggers
 - **Recipe**: 4 Fragments of Stasis Core + 1 Eye of Chronos + 1 Enhanced Clockstone + 1 Unstable Hourglass
 - **Alternative recipe**: 1 Fragment of Stasis Core + 3 Clockwork Mechanisms + 1 Eye of Chronos + 1 Enhanced Clockstone + 1 Unstable Hourglass
 
 #### Time Tyrant Mail (Chestplate)
 - **Armor Points**: 8
 - **Durability**: 600
-- **Special Ability**: **Temporal Rollback** - 20% chance to rewind time on fatal damage (avoid death, restores HP and position to 3 seconds ago, 60s cooldown). Like the Totem of Undying, it does not protect against `/kill` or the void
+- **Special Ability**: **Temporal Rollback** - 20% chance to rewind time on fatal damage (avoid death, restores HP and position to 3 seconds ago, 60s cooldown). Like the Totem of Undying, it does not protect against `/kill` or the void. When it triggers, portal particles and a teleport sound appear where you were hit and where you return. When the 20% roll fails, you die as usual
 - **Recipe**: 6 Fragments of Stasis Core + 1 Enhanced Clockstone + 1 Unstable Hourglass
 - **Alternative recipe**: 1 Fragment of Stasis Core + 5 Clockwork Mechanisms + 1 Enhanced Clockstone + 1 Unstable Hourglass
 
 #### Echoing Time Boots (Boots)
 - **Armor Points**: 3
 - **Durability**: 500
-- **Special Ability**: **Temporal Echo** - Spawn decoy afterimage when sprinting while mobs are chasing you (those mobs target it for 3 seconds, 15s cooldown)
+- **Special Ability**: **Temporal Echo** - Spawn decoy afterimage when sprinting while mobs within 16 blocks are chasing you (those mobs target it for 3 seconds, 15s cooldown). Sprinting with nothing chasing you does nothing. A burst of particles and a sound mark the spot where the decoy is left
 - **Recipe**: 2 Fragments of Stasis Core + 2 Enhanced Clockstone
 - **Alternative recipe**: 1 Fragment of Stasis Core + 1 Clockwork Mechanism + 2 Enhanced Clockstone
 
@@ -1049,6 +1049,11 @@ The Chronoblade, Time Tyrant Mail, Echoing Time Boots and Unstable Pocket Watch 
 
 #### Unstable Pocket Watch (Utility)
 - **Special Ability**: **Status Reversal** - Swap speed effects between you and nearby mobs (10 block radius, 30s cooldown)
+  - Only Speed and Slowness are swapped. Other effects stay where they are
+  - Ambient effects are not swapped: the Time Distortion Slowness or Speed on mobs in the Chrono Dawn dimension, and beacon effects on you
+  - An effect that no mob in range can receive stays on you (the Clockwork Sentinel and the Clockwork Colossus refuse Slowness)
+  - Your Speed and Slowness go to every mob in range, and you take the strongest Speed and the strongest Slowness among those mobs
+  - If no mob is in range, or nothing can be swapped either way, nothing happens and the cooldown is not used
 - **⚠️ Risk**: Can backfire if mobs have beneficial speed effects
 - **Recipe**: 3 Fragments of Stasis Core + 1 Unstable Hourglass + 1 Enhanced Clockstone
 - **Alternative recipe**: 1 Fragment of Stasis Core + 2 Clockwork Mechanisms + 1 Unstable Hourglass + 1 Enhanced Clockstone

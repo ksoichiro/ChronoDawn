@@ -256,8 +256,8 @@ class GateTest(unittest.TestCase):
         self.change_behavior()
         self.add_scenario()
         self.repo.verify()
-        command = f"gh pr create --title 'fix: needle' --body \"$(cat <<'EOF'\n{BODY}EOF\n)\""
-        self.assertIsNone(self.repo.evaluate(command))
+        self.assertIsNone(self.repo.evaluate(f"gh pr create --title 'fix: needle' --body '{BODY}'"))
+        self.assertIsNone(self.repo.evaluate(f'gh pr create --title t --body "{BODY}"'))
 
     def test_pr_create_with_body_file_passes(self):
         self.change_behavior()
@@ -266,26 +266,31 @@ class GateTest(unittest.TestCase):
         self.repo.write("build/pr-body.md", BODY)
         self.assertIsNone(self.repo.evaluate("gh pr create --title t --body-file build/pr-body.md"))
 
-    def test_pr_create_with_redirected_body_file(self):
+    def test_unreadable_body_spellings_are_denied(self):
+        # Only a literal --body and --body-file <existing path> are read. Every other way to hand over
+        # the body is denied with the same hint, so a new spelling needs no new detection.
         self.change_behavior()
         self.add_scenario()
         self.repo.verify()
         self.repo.write("build/pr-body.md", BODY)
-        self.repo.write("build/invalid.md", "Not verified\n")
-        self.assertIsNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md"))
-        self.assertIn("Verification", self.repo.evaluate("gh pr create --body-file - < build/invalid.md"))
-        self.assertIsNone(self.repo.evaluate("< build/pr-body.md gh pr create --body-file -"))
-        self.assertIsNone(self.repo.evaluate("bash -c 'gh pr create --body-file -' < build/pr-body.md"))
-        self.repo.write("sub/build/pr-body.md", BODY)
-        self.assertIsNotNone(self.repo.evaluate("bash -c 'cd sub; gh pr create --body-file -' < build/invalid.md"))
-        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - 3< build/pr-body.md"))
-        self.assertIsNotNone(self.repo.evaluate("gh pr create --body-file - < build/pr-body.md <<< invalid"))
-        command = "printf invalid > build/new.md\ngh pr create --body-file - < build/new.md\nprintf '\\n## Verification\\nMerge tier: D\\n'"
-        self.assertIsNotNone(self.repo.evaluate(command))
-        self.assertIsNotNone(self.repo.evaluate("printf invalid > build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
-        self.assertIsNotNone(self.repo.evaluate("printf invalid > ./build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
-        self.assertIsNotNone(self.repo.evaluate("cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md"))
-        self.assertIsNotNone(self.repo.evaluate("bash -c 'cp build/invalid.md build/pr-body.md; gh pr create --body-file - < build/pr-body.md'"))
+        for command in (
+            "gh pr create --body-file - < build/pr-body.md",
+            "< build/pr-body.md gh pr create --body-file -",
+            "bash -c 'gh pr create --body-file -' < build/pr-body.md",
+            "cat build/pr-body.md | gh pr create --body-file -",
+            f"gh pr create --body \"$(cat <<'EOF'\n{BODY}EOF\n)\"",
+            'gh pr create --title t --body "$(cat build/pr-body.md)"',
+            'gh pr create --title t --body="$(cat build/pr-body.md)"',
+            "gh pr create --title t --body-file \"$(echo build/pr-body.md)\"",
+            "F=build/pr-body.md; gh pr create --title t --body-file $F",
+            "gh pr create --title t --body-file build/*.md",
+            "gh pr create --title t --body-file build/missing.md",
+            f"cat > build/new-body.md <<'EOF'\n{BODY}EOF\ngh pr create --title t --body-file build/new-body.md",
+            "printf invalid > build/pr-body.md; gh pr create --body-file build/pr-body.md",
+            "gh pr create --title t",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("--body-file <path>", self.repo.evaluate(command) or "")
 
     def test_variable_body_requests_direct_file(self):
         self.change_behavior()
@@ -436,13 +441,6 @@ class GateTest(unittest.TestCase):
         (vdir / "base").write_text("stack-base\n", encoding="utf-8")
         self.assertIsNone(self.repo.evaluate("git push -u origin stacked"))
 
-    def test_pr_create_with_body_from_cat_passes(self):
-        self.change_behavior()
-        self.add_scenario()
-        self.repo.verify()
-        self.repo.write("build/pr-body.md", BODY)
-        self.assertIsNone(self.repo.evaluate('gh pr create --title t --body "$(cat build/pr-body.md)"'))
-
     # Commands the gate leaves alone.
 
     def test_unrelated_commands_pass(self):
@@ -508,21 +506,11 @@ class GateTest(unittest.TestCase):
             self.assertIsNotNone(self.repo.evaluate(command), command)
         self.assertIsNone(self.repo.evaluate("git push --tags"))
 
-    def test_body_file_written_in_the_same_command_passes(self):
-        self.change_behavior()
-        self.add_scenario()
-        self.repo.verify()
-        command = (f"cat > build/new-body.md <<'EOF'\n{BODY}EOF\n"
-                   "gh pr create --title 'feat(hooks): gate' --body-file build/new-body.md")
-        self.assertIsNone(self.repo.evaluate(command))
-
     def test_inline_body_starting_with_the_heading_passes(self):
         self.change_behavior()
         self.add_scenario()
         self.repo.verify()
         self.assertIsNone(self.repo.evaluate('gh pr create --title t --body "## Verification\n\nMerge tier: B\n"'))
-        self.repo.write("build/pr-body.md", BODY)
-        self.assertIsNone(self.repo.evaluate('gh pr create --title t --body="$(cat build/pr-body.md)"'))
 
     def test_pr_create_checks_the_head_branch(self):
         self.change_behavior()
@@ -632,7 +620,7 @@ class GateTest(unittest.TestCase):
         self.add_scenario()
         self.repo.verify()
         body = BODY + 'Prefix with CHRONODAWN_PR_GATE_SKIP="<reason>" to skip.\n'
-        command = f"gh pr create --title 'feat(hooks): gate' --body \"$(cat <<'EOF'\n{body}EOF\n)\""
+        command = f"gh pr create --title 'feat(hooks): gate' --body '{body}'"
         self.assertIsNone(self.repo.evaluate(command))
 
     def test_skip_applies_only_to_its_own_command(self):

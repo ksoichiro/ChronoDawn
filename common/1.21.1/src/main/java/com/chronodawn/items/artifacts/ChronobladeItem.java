@@ -7,6 +7,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.TooltipFlag;
+import java.util.List;
 
 /**
  * Chronoblade - Ultimate Time-Manipulating Weapon
@@ -120,5 +123,12 @@ public class ChronobladeItem extends SwordItem {
             // Can be repaired with Time Crystal
             return net.minecraft.world.item.crafting.Ingredient.of(ConventionalItemTags.TIME_CRYSTAL);
         }
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        tooltipComponents.add(Component.translatable("item.chronodawn.chronoblade.tooltip.1"));
+        tooltipComponents.add(Component.translatable("item.chronodawn.chronoblade.tooltip.2"));
     }
 }

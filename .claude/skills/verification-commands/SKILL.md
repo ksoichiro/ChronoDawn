@@ -27,7 +27,7 @@ names.
 - Build: `./gradlew build<version>`, or `./gradlew buildAll` for release (excludes 1.21.3). `build26_3` is the default target. `build1_21_3` uses the 1.21.2 modules and is for testing only.
 - Run client: `./gradlew runClientFabric<version>` and `./gradlew runClientNeoForge<version>` (NeoForge exists for 1.21.x and 26.x only; 1.20.1 uses Fabric and Forge).
 - Unit test (JUnit only, not GameTest): `./gradlew :common-<version>:test -Ptarget_mc_version=<version>`. Unit tests for all versions run inside `checkAll`'s `buildAll` step (`./gradlew buildAll -Pbuildall_run_tests=true`). Plain `buildAll` and `build<version>` skip them. There is no `testAll` task.
-- GameTest: `./gradlew :fabric:runGameTest -Ptarget_mc_version=<version>` and `./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=<version>`. `./gradlew gameTestAll` runs all versions including 1.21.3 runtime verification (1.21.2 and 1.21.3 run sequentially).
+- GameTest: `./gradlew :fabric:runGameTest -Ptarget_mc_version=<version>` and `./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=<version>`. `./gradlew gameTestAll` runs all versions including 1.21.3 runtime verification (1.21.2 and 1.21.3 run sequentially). Forge 1.20.1: `./gradlew :forge:runGameTestServer -Ptarget_mc_version=1.20.1` (about 30 s, run outside the sandbox). It is not in `gameTestAll` (defined in the `gradle/shared` submodule) and runs in the nightly workflow only. It uses `forge/1.20.1/run/gametest/` with a flat world written by the task, see `docs/developer_guide.md`.
 - GameTest servers may omit custom dimensions even when normal game servers load them. A dimension-dependent test that skips because its dimension is absent is not runtime verification. Use a normal client or production server for the final cross-dimension behavior check.
 - **Parallel GameTest**: `gameTestAll` groups configurations by Minecraft version. 1.20.1 and 1.21.1 run in parallel, while 1.21.2 and 1.21.3 run sequentially in the same thread (they share modules). Within each version, fabric and neoforge run in a single Gradle process to avoid common module build conflicts. Each version uses a separate directory (fabric/1.20.1, fabric/1.21.1, etc.) with its own `.gradle/architectury/` path.
 
@@ -37,7 +37,7 @@ Headless, no display required. Recommended after Mixin config changes or when ad
 
 - `./gradlew :fabric:prodSmokeTest -Ptarget_mc_version=<version>` boots a real Fabric dedicated server with the built mod and confirms a fresh world is created without crashing.
 - `./gradlew :neoforge:prodSmokeTest -Ptarget_mc_version=<version>` does the same for NeoForge.
-- Not supported for Forge (1.20.1). `runProd`'s underlying installer path is unsupported for Forge < 50, see `gradle/shared/prod-run.gradle`.
+- Not supported for Forge (1.20.1). `runProd`'s underlying installer path is unsupported for Forge < 50, see `gradle/shared/prod-run.gradle`. Use `:forge:runGameTestServer` as the Forge 1.20.1 runtime check.
 - Unlike `runGameTest`/`runGameTestServer` (dev/mapped Loom environment), this launches an installer-provisioned production server, so it also catches Mixin remapping and injection issues that only surface outside the dev environment.
 - Uses `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified `run-prod/` used by `runProd`. Cleaned up by `clean<version>`/`cleanAll`.
 - Also fails on server log WARN/ERROR/FATAL lines not matched by `prod-smoke-log-ignore.txt` (`prod_smoke_log_check=true`). Fix the cause rather than adding an ignore entry. Entries there are known issues pending a fix.
@@ -71,6 +71,7 @@ Several worktrees or agents on one machine. Details in `docs/developer_guide.md`
 - When a change needs an in-game check, do not stop and wait for the owner. If RCON commands and screenshots can cover the check, add or extend a scenario, run it on both 1.21.1 loaders (and both 26.3 loaders when the change affects 26.3), fix what the shots show is wrong, commit the scenario with the change, attach `sheet.png` to the PR or task, and continue through the PR. The owner answers OK or NG per shot later.
 - A scenario can also act as the player: one right-click or left-click on what the crosshair points at, opening a screen such as a trader, and checking the open screen's title (`input` and `screen` steps).
 - List only what a scenario cannot cover (typing or clicking inside a GUI screen, a hold with no command that tells when to let go such as drawing a bow, Minecraft versions other than 1.21.1 and 26.3) as manual checks in the PR body or task, and still continue. A `server-log` FAIL from a WARN that an existing task already tracks does not block the change. Name that task in the report.
+- For the fuda `in-game-check` label and its conditions, see Verification Reporting in `AGENTS.md`.
 
 ## Resource validation
 

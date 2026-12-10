@@ -164,6 +164,12 @@ Manual checks (not coverable by a unit test or scenario):
 - <check>: <why a scenario cannot cover it>
 ```
 
+Save the section in a git-ignored file in the checkout (such as
+`build/pr-body.md`) with one command, then pass it with
+`gh pr create --body-file build/pr-body.md` in the next. The PR gate reads
+only that or a literal `--body '<text>'`, and denies `--body "$(cat ...)"`,
+heredocs, stdin and variables (`pr-gate` skill, "Known limits").
+
 Write "No reproduced findings." when the list is empty, and keep the command
 list. Omit "Manual checks" when there are none. A tier A pull request may be auto-merged only with this section present
 and no open finding (see "Auto-merge" in `docs/merge_policy.md`).
