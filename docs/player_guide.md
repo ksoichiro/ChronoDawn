@@ -458,8 +458,8 @@ The first time a player enters Chrono Dawn, a small village is placed on flat gr
 - Experience and loot
 
 **Tips**:
-- Maintain pressure to prevent boss regeneration
-- Use ranged weapons during Overcharge phase
+- Expect a one-time heal around 40% HP and push through it
+- Keep your distance during Overcharge (the boss moves faster)
 
 ---
 
@@ -639,16 +639,16 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 **Location**: Clockwork Depths
 
 **Abilities**:
-- **Overcharge**: Temporarily increases attack speed and damage
-- **Repair Protocol**: Regenerates health slowly when not in combat
+- **Overcharge**: Below 50% HP, gains Speed II for the rest of the fight
+- **Repair Protocol**: Once, when HP drops to about 40%, recovers 15% of its max HP
 - **Gear Throw**: Ranged projectile attack
 
 **Drops**:
 - **Colossus Gear** (1/4 Chrono Aegis material) - **Essential for Chrono Aegis**
 
 **Strategy**:
-- Maintain continuous pressure to prevent Repair Protocol
-- Retreat during Overcharge phase (increased danger)
+- Expect the one-time Repair Protocol heal at about 40% HP and push through it
+- Keep your distance during Overcharge (the boss moves faster)
 - Dodge gear projectiles
 - Deal burst damage during vulnerable moments
 
@@ -661,9 +661,9 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 **Location**: Phantom Catacombs (boss room)
 
 **Abilities**:
-- **Phase Shift**: Becomes invulnerable to physical attacks briefly
-- **Phantom Clones**: Summons illusory copies that deal reduced damage
-- **Spectral Strike**: Ranged projectile attack
+- **Phase Shift**: Has a 30% chance to dodge a melee hit, then goes semi-transparent for 2 seconds (5 second cooldown). It is not invulnerable: the next hit still lands
+- **Spectral Strike**: Ranged projectile attack that applies Slowness and Mining Fatigue
+- **Blink Strike** (below 50% HP): Teleports behind you and attacks (12 second cooldown)
 
 **Drops**:
 - **Phantom Essence** (1/4 Chrono Aegis material) - **Essential for Chrono Aegis**
@@ -671,10 +671,9 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 **Strategy**:
 - Navigate the maze to find the boss room
 - Boss spawns when you enter the boss room - be prepared!
-- Wait out Phase Shift invulnerability (don't waste attacks)
-- Focus on the real phantom (higher opacity, more health)
+- A dodged hit is not wasted time: keep attacking, since Phase Shift only avoids one hit at a time
 - Dodge Spectral Strike projectiles
-- Use magic/enchanted weapons during Phase Shift
+- Below 50% HP, expect it to teleport behind you and turn around quickly
 
 **Difficulty**: ★★★★☆ (Hard)
 
@@ -686,7 +685,7 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 
 **Abilities**:
 - **Decay Aura**: Applies Wither effect to nearby players (constant damage over time)
-- **Entropy Burst**: Unleashes wave of decay dealing damage and debuffs
+- **Entropy Burst**: Instant explosion (6-block radius, 10 damage, Wither II for 10 seconds) when HP first drops to 30%. It fires only once in singleplayer and can repeat every 60 seconds in multiplayer
 
 **Drops**:
 - **Entropy Core** (1/4 Chrono Aegis material) - **Essential for Chrono Aegis**
@@ -694,7 +693,7 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 **Strategy**:
 - Bring multiple milk buckets to remove Wither effect
 - Keep distance to minimize Decay Aura exposure
-- Dodge Entropy Burst waves (telegraphed attack)
+- Get out of the 6-block radius before HP reaches 30%, since Entropy Burst has no warning
 - Use ranged attacks to minimize time in aura range
 - Retreat to heal and drink milk when necessary
 
@@ -713,21 +712,18 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 **Abilities**:
 
 **Phase 1 (100%-66% HP)**:
-- **Temporal Barrage**: Summons multiple time-based projectiles
-- **Time Freeze**: Freezes player in place for 2 seconds
-- **Stasis Wave**: Large AOE attack dealing heavy damage
+- **Time Stop**: Applies Slowness V for 3 seconds to a player within 4 blocks (5 second cooldown)
 
 **Phase 2 (66%-33% HP)**:
-- All Phase 1 abilities become **stronger**
-- **Teleportation**: Boss can teleport around the arena
-- **Faster attack speed**
-- **More aggressive AI**
+- Keeps Time Stop
+- **Teleport**: Teleports 2 to 4 blocks away from you at a random angle (5 second cooldown)
+- **Time Acceleration**: Gives itself Speed II
 
 **Phase 3 (Below 33% HP)**:
-- **Maximum aggression** - all abilities at peak strength
-- **Increased damage output**
-- **HP Recovery**: May regenerate small amounts of health
-- Most challenging phase - requires careful play
+- Keeps Time Stop, Teleport and Time Acceleration
+- **AoE**: Hits every player within 5 blocks with damage, Slowness III and Mining Fatigue II for 5 seconds (6 second cooldown)
+- **Time Reversal**: Once, at about 20% HP, recovers 10% of its max HP
+- Arrows and other projectiles deal 70% less damage to it, so melee is the main way to win
 
 **Drops**:
 - **Eye of Chronos** - Enhances time distortion
@@ -738,23 +734,23 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 
 **Without Chrono Aegis** (Very Difficult):
 - Bring lots of healing items (Golden Apples, potions)
-- Stay mobile to avoid Time Freeze and Stasis Wave
+- Stay out of melee range to avoid Time Stop, and leave the 5-block radius before the Phase 3 AoE
 - Use cover when available
 - Be prepared to retreat and heal frequently
 - Phase 2 and especially Phase 3 are extremely challenging
 - **Not recommended** - fight is very hard!
 
 **With Chrono Aegis** (Recommended):
-- **Time Stop Resistance**: Reduced Time Freeze duration
-- **Dimensional Anchor**: Cannot be teleported
-- **Temporal Shield**: Reduces damage from Temporal Barrage
-- **Time Reversal Disruption**: Boss cannot heal
+- **Time Stop Resistance**: Time Stop applies Slowness II instead of Slowness V
+- **Dimensional Anchor**: After the boss teleports, it cannot teleport again for 3 seconds
+- **Temporal Shield**: Halves the damage of the Phase 3 AoE
+- **Time Reversal Disruption**: Time Reversal heals 5% instead of 10%
 - **Clarity**: Immune to negative time effects
 - Makes fight significantly easier!
 
 **Phase Transitions**:
-- **At 66% HP**: Boss enters Phase 2, gains teleportation and faster attacks
-- **At 33% HP**: Boss enters Phase 3, maximum aggression with HP recovery
+- **At 66% HP**: Boss enters Phase 2, gains Teleport and Time Acceleration
+- **At 33% HP**: Boss enters Phase 3, gains the AoE and Time Reversal
 - Save healing items for later phases
 - Be ready for increasingly difficult attacks
 
@@ -1036,10 +1032,10 @@ The Chronoblade, Time Tyrant Mail, Echoing Time Boots and Unstable Pocket Watch 
 #### Chrono Aegis (Activated Buff Artifact)
 - **Use**: Right-click to activate a 10-minute anti-Time-Tyrant buff on yourself and nearby players (not an equipped shield — keep it in your inventory)
 - **Special Abilities** (while the buff is active against Time Tyrant):
-  - **Time Stop Resistance**: Reduces Time Freeze duration
-  - **Dimensional Anchor**: Prevents forced teleportation
-  - **Temporal Shield**: Reduces damage from Temporal Barrage
-  - **Time Reversal Disruption**: Boss cannot heal
+  - **Time Stop Resistance**: Time Stop applies Slowness II instead of Slowness V
+  - **Dimensional Anchor**: Blocks the boss's next teleport for 3 seconds after it teleports
+  - **Temporal Shield**: Halves the damage of the Phase 3 AoE
+  - **Time Reversal Disruption**: Time Reversal heals 5% instead of 10%
   - **Clarity**: Immunity to confusion debuffs
 - **Crafting Materials**:
   - Guardian Stone (from Chronos Warden)
@@ -1230,7 +1226,7 @@ All three wood types have the same variants:
    - Set respawn point nearby (bed)
 
 2. **Learn Attack Patterns**
-   - Each boss has telegraphed attacks
+   - Learn each boss's attack timings
    - Memorize patterns for easier fights
    - Retreat to heal when needed
    - Don't be greedy with attacks
@@ -1245,7 +1241,7 @@ All three wood types have the same variants:
    - **Without Chrono Aegis**: Very difficult, bring lots of healing
    - **With Chrono Aegis**: Much more manageable
    - Phase 2 (66%-33% HP) and Phase 3 (below 33% HP) are harder - save resources
-   - Dodge Stasis Wave (very high damage)
+   - Leave the 5-block radius before the Phase 3 AoE hits
 
 ### Resource Farming
 

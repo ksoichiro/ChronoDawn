@@ -24,8 +24,8 @@
     },
     {
       "text": {
-        "en_us": "Tips:\n\n• Bring multiple milk buckets to remove Wither effect\n• Keep distance to minimize Decay Aura exposure\n• Dodge Entropy Burst waves (telegraphed attack)\n• Use ranged attacks when possible\n• Retreat to heal and drink milk when necessary\n\nSee \"Entropy Keeper\" in Boss Battles for detailed strategies!",
-        "ja_jp": "ヒント:\n\n• ウィザー効果を除去するために複数のミルクバケツを持参\n• 崩壊オーラへの露出を最小限にするため距離を保つ\n• エントロピーバーストの波を避ける（予告攻撃）\n• 可能な限り遠距離攻撃を使用\n• 必要に応じて後退して回復しミルクを飲む\n\n詳細な戦略については、ボス戦の「エントロピーの管理者」を参照してください！"
+        "en_us": "Tips:\n\n• Bring multiple milk buckets to remove Wither effect\n• Keep distance to minimize Decay Aura exposure\n• Leave the 6-block radius before HP reaches 30%, since Entropy Burst has no warning\n• Use ranged attacks when possible\n• Retreat to heal and drink milk when necessary\n\nSee \"Entropy Keeper\" in Boss Battles for detailed strategies!",
+        "ja_jp": "ヒント:\n\n• ウィザー効果を除去するために複数のミルクバケツを持参\n• 崩壊オーラへの露出を最小限にするため距離を保つ\n• エントロピーバーストは予兆がないので、HPが30%になる前に半径6ブロックの外へ出る\n• 可能な限り遠距離攻撃を使用\n• 必要に応じて後退して回復しミルクを飲む\n\n詳細な戦略については、ボス戦の「エントロピーの管理者」を参照してください！"
       }
     }
   ]
