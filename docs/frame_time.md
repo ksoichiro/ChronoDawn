@@ -87,16 +87,51 @@ crowd scene moved 11% between its warm-up and measurement windows, so treat anyt
 about 10% as noise. The single `max_ms` spikes (50.5 ms in the animal crowd, 54.4 ms in the
 vanilla particle scene) happened once each.
 
-The portal fade scene is inconclusive. Its 3 s window holds about 7 frames in the 1% low, and
-the Chrono Dawn average moved 19% between two runs of the same scenario (257.4 and 207.9 FPS).
-In the rerun the 1% low (57.8 vs 63.0 FPS) and the longest frame (30.1 vs 25.0 ms) were
-slightly worse than the Nether, the opposite of run 1. Nothing shows the fade overlay costs
-frames, but this run cannot rule it out either. No follow-up task is registered from it.
+The single 3 s portal fade window was inconclusive: its 1% low rests on about 7 frames and the
+Chrono Dawn average moved 19% between two runs (257.4 and 207.9 FPS). The repeated measurement
+below replaces it.
 
 Limits of this run:
 
 - The crowd uses the mod's passive animals with `NoAI`. The hostile mobs and their special
   renderers (for example the boss models) are covered only by the boss scene.
-- The portal fade lasts 20 ticks and sits inside a 3 s window that is mostly chunk loading,
-  so it cannot be told apart from the dimension change itself.
-- Fabric 1.21.1 and 26.3 were not run.
+- Fabric 1.21.1 was run only for the portal fade scenes below. 26.3 gave no usable numbers
+  (see below).
+
+## Result: portal fade, repeated (2026-12-09)
+
+`frame-time-fade-repeat-chronodawn` and `frame-time-fade-repeat-nether` go to the dimension once
+without measuring, so its chunks are cached. Then they measure 6 windows of about 2 s, each right
+after a dimension change from the Overworld (the fade lasts 20 ticks = 1 s), and one `steady`
+window after settling in the dimension. The Nether has no fade overlay, so it is the baseline for
+a dimension change. The `fade` rows are the mean of the 6 windows.
+
+| Loader (1.21.1) | Scene | Avg FPS (min-max) | 1% low FPS (mean) | Max ms (mean of window maxima / longest) | Steady avg / 1% low / max ms |
+|-----------------|-------|------------------:|------------------:|-----------------------------------------:|-----------------------------:|
+| NeoForge | Chrono Dawn fade | 216.5 (184-244) | 74.9 | 15.2 / 18.2 | 191.3 / 90.3 / 11.7 |
+| NeoForge | Nether | 201.7 (178-226) | 88.3 | 12.3 / 14.6 | 224.0 / 96.6 / 11.4 |
+| Fabric | Chrono Dawn fade | 219.8 (190-261) | 84.9 | 15.1 / 28.9 | 291.4 / 100.0 / 11.9 |
+| Fabric | Nether | 205.0 (170-230) | 90.2 | 12.5 / 13.3 | 206.3 / 95.3 / 10.8 |
+
+Reading: the average FPS of the fade windows is equal to or higher than the Nether's, and the
+window to window spread (about 25%) is larger than any difference between the scenes. The tail
+is slightly worse in Chrono Dawn: the 1% low is 5 to 13 FPS lower and the typical window
+maximum about 3 ms longer (15 ms against 12 ms), on both loaders. One Fabric window (fade3) had a
+28.9 ms frame, against 13.3 ms at most in the Nether. One such frame in 6 windows is not enough
+to call it a regression. It is worst in the first windows (NeoForge
+fade1 to fade3: 1% low 59 to 72 FPS) and falls back to 80 to 88 later. The overlay itself is a
+single full-screen fill (`GuiGraphics.fill`), so the likely cause is the first frames of the new
+dimension (chunk meshing, sky and fog), not the fade. A 3 ms worse window maximum is not a
+visible stutter, so no follow-up task is registered for the fade.
+
+Limits:
+
+- The fade cannot be switched off, so the measurement compares dimension changes and cannot
+  isolate the 20 ticks of fade drawing.
+- 26.3 (Fabric and NeoForge) is not used for the comparison. Both loaders ran at about
+  102 to 109 FPS (longest frames 17 to 54 ms) for the first 4 to 5 Chrono Dawn windows, then
+  collapsed to 6 to 9 FPS with 180 ms frames from `fade5` or `fade6` of the Chrono Dawn scene
+  (NeoForge `fade5`: 40 FPS). It stayed there for the `steady` window and for every window of
+  the Nether scene that ran after it, so the client degraded over the run and did not recover
+  after a dimension change. The cause (a leak or stall in 26.3, or the frame-time agent) is not
+  known. No vanilla-only 26.3 scene was run.
