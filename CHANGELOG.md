@@ -24,7 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   colored per mob as before.
 - Phantom Catacombs no longer causes a short server stall (about 30 ms) when the
   boss room position is chosen. The work is now spread over several ticks.
-
+- The Player Guide and the Chronicle entries for Temporal Phantom, Entropy Keeper,
+  Phantom Catacombs and Entropy Crypt now match how the bosses actually behave.
+  Phase Shift only dodges one hit, Entropy Burst is an instant explosion at 30% HP
+  (once in singleplayer), and the unimplemented Phantom Clones are no longer listed. The
+  Player Guide's Clockwork Colossus, Time Tyrant and Chrono Aegis descriptions
+  were also corrected (Time Tyrant's abilities are Time Stop, Teleport, Time
+  Acceleration, AoE and Time Reversal).
 - The Chronoblade's Temporal Strike now works. Its 25% chance on hit to skip an
   enemy's next attack was recorded but never applied, so enemies kept attacking.
   A marked mob now drops its target and stops moving the next time it is within
