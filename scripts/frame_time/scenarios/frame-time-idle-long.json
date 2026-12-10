@@ -1,0 +1,108 @@
+{
+  "description": "Frame time: 14 measured 2 second windows with no dimension change after about 20 s of settling each, to see whether the frame rate changes with run time alone.",
+  "steps": [
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    {
+      "settle": 120
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle1"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle2"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle3"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle4"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle5"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle6"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle7"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle8"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle9"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle10"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle11"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle12"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle13"
+    },
+    {
+      "settle": 240
+    },
+    {
+      "frames": 2,
+      "label": "idle14"
+    }
+  ]
+}

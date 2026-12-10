@@ -99,4 +99,46 @@ Limits of this run:
   renderers (for example the boss models) are covered only by the boss scene.
 - The portal fade lasts 20 ticks and sits inside a 3 s window that is mostly chunk loading,
   so it cannot be told apart from the dimension change itself.
-- Fabric 1.21.1 and 26.3 were not run.
+- Fabric 1.21.1 was not run. 26.3 numbers are only valid in the first 2 minutes (see the 26.3 section below).
+
+## Minecraft 26.3: frame rate collapse after about 2.5 minutes (2026-12-10)
+
+On 26.3 the client frame rate falls from about 100 FPS to 6 to 9 FPS (p50 100 to 130 ms, longest
+frame about 180 ms) some 2.5 to 3 minutes after the player joins, and it never recovers. 1.21.1
+does not do this. A first measurement (the portal fade repeat scenarios) saw it after 5 to 6
+dimension changes. The runs below show that it is not caused by Chrono Dawn, by dimension changes,
+or by one loader.
+
+All runs are on NeoForge 26.3.0.89 unless stated, with `SCENARIO_CHECK_MAX_FPS=260`:
+
+| Run | Result |
+|-----|--------|
+| Portal fade repeat, Chrono Dawn then Nether (3 runs) | about 100 FPS for the first 5 or 6 Chrono Dawn windows, then 8 to 9 FPS. Every later window, including the Nether, stays low |
+| 14 Overworld to Nether round trips, no Chrono Dawn dimension | 103 to 114 FPS for 4 windows, then 7 to 8 FPS from `trip5` |
+| 14 idle windows, no dimension change (`frame-time-idle-long`) | 104 to 112 FPS for 8 windows, 81 FPS in `idle9`, then 7 to 10 FPS |
+| The same idle scenario, Chrono Dawn and Architectury not loaded | about 105 FPS for 9 windows, then 8 FPS from `idle10` |
+| The same idle scenario, Fabric 26.3, no mod and no Fabric API loaded | about 100 FPS for 9 windows, then 8 FPS from `idle10` |
+
+Reading:
+
+- The drop comes with elapsed time, not with a dimension change. The idle scenario never changes
+  dimension and drops in the same window, with and without Chrono Dawn, on both loaders. A
+  scenario that runs right after a degraded one starts degraded, because the game keeps running.
+- A JFR recording (`-XX:StartFlightRecording` through `JAVA_TOOL_OPTIONS`, with `%p` in the file
+  name, because every JVM Gradle starts writes the same file otherwise and corrupts it) shows the
+  render thread (`main`) mostly inside `SDL_GL_SwapWindow`, called from
+  `GlSurface.present`. Java code on that thread is not the cost, and the garbage collector is not
+  involved (a few pauses of a few ms). The frames are slow in the swap and not in game logic.
+- The frame-time agent only queues one task per frame, so it is unlikely to cause this, but it
+  was not run without the agent. A check by eye with F3 during a degraded window is still open.
+- The cause is therefore in vanilla 26.3 with SDL on this machine (macOS, the window the
+  scenario runner opens), or in the window system. It is not in the mod, and no fix belongs in
+  this repository.
+
+Use the 26.3 frame-time numbers only for windows that start within the first 2 minutes of a
+session, or restart the client between scenarios. Do not compare windows after the collapse with
+1.21.1 numbers.
+
+To isolate the mod when a frame-time problem is in doubt, run the same scenario without it. A
+temporary local change to `scripts/scenario_check/run.py` that sets `mods = []` was enough
+(not committed).
