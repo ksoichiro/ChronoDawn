@@ -108,6 +108,28 @@ public final class UnstablePocketWatchTests {
         }
 
         /**
+         * Gives an effect without the /effect command. The command finds its target by UUID, and a
+         * mob 12 blocks from the player can sit in a chunk that is not entity-ticking at the random
+         * test position (getEntity returns null), so the command skips it and the test fails on some
+         * runs. The effect is copied from the player's instance, because the MobEffects constants
+         * differ between versions. The player's own instance of that effect is put back afterwards.
+         */
+        void giveWithoutCommand(LivingEntity entity, String effect, int amplifier) {
+            MobEffectInstance previous = player.getActiveEffects().stream()
+                .filter(instance -> instance.getDescriptionId().equals("effect.minecraft." + effect))
+                .findFirst()
+                .map(MobEffectInstance::new)
+                .orElse(null);
+            give(player, effect, amplifier);
+            MobEffectInstance template = new MobEffectInstance(find(player, effect));
+            run("effect clear " + player.getStringUUID() + " minecraft:" + effect);
+            if (previous != null) {
+                player.addEffect(previous);
+            }
+            entity.addEffect(template);
+        }
+
+        /**
          * Replaces the entity's effect with an ambient copy, like the one Time Distortion puts on
          * mobs in the Chrono Dawn dimension. /effect cannot make ambient effects, so the copy is
          * built with {@link #ambientCopy}.
@@ -202,7 +224,7 @@ public final class UnstablePocketWatchTests {
         Mob far = ctx.spawnZombie(FAR_MOB_POS);
         ctx.give(ctx.player(), "slowness", 1);
         ctx.give(near, "speed", 0);
-        ctx.give(far, "speed", 2);
+        ctx.giveWithoutCommand(far, "speed", 2);
 
         ctx.use();
 

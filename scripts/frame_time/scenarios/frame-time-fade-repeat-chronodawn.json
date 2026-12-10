@@ -1,0 +1,98 @@
+{
+  "description": "Frame time: 6 repeated 2 second windows right after a dimension change into Chrono Dawn (portal fade, 20 ticks), after one unmeasured round trip so chunks are cached, plus a steady window with no fade.",
+  "steps": [
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    "gamemode creative ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade1"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade2"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade3"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade4"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade5"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "frames": 2,
+      "label": "fade6"
+    },
+    {
+      "settle": 120
+    },
+    "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
+    {
+      "settle": 120
+    },
+    {
+      "frames": 2,
+      "label": "steady"
+    }
+  ]
+}

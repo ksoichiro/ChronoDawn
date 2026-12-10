@@ -9,8 +9,8 @@
   "pages": [
     {
       "text": {
-        "en_us": "Clockwork Colossus is a mid-boss found in the Clockwork Depths. One of four bosses required for crafting Chrono Aegis.\n\nDifficulty: ★★★☆☆ (Moderate-Hard)\n\nLocation: Clockwork Depths (underground)\n\nAbilities:\n• Overcharge - Temporarily boosts its movement speed (Speed II)\n• Repair Protocol - Recovers a burst of health once when it drops to about 40% HP\n• Gear Throw - Ranged projectile attack",
-        "ja_jp": "時計仕掛けの巨像は、歯車の深淵に出現する中ボスです。クロノスの盾の作成に必要な4体のボスのうちの1体です。\n\n難易度: ★★★☆☆（中〜難）\n\n場所: 歯車の深淵（地下）\n\n能力:\n• オーバーチャージ - 一時的に移動速度を上昇（スピードII）\n• リペアプロトコル - HPが約40%まで減ると一度だけまとまった体力を回復\n• ギアスロー - 遠距離発射物攻撃"
+        "en_us": "Clockwork Colossus is a mid-boss found in the Clockwork Depths. One of four bosses required for crafting Chrono Aegis.\n\nDifficulty: ★★★☆☆ (Moderate-Hard)\n\nLocation: Clockwork Depths (underground)\n\nAbilities:\n• Overcharge - Below 50% HP, gains Speed II for the rest of the fight\n• Repair Protocol - Recovers a burst of health once when it drops to about 40% HP\n• Gear Throw - Ranged projectile attack",
+        "ja_jp": "時計仕掛けの巨像は、歯車の深淵に出現する中ボスです。クロノスの盾の作成に必要な4体のボスのうちの1体です。\n\n難易度: ★★★☆☆（中〜難）\n\n場所: 歯車の深淵（地下）\n\n能力:\n• オーバーチャージ - HPが50%以下になると、以降は常にスピードIIで動く\n• リペアプロトコル - HPが約40%まで減ると一度だけまとまった体力を回復\n• ギアスロー - 遠距離発射物攻撃"
       }
     },
     {
