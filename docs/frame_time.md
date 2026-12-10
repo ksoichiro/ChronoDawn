@@ -113,11 +113,11 @@ All runs are on NeoForge 26.3.0.89 unless stated, with `SCENARIO_CHECK_MAX_FPS=2
 
 | Run | Result |
 |-----|--------|
-| Portal fade repeat, Chrono Dawn then Nether (3 runs) | about 100 FPS for the first 5 or 6 Chrono Dawn windows, then 8 to 9 FPS. Every later window, including the Nether, stays low |
-| 14 Overworld to Nether round trips, no Chrono Dawn dimension | 103 to 114 FPS for 4 windows, then 7 to 8 FPS from `trip5` |
-| 14 idle windows, no dimension change (`frame-time-idle-long`) | 104 to 112 FPS for 8 windows, 81 FPS in `idle9`, then 7 to 10 FPS |
-| The same idle scenario, Chrono Dawn and Architectury not loaded | about 105 FPS for 9 windows, then 8 FPS from `idle10` |
-| The same idle scenario, Fabric 26.3, no mod and no Fabric API loaded | about 100 FPS for 9 windows, then 8 FPS from `idle10` |
+| Portal fade repeat, Chrono Dawn then Nether (3 runs) | about 100 FPS for 5 or 6 windows, then 8 to 9 |
+| 14 Overworld to Nether round trips | 103 to 114 FPS for 4 windows, then 7 to 8 FPS from `trip5` |
+| 14 idle windows (`frame-time-idle-long`) | 104 to 112 FPS for 8 windows, 81 in `idle9`, then 7 to 10 |
+| Idle, Chrono Dawn and Architectury not loaded | about 105 FPS for 9 windows, then 8 from `idle10` |
+| Idle, Fabric 26.3, no mod and no Fabric API | about 100 FPS for 9 windows, then 8 from `idle10` |
 
 Reading:
 
@@ -131,16 +131,18 @@ Reading:
   name, because every JVM Gradle starts writes the same file otherwise and corrupts it) shows the
   render thread (`main`) mostly inside `SDL_GL_SwapWindow`, called from
   `GlSurface.present`. Java code on that thread is not the cost, and the garbage collector is not
-  the cause (57 collections in 172 s, each pause under about 10 ms). The frames are slow in the swap and not in game logic.
+  the cause (57 collections in 172 s, each pause under about 10 ms). The frames are slow in
+  the swap and not in game logic.
 - The frame-time agent only queues one task per frame, so it is unlikely to cause this, but it
   was not run without the agent. A check by eye with F3 during a degraded window is still open.
 - The cause is therefore most likely in vanilla 26.3 with SDL on this machine (macOS, the window
   the scenario runner opens), or in the window system. It is not in the mod, and no fix belongs
   in this repository.
 
-Use the 26.3 frame-time numbers only for windows that start within the first minute of a
-session, or restart the client between scenarios. Do not compare windows after the collapse with
-1.21.1 numbers.
+Do not compare 26.3 windows after the collapse with 1.21.1 numbers. The windows before it ran at
+about 100 FPS. Keep a 26.3 scenario short (the idle run collapsed about 1 minute after joining,
+the dimension change runs later), or check every window for the 6 to 9 FPS state before you
+use its numbers.
 
 To isolate the mod when a frame-time problem is in doubt, run the same scenario without it. A
 temporary local change to `scripts/scenario_check/run.py` that sets `mods = []` was enough
