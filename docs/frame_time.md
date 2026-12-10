@@ -181,4 +181,3 @@ use its numbers.
 To isolate the mod when a frame-time problem is in doubt, run the same scenario without it. A
 temporary local change to `scripts/scenario_check/run.py` that sets `mods = []` was enough
 (not committed).
-
