@@ -1,5 +1,5 @@
 {
-  "description": "Frame time: 14 measured 2 second windows with no dimension change after about 20 s of settling each, to see whether the frame rate changes with run time alone.",
+  "description": "Frame time: 14 measured 2 second windows with no dimension change, to see whether the frame rate changes with run time alone. Each settle returns after the chunks are stable for 2 s, so one window takes about 4 s.",
   "steps": [
     "execute in minecraft:overworld run spreadplayers 0 0 0 1 false ${player}",
     "gamemode creative ${player}",
