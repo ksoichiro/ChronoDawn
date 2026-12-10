@@ -100,3 +100,35 @@ Limits of this run:
 - The portal fade lasts 20 ticks and sits inside a 3 s window that is mostly chunk loading,
   so it cannot be told apart from the dimension change itself.
 - Fabric 1.21.1 and 26.3 were not run.
+
+## Minecraft 26.3: manual check for the frame rate collapse (open)
+
+On 26.3 the client has been measured to fall from about 100 FPS to 6 to 9 FPS some 2.5 minutes
+after joining, with no mod loaded, on Fabric and NeoForge. A JFR recording puts the render thread
+in `SDL_GL_SwapWindow`. Every measurement so far went through the `scenarioCheck` client agent,
+and nobody has looked at the F3 FPS by eye. The two questions that stay open are whether the
+agent causes the drop, and whether the window state (occlusion, App Nap) or the GPU driver does.
+An agent cannot answer either, because it is the thing under test and cannot see the screen the
+way a player does, so this is a manual check.
+
+Steps (macOS, no agent, no mod):
+
+1. Start a plain 26.3 client: `./gradlew runClientFabric26_3 -Ptarget_mc_version=26.3`, and remove
+   the mod from the run (a temporary local change that leaves the mod jars out is enough).
+   Do not use `scenarioCheck`. Open or create a singleplayer world, leave the player standing,
+   and press F3.
+2. Leave the window in front and do nothing for 5 minutes or more. Note the FPS at 1, 2, 3, 4
+   and 5 minutes (a phone photo or a screenshot of the F3 text is enough).
+3. If it drops, repeat with the window in front and the Mac awake (`caffeinate -d` in another
+   terminal), then with other apps closed, and note whether the time to the drop changes.
+4. Record the result here: dropped or not, the minute it dropped, and which of the changes in
+   step 3 moved it.
+
+Reading the result:
+
+- No drop without the agent: the agent or the scenario window causes it. Follow up in
+  `scripts/scenario_check/agent/`.
+- Drop with the window in front: it is in 26.3 rendering or the driver on this Mac. No fix
+  belongs in this repository. Report it to Mojang if it reproduces on a clean install.
+- Drop only when the window is not in front or the Mac sleeps its display: it is the macOS window
+  state. Keep the window in front and awake for 26.3 measurements.
