@@ -53,7 +53,7 @@ Chrono Dawn uses the **Architectury** framework to support Fabric and NeoForge l
 - **Gradle**: Build automation (Groovy DSL)
 - **Mojang Mappings**: Official Minecraft class names
 
-*Note: 1.21.3 is a hotfix release that shares code modules with 1.21.2. Minecraft 1.20.1 is a legacy target that predates NeoForge (which requires 1.20.5+), so it uses Forge instead; it has no GameTest coverage since Forge has no standard GameTest integration in this project.*
+*Note: 1.21.3 is a hotfix release that shares code modules with 1.21.2. Minecraft 1.20.1 is a legacy target that predates NeoForge (which requires 1.20.5+), so it uses Forge instead; its GameTests run through `./gradlew :forge:runGameTestServer -Ptarget_mc_version=1.20.1` (nightly CI only, not part of `gameTestAll`).*
 
 ---
 
@@ -752,10 +752,18 @@ progression, are checked over every reachable state. CI runs this in the
 ./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.5
 ./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.2
 ./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.1
+./gradlew :forge:runGameTestServer -Ptarget_mc_version=1.20.1
 
 # Run for all versions and loaders (fully parallel)
 ./gradlew gameTestAll
 ```
+
+### Forge 1.20.1 GameTests
+
+Forge 1.20.1 has its own GameTest server run (`:forge:runGameTestServer`), registered by `forge/base/.../gametest/ChronoDawnGameTestsForge.java` and running the same generated tests as NeoForge. It is not in `gameTestAll`, which is defined in the `gradle/shared` submodule and covers Fabric and NeoForge only. The nightly workflow (`.github/workflows/nightly.yml`, job `forge-gametest`) runs it instead. It is the only runtime check for Forge 1.20.1, because `prodSmokeTest` does not support Forge below 50.
+
+- The server runs in `forge/1.20.1/run/gametest/`. Before each run the Gradle task recreates that directory's world and writes `server.properties` with `level-type=minecraft:flat`. Forge builds the test world from `server.properties`, and the default normal terrain puts the test cells under an ocean, where tests that read the surface height fail.
+- Vanilla `makeMockServerPlayerInLevel()` joins with a `Connection` that has no channel, and Forge's login hooks throw an NPE on it. `CompatGameTestHelper.makeMockServerPlayer` in `common/1.20.1` therefore builds the same player with an in-memory channel.
 
 ### gameTestAll Architecture
 
@@ -891,7 +899,7 @@ restored. On 2026-12-02 the cache was back at 11.7 GB (87 entries, 7 GB of them
 only) now deletes every entry except the newest of each key family, with the
 trailing commit sha or content hash removed from the key. It keeps two for
 `gradle-build-cache` (one entry per Minecraft version) and for
-`gradle-dependencies` (a few variants). The job has
+`gradle-dependencies` (six, see below). The job has
 `actions: write` for this. The first push to `main` after the change clears the
 old backlog, and the expected total is about 3 GB plus the entries the push
 saves. Check the usage a few days after the merge.
@@ -908,6 +916,16 @@ Maven Central, which answered HTTP 429. From 2026-11-23 to 2026-12-05, 5 of
 restore the newest `build` entry of the same Minecraft version. Their old
 entries are no longer read, and GitHub removes entries that nobody reads for 7
 days. The nightly matrix job already has the id `build`.
+
+That did not end the 429 failures. Between 2026-12-06 and 2026-12-10, 4 of the
+7 failed `ci.yml` runs on `main` and pull requests had HTTP 429 in a job,
+this time in `build` as well. The restored Gradle home pointed at a
+`gradle-dependencies` entry that no longer existed. The key of that entry is a
+content hash, and each Minecraft version saves a new variant on most pushes,
+so keeping only two deleted the variant that the next job asked for. The
+cleanup now keeps six `gradle-dependencies` entries (about 100 MB each).
+Re-check the 429 count in `ci.yml` runs a week after the merge. The jobs
+still failed after the 6 tries, so the retries only help against short limits.
 
 Gradle itself retries a download that fails with HTTP 429, a 5xx status or a
 network timeout. By default it tries 3 times with 1 and 2 seconds between
