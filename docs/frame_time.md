@@ -104,7 +104,9 @@ Limits of this run:
 ## Minecraft 26.3: manual check for the frame rate collapse (open)
 
 On 26.3 the client has been measured to fall from about 100 FPS to 6 to 9 FPS some 2.5 minutes
-after joining, with no mod loaded, on Fabric and NeoForge. A JFR recording puts the render thread
+after joining, with no mod loaded, on Fabric and NeoForge (runs of the `frame-time-idle-long`
+scenario and a JFR recording, kept in the separate investigation change on branch
+`shiny-rabbit`, which adds the runs table to this file when it merges). A JFR recording puts the render thread
 in `SDL_GL_SwapWindow`. Every measurement so far went through the `scenarioCheck` client agent,
 and nobody has looked at the F3 FPS by eye. The two questions that stay open are whether the
 agent causes the drop, and whether the window state (occlusion, App Nap) or the GPU driver does.
