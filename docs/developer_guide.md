@@ -937,19 +937,69 @@ checked against Gradle 9.5.1). A `-D` option in `GRADLE_OPTS` reaches the
 daemon of that build only. Local builds keep the defaults, so an unreachable
 repository does not hold them for minutes. A failing test is not retried.
 
-The nightly jobs failed for a second reason. Loom adds Maven Central to every
-version project ahead of `maven.neoforged.net`, so Gradle asked Central first
-for modules it does not host, such as
-`net/neoforged/neoforge/21.4.4-beta/neoforge-21.4.4-beta.pom`. Central answers
-404 for them and Gradle moves on to the next repository, but under the rate
-limit it answers 429 and the resolution fails. The nightly versions are not in
-the restored Gradle home, so every nightly run made these lookups. From
-2026-11-29 to 2026-12-10 this failed 6 nightly jobs. The `allprojects` block in
-`build.gradle` now gives every Maven Central repository, Loom's included, a
-content filter that excludes the mod-loader groups and their subgroups
-(`net.neoforged`, `net.fabricmc`, `net.minecraftforge`, `net.minecraft`,
-`com.mojang`, `dev.architectury`, `org.parchmentmc`, `me.shedaniel`,
-`com.blamejared`, `cpw.mods`, `de.oceanlabs`). Before adding a group there,
+The nightly workflows kept failing with HTTP 429. From 2026-11-28 to
+2026-12-10, 4 of 15 `nightly.yml` runs and 4 of 14 `nightly-scenario.yml` runs
+failed. 13 failed jobs had HTTP 429 in the log, in two groups. The retry
+settings reached `main` on 2026-12-06, so only the failures on 2026-12-09 and
+2026-12-10 ran with them. The 2026-11-29, 2026-12-03 and 2026-12-05 jobs ran
+with Gradle's default 3 tries.
+
+- Seven jobs (2026-12-09) restored a Gradle home that pointed at a deleted
+  `gradle-dependencies` entry, the same cause as the `ci.yml` failures above.
+  The 2026-12-08 push to `main` ran the cleanup that kept two entries. The
+  change to six landed on 2026-12-10, and the nightly runs after it restored
+  the entry.
+- Six jobs (2026-11-29, 2026-12-03, 2026-12-05 and 2026-12-10) restored the
+  `gradle-dependencies` entry and still failed. Each one failed on the NeoForge
+  POM, for example
+  `https://repo.maven.apache.org/maven2/net/neoforged/neoforge/21.4.4-beta/neoforge-21.4.4-beta.pom`.
+  NeoForge is not on Maven Central. Loom adds its own repositories, Maven
+  Central among them, ahead of the ones in `build.gradle` (the logs show POMs
+  read from `maven.fabricmc.net` and `libraries.minecraft.net`), so Gradle asks
+  Maven Central before `maven.neoforged.net`. A 404 there would send Gradle on
+  to `maven.neoforged.net`, but a 429 stops the resolution. This happens for
+  versions that are in the cache too: two of the jobs were on 26.3, which
+  `ci.yml` builds on every push with the same NeoForge version. The cache
+  evidently does not keep Gradle from asking Maven Central again. The
+  `scenarioCheck (fabric 26.3)` job failed the same way, because the Fabric
+  build configures `:neoforge` too.
+
+One more job (2026-12-05, `scenarioCheck (neoforge 26.3)`) had no 429 line but
+could not find `org.ow2:ow2:1.5.1` on Maven Central, which is there. Gradle
+stops using a repository for the rest of the build after the last failed try,
+so this was most likely the same rate limit. The 2026-12-08 failure was a
+scenario step, not a download.
+
+On 2026-12-10 the retries did run. The three failed `build` jobs failed 3 to 4.5
+minutes after Gradle started, while the same jobs that succeeded on 2026-12-08
+reached their first compile after 1.5 to 2.5 minutes. The difference matches
+the 155 seconds of waiting between the 6 tries, so Maven Central kept
+answering 429 for longer than that. Longer retries do not fix it. What would
+help:
+
+- Keep the groups that are not on Maven Central (`net.neoforged`,
+  `net.fabricmc`, `dev.architectury`, `com.mojang` and so on) away from it with
+  a repository content filter on every Maven Central repository. Loom adds two
+  and `build.gradle` a third. That removes the requests behind the second group in every workflow,
+  whatever is in the cache. A wrong filter breaks dependency resolution, so it
+  needs a build of every version.
+- Limit the nightly matrix with `max-parallel`. Twelve jobs start together and
+  eleven of them (all but 1.20.1, which has no NeoForge) ask Maven Central for
+  the NeoForge POM. `forge-gametest` starts at the same time and is not part of
+  the matrix. A smaller number lowers the
+  burst at the cost of a longer run, which does not matter at night. The
+  requests themselves stay.
+- Let the nightly jobs save their own Gradle home. This would not stop the
+  NeoForge POM requests, as the 26.3 jobs show, and twelve more Gradle homes
+  of about 400 MB each would push the cache past the 10 GB limit.
+
+The content filter is now in place. The `allprojects` block in `build.gradle`
+gives every Maven Central repository, Loom's two included, a filter that
+excludes the mod-loader groups and their subgroups (`net.neoforged`,
+`net.fabricmc`, `net.minecraftforge`, `net.minecraft`, `com.mojang`,
+`dev.architectury`, `org.parchmentmc`, `me.shedaniel`, `com.blamejared`,
+`cpw.mods`, `de.oceanlabs`). `max-parallel` stays the next step if the nightly
+jobs still fail with 429 on these groups. Before adding a group to the filter,
 check that its own repository hosts every module the build uses from it.
 `net.neoforged` and `net.fabricmc` have a few modules on Central too (for
 example `net.neoforged:bus` and `net.fabricmc:mapping-io`), which is fine only
