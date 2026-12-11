@@ -984,7 +984,9 @@ help:
   whatever is in the cache. A wrong filter breaks dependency resolution, so it
   needs a build of every version.
 - Limit the nightly matrix with `max-parallel`. Twelve jobs start together and
-  each one asks Maven Central for the NeoForge POM. A smaller number lowers the
+  eleven of them (all but 1.20.1, which has no NeoForge) ask Maven Central for
+  the NeoForge POM. `forge-gametest` starts at the same time and is not part of
+  the matrix. A smaller number lowers the
   burst at the cost of a longer run, which does not matter at night. The
   requests themselves stay.
 - Let the nightly jobs save their own Gradle home. This would not stop the
