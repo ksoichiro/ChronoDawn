@@ -95,8 +95,8 @@ Limits of this run:
 
 - The crowd uses the mod's passive animals with `NoAI`. The hostile mobs and their special
   renderers (for example the boss models) are covered only by the boss scene.
-- Fabric 1.21.1 was run only for the portal fade scenes below. 26.3 gave no usable numbers
-  (see below).
+- Fabric 1.21.1 was run only for the portal fade scenes below. 26.3 numbers need the
+  inactivity FPS limit turned off (see the 26.3 section below).
 
 ## Result: portal fade, repeated (2026-12-09)
 
