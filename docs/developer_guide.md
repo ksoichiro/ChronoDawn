@@ -970,7 +970,7 @@ stops using a repository for the rest of the build after the last failed try,
 so this was most likely the same rate limit. The 2026-12-08 failure was a
 scenario step, not a download.
 
-On 2026-12-10 the retries did run. The three failed `build` jobs failed 3 to 4
+On 2026-12-10 the retries did run. The three failed `build` jobs failed 3 to 4.5
 minutes after Gradle started, while the same jobs that succeeded on 2026-12-08
 reached their first compile after 1.5 to 2.5 minutes. The difference matches
 the 155 seconds of waiting between the 6 tries, so Maven Central kept
@@ -979,8 +979,8 @@ help:
 
 - Keep the groups that are not on Maven Central (`net.neoforged`,
   `net.fabricmc`, `dev.architectury`, `com.mojang` and so on) away from it with
-  a repository content filter, including the Maven Central repository that Loom
-  adds. That removes the requests behind the second group in every workflow,
+  a repository content filter on every Maven Central repository. Loom adds two
+  and `build.gradle` a third. That removes the requests behind the second group in every workflow,
   whatever is in the cache. A wrong filter breaks dependency resolution, so it
   needs a build of every version.
 - Limit the nightly matrix with `max-parallel`. Twelve jobs start together and
