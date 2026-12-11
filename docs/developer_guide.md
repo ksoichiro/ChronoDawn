@@ -958,7 +958,11 @@ group that only Central hosts must not be excluded. Verify a change with
 `./gradlew build -Ptarget_mc_version=<version> --refresh-dependencies --info`
 per version (`buildAll` does not pass `--refresh-dependencies` on to its
 per-version builds, so cached modules hide a wrong filter), and check that the
-log has no `repo.maven.apache.org` request for an excluded group.
+log has no `repo.maven.apache.org` request for an excluded group. On 1.20.1
+such a build fails at `:common-1.20.1:remapJar` because `mappings-srg.tiny`
+is missing, with or without the filter. Dependency resolution has finished by
+then, so the log check still holds, and a build without
+`--refresh-dependencies` passes again afterwards.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
