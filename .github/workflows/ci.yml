@@ -30,6 +30,8 @@ env:
   # short for Maven Central's rate limit, which failed prod-smoke and gametest
   # jobs. Wait 5, 10, 20, 40 and 80 seconds instead. The -D options reach only
   # the daemon of each build, and a missing artifact (404) still fails at once.
+  # build.gradle also keeps NeoForge, Fabric and other mod-loader groups away
+  # from Maven Central, so those lookups can no longer hit its rate limit.
   GRADLE_OPTS: >-
     -Dorg.gradle.internal.repository.max.tentatives=6
     -Dorg.gradle.internal.repository.initial.backoff=5000

@@ -937,6 +937,29 @@ checked against Gradle 9.5.1). A `-D` option in `GRADLE_OPTS` reaches the
 daemon of that build only. Local builds keep the defaults, so an unreachable
 repository does not hold them for minutes. A failing test is not retried.
 
+The nightly jobs failed for a second reason. Loom adds Maven Central to every
+version project ahead of `maven.neoforged.net`, so Gradle asked Central first
+for modules it does not host, such as
+`net/neoforged/neoforge/21.4.4-beta/neoforge-21.4.4-beta.pom`. Central answers
+404 for them and Gradle moves on to the next repository, but under the rate
+limit it answers 429 and the resolution fails. The nightly versions are not in
+the restored Gradle home, so every nightly run made these lookups. From
+2026-11-29 to 2026-12-10 this failed 6 nightly jobs. The `allprojects` block in
+`build.gradle` now gives every Maven Central repository, Loom's included, a
+content filter that excludes the mod-loader groups and their subgroups
+(`net.neoforged`, `net.fabricmc`, `net.minecraftforge`, `net.minecraft`,
+`com.mojang`, `dev.architectury`, `org.parchmentmc`, `me.shedaniel`,
+`com.blamejared`, `cpw.mods`, `de.oceanlabs`). Before adding a group there,
+check that its own repository hosts every module the build uses from it.
+`net.neoforged` and `net.fabricmc` have a few modules on Central too (for
+example `net.neoforged:bus` and `net.fabricmc:mapping-io`), which is fine only
+because `maven.neoforged.net` and `maven.fabricmc.net` publish them as well. A
+group that only Central hosts must not be excluded. Verify a change with
+`./gradlew build -Ptarget_mc_version=<version> --refresh-dependencies --info`
+per version (`buildAll` does not pass `--refresh-dependencies` on to its
+per-version builds, so cached modules hide a wrong filter), and check that the
+log has no `repo.maven.apache.org` request for an excluded group.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
