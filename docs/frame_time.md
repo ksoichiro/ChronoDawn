@@ -133,17 +133,26 @@ Limits:
   collapsed to 6 to 9 FPS with 180 ms frames from `fade5` or `fade6` of the Chrono Dawn scene
   (NeoForge `fade5`: 40 FPS). It stayed there for the `steady` window and for every window of
   the Nether scene that ran after it, so the client degraded over the run and did not recover
-  after a dimension change. The cause is investigated in the 26.3 section below: it is not the mod.
+  after a dimension change. The cause is the inactivity FPS limit, see the 26.3 section below.
 
 ## Minecraft 26.3: frame rate collapse during a run (2026-12-10)
 
 On 26.3 the client frame rate falls from about 100 FPS to 6 to 9 FPS (p50 100 to 130 ms, longest
 frame about 180 ms) after a minute or more in the world, and it never recovers. 1.21.1
 does not do this. A first measurement (the portal fade repeat scenarios) saw it after 5 to 6
-dimension changes. The runs below show that it is not caused by Chrono Dawn, by dimension changes,
-or by one loader.
+dimension changes.
 
-All runs are on NeoForge 26.3.0.89 unless stated, with `SCENARIO_CHECK_MAX_FPS=260`:
+Cause: the vanilla inactivity FPS limit (`inactivityFpsLimit` in `options.txt`, the class
+`net.minecraft.client.InactivityFpsLimit`, present from 26.1 and absent in 1.21.11 and earlier).
+Its default `afk` lowers the frame rate when the client gets no input for about a minute, and any
+input restores it. The scenario runner sends no real input, so every 26.3 run reached it. The
+owner saw the same on a normal client: about 120 FPS fell to about 30 FPS while standing still,
+and moving brought it back.
+Setting `inactivityFpsLimit:"minimized"` (which limits only a minimized window) in the runner's
+`options.txt` removed the collapse: 14 idle windows ran at 128 to 239 FPS with no drop.
+
+The runs that led there, all on NeoForge 26.3.0.89 unless stated, with `SCENARIO_CHECK_MAX_FPS=260`
+and the limit at its default:
 
 | Run | Result |
 |-----|--------|
@@ -152,31 +161,22 @@ All runs are on NeoForge 26.3.0.89 unless stated, with `SCENARIO_CHECK_MAX_FPS=2
 | 14 idle windows (`frame-time-idle-long`) | 104 to 112 FPS for 8 windows, 81 in `idle9`, then 7 to 10 |
 | Idle, Chrono Dawn and Architectury not loaded | about 105 FPS for 9 windows, then 8 from `idle10` |
 | Idle, Fabric 26.3, no mod and no Fabric API | about 100 FPS for 9 windows, then 8 from `idle10` |
+| Idle, `inactivityFpsLimit:"minimized"` | 128 to 239 FPS in all 14 windows |
 
 Reading:
 
-- The drop does not need a dimension change. The idle scenario never changes dimension and drops
-  in the same window (`idle10`), with and without Chrono Dawn, on both loaders. In the Fabric
-  idle run the player joined at 10:29:28 and the scenario ended at 10:30:49, so the collapse came
-  about 1 minute after joining. The dimension change runs lasted longer before it came, so no
-  fixed time is known. Whether the trigger is time, frames drawn or something else is open. A
-  scenario that runs right after a degraded one starts degraded, because the game keeps running.
+- It needs no dimension change and no Chrono Dawn, and it is the same on both loaders. In the
+  Fabric idle run the player joined at 10:29:28 and the scenario ended at 10:30:49, so the
+  collapse came about 1 minute after joining. That fits the limiter.
 - A JFR recording (`-XX:StartFlightRecording` through `JAVA_TOOL_OPTIONS`, with `%p` in the file
-  name, because every JVM Gradle starts writes the same file otherwise and corrupts it) shows the
-  render thread (`main`) mostly inside `SDL_GL_SwapWindow`, called from
-  `GlSurface.present`. Java code on that thread is not the cost, and the garbage collector is not
-  the cause (57 collections in 172 s, each pause under about 10 ms). The frames are slow in
-  the swap and not in game logic.
-- The frame-time agent only queues one task per frame, so it is unlikely to cause this, but it
-  was not run without the agent. A check by eye with F3 during a degraded window is still open.
-- The cause is therefore most likely in vanilla 26.3 with SDL on this machine (macOS, the window
-  the scenario runner opens), or in the window system. It is not in the mod, and no fix belongs
-  in this repository.
-
-Do not compare 26.3 windows after the collapse with 1.21.1 numbers. The windows before it ran at
-about 100 FPS. Keep a 26.3 scenario short (the idle run collapsed about 1 minute after joining,
-the dimension change runs later), or check every window for the 6 to 9 FPS state before you
-use its numbers.
+  name, because every JVM Gradle starts writes the same file otherwise and corrupts it) showed
+  the render thread (`main`) mostly inside `SDL_GL_SwapWindow`, called from `GlSurface.present`:
+  the frame cap wait, not game logic. The garbage collector was not the cause.
+- It is not Chrono Dawn and not the frame-time agent. The runner now writes
+  `inactivityFpsLimit:"minimized"` (`_CLIENT_OPTIONS` in `scripts/scenario_check/run.py`), so
+  26.3 frame-time numbers are valid for the whole run. Versions before 26.1 ignore the key.
+- 26.3 numbers taken before this change (the portal fade repeat results above) are only valid
+  for the windows before the collapse.
 
 To isolate the mod when a frame-time problem is in doubt, run the same scenario without it. A
 temporary local change to `scripts/scenario_check/run.py` that sets `mods = []` was enough
