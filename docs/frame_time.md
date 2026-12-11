@@ -95,8 +95,8 @@ Limits of this run:
 
 - The crowd uses the mod's passive animals with `NoAI`. The hostile mobs and their special
   renderers (for example the boss models) are covered only by the boss scene.
-- Fabric 1.21.1 was run only for the portal fade scenes below. 26.3 gave no usable numbers
-  (see below).
+- Fabric 1.21.1 was run only for the portal fade scenes below. 26.3 numbers need the
+  inactivity FPS limit turned off (see the 26.3 section below).
 
 ## Result: portal fade, repeated (2026-12-09)
 
@@ -133,39 +133,51 @@ Limits:
   collapsed to 6 to 9 FPS with 180 ms frames from `fade5` or `fade6` of the Chrono Dawn scene
   (NeoForge `fade5`: 40 FPS). It stayed there for the `steady` window and for every window of
   the Nether scene that ran after it, so the client degraded over the run and did not recover
-  after a dimension change. The cause (a leak or stall in 26.3, or the frame-time agent) is not
-  known. No vanilla-only 26.3 scene was run.
+  after a dimension change. The cause is the inactivity FPS limit, see the 26.3 section below.
 
-## Minecraft 26.3: manual check for the frame rate collapse (open)
+## Minecraft 26.3: frame rate collapse during a run (2026-12-10)
 
-On 26.3 the client has been measured to fall from about 100 FPS to 6 to 9 FPS some 2.5 minutes
-after joining, with no mod loaded, on Fabric and NeoForge (runs of the `frame-time-idle-long`
-scenario and a JFR recording, kept in the separate investigation change on branch
-`shiny-rabbit`, which adds the runs table to this file when it merges). A JFR recording puts the render thread
-in `SDL_GL_SwapWindow`. Every measurement so far went through the `scenarioCheck` client agent,
-and nobody has looked at the F3 FPS by eye. The two questions that stay open are whether the
-agent causes the drop, and whether the window state (occlusion, App Nap) or the GPU driver does.
-An agent cannot answer either, because it is the thing under test and cannot see the screen the
-way a player does, so this is a manual check.
+On 26.3 the client frame rate falls from about 100 FPS to 6 to 9 FPS (p50 100 to 130 ms, longest
+frame about 180 ms) after a minute or more in the world, and it never recovers. 1.21.1
+does not do this. A first measurement (the portal fade repeat scenarios) saw it after 5 to 6
+dimension changes.
 
-Steps (macOS, no agent, no mod):
+Cause: the vanilla inactivity FPS limit (`inactivityFpsLimit` in `options.txt`, the class
+`net.minecraft.client.InactivityFpsLimit`, present from 26.1 and absent in 1.21.11 and earlier).
+Its default `afk` lowers the frame rate when the client gets no input for about a minute, and any
+input restores it. The scenario runner sends no real input, so every 26.3 run reached it. The
+owner saw the same on a normal client: about 120 FPS fell to about 30 FPS while standing still,
+and moving brought it back.
+Setting `inactivityFpsLimit:"minimized"` (which limits only a minimized window) in the runner's
+`options.txt` removed the collapse: 14 idle windows ran at 128 to 239 FPS with no drop.
 
-1. Start a plain 26.3 client: `./gradlew runClientFabric26_3 -Ptarget_mc_version=26.3`, and remove
-   the mod from the run (a temporary local change that leaves the mod jars out is enough).
-   Do not use `scenarioCheck`. Open or create a singleplayer world, leave the player standing,
-   and press F3.
-2. Leave the window in front and do nothing for 5 minutes or more. Note the FPS at 1, 2, 3, 4
-   and 5 minutes (a phone photo or a screenshot of the F3 text is enough).
-3. If it drops, repeat with the window in front and the Mac awake (`caffeinate -d` in another
-   terminal), then with other apps closed, and note whether the time to the drop changes.
-4. Record the result here: dropped or not, the minute it dropped, and which of the changes in
-   step 3 moved it.
+The runs that led there, all on NeoForge 26.3.0.89 unless stated, with `SCENARIO_CHECK_MAX_FPS=260`
+and the limit at its default:
 
-Reading the result:
+| Run | Result |
+|-----|--------|
+| Portal fade repeat, Chrono Dawn then Nether (3 runs) | about 100 FPS for 5 or 6 windows, then 8 to 9 |
+| 14 Overworld to Nether round trips | 103 to 114 FPS for 4 windows, then 7 to 8 FPS from `trip5` |
+| 14 idle windows (`frame-time-idle-long`) | 104 to 112 FPS for 8 windows, 81 in `idle9`, then 7 to 10 |
+| Idle, Chrono Dawn and Architectury not loaded | about 105 FPS for 9 windows, then 8 from `idle10` |
+| Idle, Fabric 26.3, no mod and no Fabric API | about 100 FPS for 9 windows, then 8 from `idle10` |
+| Idle, `inactivityFpsLimit:"minimized"` | 128 to 239 FPS in all 14 windows |
 
-- No drop without the agent: the agent or the scenario window causes it. Follow up in
-  `scripts/scenario_check/agent/`.
-- Drop with the window in front: it is in 26.3 rendering or the driver on this Mac. No fix
-  belongs in this repository. Report it to Mojang if it reproduces on a clean install.
-- Drop only when the window is not in front or the Mac sleeps its display: it is the macOS window
-  state. Keep the window in front and awake for 26.3 measurements.
+Reading:
+
+- It needs no dimension change and no Chrono Dawn, and it is the same on both loaders. In the
+  Fabric idle run the player joined at 10:29:28 and the scenario ended at 10:30:49, so the
+  collapse came about 1 minute after joining. That fits the limiter.
+- A JFR recording (`-XX:StartFlightRecording` through `JAVA_TOOL_OPTIONS`, with `%p` in the file
+  name, because every JVM Gradle starts writes the same file otherwise and corrupts it) showed
+  the render thread (`main`) mostly inside `SDL_GL_SwapWindow`, called from `GlSurface.present`:
+  the frame cap wait, not game logic. The garbage collector was not the cause.
+- It is not Chrono Dawn and not the frame-time agent. The runner now writes
+  `inactivityFpsLimit:"minimized"` (`_CLIENT_OPTIONS` in `scripts/scenario_check/run.py`), so
+  26.3 frame-time numbers are valid for the whole run. Versions before 26.1 ignore the key.
+- 26.3 numbers taken before this change (the portal fade repeat results above) are only valid
+  for the windows before the collapse.
+
+To isolate the mod when a frame-time problem is in doubt, run the same scenario without it. A
+temporary local change to `scripts/scenario_check/run.py` that sets `mods = []` was enough
+(not committed).
