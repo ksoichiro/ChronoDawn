@@ -1359,7 +1359,7 @@ fabric/*/src/main/java/com/chronodawn/fabric/event/BlockProtectionEventHandler.j
 fabric/*/src/main/java/com/chronodawn/mixin/GuiPortalOverlayMixin.java = 1.20.1 | 1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11 | 26.1.2
 fabric/*/src/main/java/com/chronodawn/platform/fabric/ChronoDawnPlatformImpl.java = 26.1.2,26.2,26.3,26.4
 fabric/*/src/main/resources/chronodawn-fabric-compat.mixins.json = 1.20.1 | 1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2
-fabric/*/src/main/resources/chronodawn-fabric.mixins.json = 1.20.1 | 1.21.1 | 1.21.2,1.21.4,1.21.5 | 1.21.6,1.21.7,1.21.8,1.21.9,1.21.10 | 1.21.11 | 26.1.2,26.2 | 26.3,26.4
+fabric/*/src/main/resources/chronodawn-fabric.mixins.json = 1.20.1 | 1.21.1 | 1.21.2,1.21.4,1.21.5 | 1.21.6,1.21.7,1.21.8,1.21.9,1.21.10 | 1.21.11 | 26.1.2,26.2 | 26.3 | 26.4
 fabric/*/src/main/resources/fabric.mod.json = 1.20.1 | 1.21.1 | 1.21.2 | 1.21.4 | 1.21.5 | 1.21.6 | 1.21.7 | 1.21.8 | 1.21.9 | 1.21.10 | 1.21.11 | 26.1.2 | 26.2 | 26.3 | 26.4
 neoforge/*/src/main/java/com/chronodawn/neoforge/ChronoDawnNeoForge.java = 1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10 | 1.21.11 | 26.1.2,26.2,26.3 | 26.4
 neoforge/*/src/main/java/com/chronodawn/neoforge/VersionSpecificServerHelper.java = 1.21.1 | 1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
@@ -1377,4 +1377,4 @@ neoforge/*/src/main/java/com/chronodawn/neoforge/mixin/StructureTemplateBlockAtt
 neoforge/*/src/main/java/com/chronodawn/neoforge/platform/ChronoDawnPlatformImpl.java = 1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
 neoforge/*/src/main/java/com/chronodawn/platform/neoforge/ChronoDawnPlatformImpl.java = 26.1.2,26.2,26.3,26.4
 neoforge/*/src/main/resources/META-INF/neoforge.mods.toml = 1.21.1 | 1.21.2 | 1.21.4 | 1.21.5 | 1.21.6 | 1.21.7 | 1.21.8 | 1.21.9 | 1.21.10 | 1.21.11 | 26.1.2 | 26.2 | 26.3 | 26.4
-neoforge/*/src/main/resources/chronodawn-neoforge.mixins.json = 1.21.1,1.21.2,1.21.4,1.21.5 | 1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11 | 26.1.2,26.2,26.3,26.4
+neoforge/*/src/main/resources/chronodawn-neoforge.mixins.json = 1.21.1,1.21.2,1.21.4,1.21.5 | 1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11 | 26.1.2,26.2,26.3 | 26.4

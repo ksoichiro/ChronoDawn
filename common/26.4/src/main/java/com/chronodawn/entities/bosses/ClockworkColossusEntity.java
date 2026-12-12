@@ -523,26 +523,13 @@ public class ClockworkColossusEntity extends Monster implements RangedAttackMob,
         this.bossEvent.setName(this.getDisplayName());
     }
 
-    // 26.4: LivingEntity.canBeAffected is final, so the immunity check moved to the two entry points
-    // that call it (addEffect and forceAddEffect). EffectRefusingMob exposes it to callers that
-    // check before moving an effect.
+    // 26.4: LivingEntity.canBeAffected is final. EffectRefusingMobMixin asks refusesEffect from it,
+    // so every vanilla caller sees the refusal as the canBeAffected override did on 26.3.
     @Override
     public boolean refusesEffect(MobEffectInstance effect) {
         // Immune to Time Effects (Slowness from Time Clock, Time Arrow, Time Distortion)
         // Allow self-applied Speed buff but block external Slowness
         return effect.getEffect() == MobEffects.SLOWNESS;
-    }
-
-    @Override
-    public boolean addEffect(MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
-        return !refusesEffect(effect) && super.addEffect(effect, source);
-    }
-
-    @Override
-    public void forceAddEffect(MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
-        if (!refusesEffect(effect)) {
-            super.forceAddEffect(effect, source);
-        }
     }
 
     @Override

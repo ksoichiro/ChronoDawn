@@ -80,8 +80,6 @@ sourceSets {
                 'BossRoomDoorBlockEntity.java',
                 'TimeWheatBaleBlock.java',
                 'TimeDistortionEffect.java',
-                // 26.4: canBeAffected cannot see the Sentinel/Colossus Slowness refusal (EffectRefusingMob)
-                'UnstablePocketWatchSwapHandler.java',
                 'ReversedResonance.java',
                 'PortalRegistry.java',
                 'PortalRegistryData.java',

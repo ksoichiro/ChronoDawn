@@ -94,27 +94,12 @@ public class ClockworkSentinelEntity extends Monster implements EffectRefusingMo
      * slowed dimension. Removing it from the tag through a datapack restores normal
      * Slowness, ambient or otherwise.
      */
-    // 26.4: LivingEntity.canBeAffected is final, so the immunity check moved to the two entry points
-    // that call it (addEffect and forceAddEffect). EffectRefusingMob exposes it to callers that
-    // check before moving an effect.
+    // 26.4: LivingEntity.canBeAffected is final. EffectRefusingMobMixin asks refusesEffect from it,
+    // so every vanilla caller sees the refusal as the canBeAffected override did on 26.3.
     @Override
     public boolean refusesEffect(net.minecraft.world.effect.MobEffectInstance effect) {
         return effect.getEffect() == net.minecraft.world.effect.MobEffects.SLOWNESS
             && this.is(com.chronodawn.tags.ModEntityTypeTags.TIME_DISTORTION_IMMUNE);
-    }
-
-    @Override
-    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect,
-                             net.minecraft.world.entity.Entity source) {
-        return !refusesEffect(effect) && super.addEffect(effect, source);
-    }
-
-    @Override
-    public void forceAddEffect(net.minecraft.world.effect.MobEffectInstance effect,
-                               net.minecraft.world.entity.Entity source) {
-        if (!refusesEffect(effect)) {
-            super.forceAddEffect(effect, source);
-        }
     }
 
     /**
