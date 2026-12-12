@@ -104,7 +104,12 @@ For a normal release, run:
 
 `checkAll` performs the project-wide validations, builds, unit tests, and
 GameTests. `collectJars` gathers the verified release artifacts into
-`build/release/` without publishing them.
+`build/release/` without publishing them. It then reads each collected JAR
+and fails when one of the `@ExpectPlatform` classes (`FluidFactory`,
+`ChronoDawnPlatform`, `OverlayPackPlatform`) calls an `Impl` class of another
+loader, for example a NeoForge JAR that calls `.../fabric/...Impl`. Such a
+JAR crashes with `NoClassDefFoundError` at the first call. Rebuild the
+version when it fails.
 
 `checkAll` requires every locale in `lang_required_locales` (`en_us` and
 `ja_jp`) to translate every key. CI only requires `en_us`, so a merged pull

@@ -1,0 +1,125 @@
+// Keep @ExpectPlatform calls pointing at the right loader.
+//
+// Architectury's TransformingTask passes the target loader to
+// TransformExpectPlatform through JVM-wide system properties
+// (architectury.platform.name / architectury.platform.package). With
+// org.gradle.parallel=true, the Fabric and NeoForge (or Forge) transform tasks
+// of one Gradle build can run at the same time in the same daemon, and the one
+// that set the property last decides the platform for both. The NeoForge JAR
+// then calls com/chronodawn/.../fabric/*Impl and fails with NoClassDefFoundError
+// at the first @ExpectPlatform call. It does not happen on every build.
+//
+// 1. Every TransformingTask shares a build service with one usage at a time,
+//    so the transforms run one after another. Other tasks stay parallel.
+// 2. `build` of each loader project and `collectJars` read the produced JARs
+//    and fail when an @ExpectPlatform class calls another loader's Impl, so a
+//    wrong JAR cannot reach a release even if the cause comes back.
+
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+abstract class ArchitecturyTransformLock implements BuildService<BuildServiceParameters.None> {
+}
+
+def transformLock = gradle.sharedServices.registerIfAbsent('architecturyTransformLock', ArchitecturyTransformLock) {
+    maxParallelUsages = 1
+}
+
+// Script plugins do not see the classes of plugins applied in build.gradle, so
+// look TransformingTask up through the Architectury plugin's class loader.
+def transformingTaskClass = Class.forName('dev.architectury.plugin.TransformingTask', false,
+    rootProject.plugins.getPlugin('architectury-plugin').getClass().classLoader)
+
+def loaderNames = ['fabric', 'neoforge', 'forge']
+
+// Common classes that use @ExpectPlatform. A JAR that lacks one of them (for
+// example OverlayPackPlatform on a version without it) is not an error, but at
+// least one has to be present so that a renamed class does not silently turn
+// the check off.
+def expectPlatformClasses = [
+    'com/chronodawn/fluids/FluidFactory.class',
+    'com/chronodawn/platform/ChronoDawnPlatform.class',
+    'com/chronodawn/worldgen/runtime/OverlayPackPlatform.class',
+]
+
+// Matches a loader package segment in an internal class name of the mod, as in
+// com/chronodawn/fluids/neoforge/FluidFactoryImpl. Class files store these
+// names as modified UTF-8, which is plain ASCII here.
+def implReference = ~/com\/chronodawn\/(?:\w+\/)*?(fabric|neoforge|forge)\/\w+Impl\b/
+
+// Returns a list of problems, empty when every @ExpectPlatform class of the JAR
+// calls only the expected loader's Impl classes.
+def expectPlatformProblems = { File jar, String loader ->
+    def problems = []
+    def found = 0
+    new java.util.zip.ZipFile(jar).withCloseable { zip ->
+        expectPlatformClasses.each { entryName ->
+            def entry = zip.getEntry(entryName)
+            if (entry == null) return
+            found++
+            def text = new String(zip.getInputStream(entry).bytes, 'ISO-8859-1')
+            def loaders = (text =~ implReference).collect { it[1] }.toSet()
+            if (loaders.isEmpty()) {
+                problems << "${entryName}: no call to a ${loader} Impl class (not transformed?)"
+            } else if (loaders != [loader] as Set) {
+                problems << "${entryName}: calls Impl classes of ${loaders.sort().join(', ')}, expected only ${loader}"
+            }
+        }
+    }
+    if (found == 0) {
+        problems << "none of ${expectPlatformClasses.join(', ')} found"
+    }
+    return problems
+}
+
+def failOnProblems = { Map<File, List> problemsByJar ->
+    def bad = problemsByJar.findAll { jar, problems -> !problems.isEmpty() }
+    if (bad.isEmpty()) return
+    def lines = bad.collect { jar, problems -> "  ${jar.name}:\n" + problems.collect { "    - ${it}" }.join('\n') }
+    throw new GradleException(
+        "@ExpectPlatform calls in these JARs point at the wrong loader:\n${lines.join('\n')}\n" +
+        "Rebuild them. The transform tasks are expected to run one at a time " +
+        "(gradle/expect-platform-check.gradle).")
+}
+
+subprojects {
+    tasks.withType(transformingTaskClass).configureEach {
+        usesService(transformLock)
+    }
+
+    if (project.name in loaderNames) {
+        def loader = project.name
+        def jarName = "${rootProject.archives_name}-${rootProject.mod_version}+${rootProject.minecraft_version}-${loader}.jar"
+        def jarFile = layout.buildDirectory.file("libs/${jarName}")
+        def verify = tasks.register('verifyExpectPlatform') {
+            group = 'verification'
+            description = "Checks that @ExpectPlatform classes in the ${loader} JAR call ${loader} Impl classes"
+            dependsOn tasks.named('assemble')
+            // Keeps the order after the 26.x transform tasks, which produce the JAR,
+            // also when assemble is excluded (-x assemble, as in docs/bug_prevention.md)
+            mustRunAfter tasks.withType(transformingTaskClass)
+            inputs.file(jarFile)
+            doLast {
+                def jar = jarFile.get().asFile
+                failOnProblems([(jar): expectPlatformProblems(jar, loader)])
+            }
+        }
+        tasks.named('build').configure { dependsOn verify }
+    }
+}
+
+tasks.named('collectJars').configure {
+    doLast {
+        def releaseJars = file("${rootDir}/build/release").listFiles()?.findAll { it.name.endsWith('.jar') } ?: []
+        def problemsByJar = [:]
+        releaseJars.each { jar ->
+            def loader = loaderNames.find { jar.name.endsWith("-${it}.jar") }
+            if (loader == null) {
+                throw new GradleException("Cannot tell the loader of ${jar.name}")
+            }
+            problemsByJar[jar] = expectPlatformProblems(jar, loader)
+        }
+        failOnProblems(problemsByJar)
+        logger.lifecycle("Checked @ExpectPlatform targets in ${releaseJars.size()} JAR(s)")
+    }
+}

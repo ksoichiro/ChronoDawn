@@ -223,6 +223,9 @@ subprojects {
 // Multi-version build and run tasks
 apply from: 'gradle/shared/multi-version-tasks.gradle'
 
+// Run Architectury transforms one at a time and check @ExpectPlatform targets in built JARs
+apply from: 'gradle/expect-platform-check.gradle'
+
 // Resource validation (JSON syntax and cross-reference checks)
 apply from: 'gradle/shared/resource-validation.gradle'
 apply from: 'gradle/shared/data-validation.gradle'

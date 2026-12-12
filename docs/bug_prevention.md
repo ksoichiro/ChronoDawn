@@ -45,6 +45,7 @@ later) weigh more when choosing what to automate.
 | Config and upgrade compatibility | ~4 | few | 0.14.0 | upgradeTest |
 | Thread safety and performance | ~7 | ~8 | 0.4.0-beta | Not covered, no recent cases |
 | Changelog house style (em dash, semicolon) | 0 | 1 | 2026-09 | **New: pre-commit hook** |
+| Parallel Architectury transforms pick the wrong loader | 0 | 1 | 2026-12 | **New: `verifyExpectPlatform`** plus the transform lock in `gradle/expect-platform-check.gradle`. `TransformingTask` passes the loader to `TransformExpectPlatform` through JVM-wide system properties, so with `org.gradle.parallel=true` the Fabric and NeoForge transforms of 26.x (one per loader project) overwrote each other and a JAR called the other loader's `Impl`. 1.21.x and 1.20.1 transform in the common project, where Gradle runs one task at a time, and did not reproduce. No released JAR was affected (0.17.1, and every 26.x JAR since 0.9.1, checked 2026-12-12) |
 | Loom cache directory shared between subprojects | 0 | 1 | 2026-12 | Not checked. Subprojects with the same mappings share one directory under `~/.gradle/caches/fabric-loom/<version>/`, and `--refresh-dependencies` makes each of them wipe it during setup. A later project that writes fewer files there deletes what an earlier one needs. On 1.20.1, `:fabric` deleted the `mappings-srg.tiny` of `:common-1.20.1` (Forge is one of its platforms), and `:common-1.20.1:remapJar` failed. Fixed by `generateSrgTiny = true` in `fabric/1.20.1/build.gradle`. Only 1.20.1 pairs an SRG-generating common module with a non-Forge loader, so a check is not worth it. Run a new loader or version once with `--refresh-dependencies` |
 | PR gate shell parsing holes (`claude_pr_gate.py`) | 0 | 13 in one week (2026-11-23 to 11-29), then 10 more from 12-01 to 12-04: 2 right after fail closed, 8 on how the PR body reaches `pr_body()` | 2026-12 | Two causes. Shell parsing: **fail closed.** An unterminated `<<` no longer drops the rest of the command, and a command with an unclosed quote that mentions git or gh is denied. The hand-written scanners stay as precision, not as the guard. Body source: **New: unreadable means denied.** `pr_body()` reads only a literal `--body` and `--body-file <existing path>`, and every other spelling is denied (see "PR gate reads two body spellings") |
 
@@ -228,6 +229,30 @@ the Groovy task in `gradle/chronodawn-validation.gradle`, which also self-tests 
 
 Each error says how to fix it. Reproduction: change a pin in `ci.yml` to
 `@v4`, or write `url 'https://example.com'` in a `build.gradle`.
+
+### verifyExpectPlatform
+
+Architectury's `TransformingTask` sets `architectury.platform.name` and
+`architectury.platform.package` as JVM-wide system properties, and
+`TransformExpectPlatform` reads them while it rewrites each `@ExpectPlatform`
+method. On 26.x each loader project has its own transform task, so with
+`org.gradle.parallel=true` both ran at once in one daemon and the property set
+last decided the loader of both JARs. `gradle/expect-platform-check.gradle`
+gives every `TransformingTask` a shared build service with
+`maxParallelUsages = 1`, so the transforms run one after another while other
+tasks stay parallel.
+
+As a safety net, `:<loader>:verifyExpectPlatform` (a dependency of `build`)
+and `collectJars` read the JAR and fail when `FluidFactory`,
+`ChronoDawnPlatform` or `OverlayPackPlatform` calls an `Impl` class of another
+loader, or calls none (not transformed).
+
+Reproduction: with the `usesService(transformLock)` line commented out, delete
+both final JARs of 26.3 and run
+`./gradlew :fabric:transformShadowJar :neoforge:transformShadowJar :fabric:verifyExpectPlatform :neoforge:verifyExpectPlatform -x assemble -Ptarget_mc_version=26.3`.
+It failed 10 of 10 runs, with either JAR calling the other loader. With the
+lock it passed 10 of 10. For the check alone, copy the Fabric JAR over the
+NeoForge JAR and run `:neoforge:verifyExpectPlatform -x assemble`.
 
 ## Where the checks run
 
