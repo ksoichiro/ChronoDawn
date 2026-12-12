@@ -107,7 +107,7 @@ class ConventionalRepairTagSourceTest {
     }
 
     private static String readSource(String projectRoot, String version, String relativePath) throws IOException {
-        Path file = Paths.get(projectRoot, "common", version, "src", "main", "java", "com", "chronodawn", relativePath);
+        Path file = TestUtils.versionSourceFile(version, "java/com/chronodawn/" + relativePath);
         return Files.readString(file, StandardCharsets.UTF_8);
     }
 

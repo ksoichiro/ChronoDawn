@@ -1,5 +1,0 @@
-{
-  "type": "minecraft:add",
-  "left": "minecraft:overworld/depth",
-  "right": "chronodawn:terrain/relief"
-}

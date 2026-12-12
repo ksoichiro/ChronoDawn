@@ -2,8 +2,9 @@
 """Claude Code PostToolUse hook for Edit/Write/MultiEdit.
 
 When the edited file sits in a version module (common/<v>, fabric/<v>,
-neoforge/<v>, forge/<v>) and gradle/version-sync.lock records other versions
-whose copy was identical, tell the agent which of those copies now differ.
+neoforge/<v>, forge/<v>) or a ranged root that the lock lists like a version
+(common/shared-<min>+, fabric/base-<min>+, ...) and gradle/version-sync.lock
+records other versions whose copy was identical, tell the agent which of those copies now differ.
 validateVersionSync fails on the same condition later. This hint arrives at
 edit time, when applying the change to every copy is still cheap.
 
@@ -27,7 +28,7 @@ def main() -> int:
     if not path:
         return 0
     rel = os.path.relpath(os.path.abspath(path), os.path.abspath(root)).replace(os.sep, "/")
-    m = re.match(r"^(%s)/(\d[^/]*)/src/(.+)$" % "|".join(TOPS), rel)
+    m = re.match(r"^(%s)/(\d[^/]*|(?:shared|base)-[\d.]+\+)/src/(.+)$" % "|".join(TOPS), rel)
     lock = os.path.join(root, "gradle", "version-sync.lock")
     if not m or not os.path.exists(lock):
         return 0

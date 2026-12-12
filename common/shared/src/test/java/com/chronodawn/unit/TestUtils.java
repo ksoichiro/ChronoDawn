@@ -3,6 +3,7 @@ package com.chronodawn.unit;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -75,17 +76,86 @@ public final class TestUtils {
     }
 
     /**
+     * The common/shared-&lt;min&gt;+ roots that a Minecraft version compiles and packages,
+     * newest first. Each holds the files that every version module from &lt;min&gt; on
+     * shares byte for byte (common/shared-26.3+ for 26.3 and 26.4), so those files are
+     * no longer under common/&lt;version&gt;.
+     */
+    public static List<Path> rangedSharedRoots(String mcVersion) {
+        Pattern ranged = Pattern.compile("shared-([\\d.]+)\\+");
+        File[] dirs = Paths.get(getProjectRoot(), "common").toFile().listFiles(File::isDirectory);
+        List<String[]> roots = new ArrayList<>();
+        for (File dir : dirs == null ? new File[0] : dirs) {
+            Matcher m = ranged.matcher(dir.getName());
+            if (m.matches() && compareVersions(mcVersion, m.group(1)) >= 0) {
+                roots.add(new String[] {m.group(1), dir.getPath()});
+            }
+        }
+        roots.sort((a, b) -> compareVersions(b[0], a[0]));
+        List<Path> result = new ArrayList<>();
+        for (String[] root : roots) {
+            result.add(Paths.get(root[1]));
+        }
+        return result;
+    }
+
+    /**
+     * Resolve a path under common/&lt;version&gt;/src/main (for example
+     * "java/com/chronodawn/registry/ModItems.java"), falling back to the
+     * common/shared-&lt;min&gt;+ roots that apply to the version. Returns the
+     * common/&lt;version&gt; path when no copy exists, so callers still report it.
+     */
+    public static Path versionSourceFile(String version, String relativeToSrcMain) {
+        Path own = Paths.get(getProjectRoot(), "common", version, "src", "main").resolve(relativeToSrcMain);
+        if (Files.exists(own)) {
+            return own;
+        }
+        for (Path root : rangedSharedRoots(version)) {
+            Path candidate = root.resolve("src").resolve("main").resolve(relativeToSrcMain);
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+        return own;
+    }
+
+    /**
+     * Resolve a path relative to this module's Java source root (chronodawn.source.dir),
+     * falling back to the common/shared-&lt;min&gt;+ roots of the version under test.
+     */
+    public static Path moduleSourceFile(String relativeToJavaRoot) {
+        Path own = Paths.get(getSourceDir()).resolve(relativeToJavaRoot);
+        if (Files.exists(own)) {
+            return own;
+        }
+        String mcVersion = System.getProperty("chronodawn.minecraft.version", "");
+        for (Path root : rangedSharedRoots(mcVersion)) {
+            Path candidate = root.resolve("src").resolve("main").resolve("java").resolve(relativeToJavaRoot);
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+        return own;
+    }
+
+    /**
      * Parse a registry source file to extract RegistrySupplier field names.
      */
     public static List<String> getFieldNames(String fileName) {
-        return getFieldNamesFromDir(getSourceDir(), fileName);
+        return getFieldNamesFromFile(moduleSourceFile("com/chronodawn/registry/" + fileName));
     }
 
     /**
      * Parse a registry source file from a specific directory.
      */
     public static List<String> getFieldNamesFromDir(String sourceDir, String fileName) {
-        Path filePath = Paths.get(sourceDir, "com", "chronodawn", "registry", fileName);
+        return getFieldNamesFromFile(Paths.get(sourceDir, "com", "chronodawn", "registry", fileName));
+    }
+
+    /**
+     * Parse a registry source file to extract RegistrySupplier field names.
+     */
+    public static List<String> getFieldNamesFromFile(Path filePath) {
         List<String> fieldNames = new ArrayList<>();
         try {
             String content = Files.readString(filePath, StandardCharsets.UTF_8);
@@ -199,6 +269,9 @@ public final class TestUtils {
         // Version-specific resources first
         resourceDirs.add(Paths.get(projectRoot, "common", mcVersion, "src", "main", "resources").toString());
         // Shared resources (from newest to oldest)
+        if (compareVersions(mcVersion, "26.3") >= 0) {
+            resourceDirs.add(Paths.get(projectRoot, "common", "shared-26.3+", "src", "main", "resources").toString());
+        }
         if (compareVersions(mcVersion, "1.21.5") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.5+", "src", "main", "resources").toString());
         }

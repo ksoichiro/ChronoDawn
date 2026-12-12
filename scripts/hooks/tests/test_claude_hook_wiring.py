@@ -109,6 +109,15 @@ class VersionSyncHintTest(unittest.TestCase):
         self.assertIn("now differ: 1.21.2.", context)
         self.assertNotIn("now differ: 1.21.2, 1.21.4", context)
 
+    def test_edit_in_ranged_root_prints_hint(self):
+        self.write_lock(f"{LOCK_KEY} = 26.2,shared-26.3+")
+        edited = self.write(f"common/shared-26.3+/src/{INNER}", "new\n")
+        self.write(f"common/26.2/src/{INNER}", "old\n")
+        result = self.edit(edited)
+        self.assertEqual(result.returncode, 0)
+        context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("now differ: 26.2.", context)
+
     def test_missing_sibling_copy_counts_as_differing(self):
         self.write_lock(f"{LOCK_KEY} = 1.21.1,1.21.2")
         edited = self.write(f"common/1.21.1/src/{INNER}", "new\n")

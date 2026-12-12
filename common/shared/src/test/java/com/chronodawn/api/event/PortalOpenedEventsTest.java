@@ -147,11 +147,8 @@ class PortalOpenedEventsTest {
 
     @Test
     void everyVersionDispatchesIgnitionExactlyOnce() throws IOException {
-        Path projectRoot = Path.of(TestUtils.getProjectRoot());
-
         for (String version : VERSION_DIRS) {
-            Path file = projectRoot.resolve("common").resolve(version)
-                .resolve("src/main/java/com/chronodawn/items/PortalIgnitionHandler.java");
+            Path file = TestUtils.versionSourceFile(version, "java/com/chronodawn/items/PortalIgnitionHandler.java");
             String source = Files.readString(file, StandardCharsets.UTF_8);
 
             assertEquals(1, countOccurrences(source, IGNITION_DISPATCH),
@@ -161,11 +158,8 @@ class PortalOpenedEventsTest {
 
     @Test
     void everyVersionDispatchesReignitionExactlyOnce() throws IOException {
-        Path projectRoot = Path.of(TestUtils.getProjectRoot());
-
         for (String version : VERSION_DIRS) {
-            Path file = projectRoot.resolve("common").resolve(version)
-                .resolve("src/main/java/com/chronodawn/core/portal/PortalTeleportHandler.java");
+            Path file = TestUtils.versionSourceFile(version, "java/com/chronodawn/core/portal/PortalTeleportHandler.java");
             String source = Files.readString(file, StandardCharsets.UTF_8);
 
             assertEquals(1, countOccurrences(source, REIGNITION_DISPATCH),

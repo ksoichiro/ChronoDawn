@@ -129,12 +129,13 @@ ChronoDawn/
 │   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.4
 │   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4
 │   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4
+│   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and 26.4 share byte for byte
 │   ├── gametest/                           # Shared gametest sources (included via srcDir)
 │   ├── 1.21.2/                             # Common module for MC 1.21.2
 │   ├── 1.21.11/                            # Common module for MC 1.21.11
 │   ├── 26.1.2/                             # Common module for MC 26.1.2
-│   ├── 26.3/                               # Common module for MC 26.3
-│   ├── 26.4/                               # Common module for MC 26.4
+│   ├── 26.3/                               # Common module for MC 26.3 (only files that differ from 26.4)
+│   ├── 26.4/                               # Common module for MC 26.4 (only files that differ from 26.3)
 │   ├── 26.2/                               # Common module for MC 26.2 (~80% of code)
 │   │   ├── src/main/java/com/chronodawn/
 │   │   │   ├── ChronoDawn.java             # Common entry point
@@ -187,6 +188,8 @@ ChronoDawn/
 │   │   └── src/main/java/com/chronodawn/fabric/
 │   │       ├── event/                      # Event handlers
 │   │       └── platform/                   # Platform implementations
+│   ├── base-1.21.5+/                       # GameTest registration shared by 1.21.5+
+│   ├── base-26.3+/                         # Fabric sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.20.1/                             # Fabric 1.20.1 subproject
 │   ├── 1.21.1/                             # Fabric 1.21.1 subproject
 │   └── 1.21.2/                             # Fabric 1.21.2 subproject
@@ -202,6 +205,7 @@ ChronoDawn/
 │   │       ├── ChronoDawnNeoForge.java     # NeoForge entry point
 │   │       ├── client/                     # Client-side initialization
 │   │       └── platform/                   # Platform implementations
+│   ├── base-26.3+/                         # NeoForge sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.21.1/                             # NeoForge 1.21.1 subproject
 │   └── 1.21.2/                             # NeoForge 1.21.2 subproject
 │       ├── src/main/java/com/chronodawn/neoforge/
@@ -229,6 +233,25 @@ ChronoDawn/
 ├── AGENTS.md                               # Shared agent guidelines
 └── CLAUDE.md                               # Claude Code additions (imports AGENTS.md)
 ```
+
+### Directories shared by a version range
+
+`common/shared-26.3+`, `fabric/base-26.3+` and `neoforge/base-26.3+` hold the
+files that the 26.3 and 26.4 modules share byte for byte. Both modules add them
+with `srcDir`, and their `common/shared-26.3+` resources come before the older
+`shared*` roots, so they replace those copies the same way a version module's
+own files do. The version modules keep only the files that differ.
+
+- To change a shared file for one version only, move it back into both version
+  modules (`git mv` to one, copy to the other) and edit the copy that needs the
+  change. A file must not exist in both the shared directory and a version
+  module, because the Java build would see a duplicate class.
+- `validateVersionSync` lists these directories in `gradle/version-sync.lock`
+  under their directory name, like a version. A file in `shared-26.3+` that
+  26.2 also has keeps its pairing with the 26.2 copy.
+- Unit tests that read sources of another version resolve them with
+  `TestUtils.versionSourceFile` and `TestUtils.moduleSourceFile`, which fall back
+  to `common/shared-<min>+`.
 
 ---
 

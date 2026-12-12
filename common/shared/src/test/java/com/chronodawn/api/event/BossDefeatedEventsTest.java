@@ -162,13 +162,10 @@ class BossDefeatedEventsTest {
 
     @Test
     void everyVersionDispatchesEveryBossExactlyOnce() throws IOException {
-        Path projectRoot = Path.of(TestUtils.getProjectRoot());
-
         for (String version : VERSION_DIRS) {
-            Path bossDir = projectRoot.resolve("common").resolve(version)
-                .resolve("src/main/java/com/chronodawn/entities/bosses");
             for (Map.Entry<BossKind, String> entry : BOSS_CLASSES.entrySet()) {
-                String source = Files.readString(bossDir.resolve(entry.getValue()), StandardCharsets.UTF_8);
+                Path file = TestUtils.versionSourceFile(version, "java/com/chronodawn/entities/bosses/" + entry.getValue());
+                String source = Files.readString(file, StandardCharsets.UTF_8);
                 String dispatch = "BossDefeatedEvents.fire(BossKind." + entry.getKey().name() + ", this, ";
 
                 assertEquals(1, countOccurrences(source, dispatch),
