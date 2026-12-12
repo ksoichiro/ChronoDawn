@@ -44,12 +44,12 @@ Chrono Dawn uses the **Architectury** framework to support Fabric and NeoForge l
 
 ### Key Technologies
 
-- **Java 21**: Target language version (Java 17 for 1.20.1, Java 25 for 26.1.2/26.2/26.3)
-- **Minecraft**: Java Edition 1.20.1 (legacy) / 1.21.1 / 1.21.2 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.6 / 1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3
-- **Fabric Loader**: 0.15.11+ (for 1.20.1) / 0.17.3+ (for 1.21.1+) / 0.19.5+ (for 26.1.2/26.2/26.3)
+- **Java 21**: Target language version (Java 17 for 1.20.1, Java 25 for 26.1.2/26.2/26.3/26.4)
+- **Minecraft**: Java Edition 1.20.1 (legacy) / 1.21.1 / 1.21.2 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.6 / 1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4
+- **Fabric Loader**: 0.15.11+ (for 1.20.1) / 0.17.3+ (for 1.21.1+) / 0.19.5+ (for 26.1.2/26.2/26.3) / 0.20.1+ (for 26.4)
 - **Forge**: 47.3.5+ (for 1.20.1 only)
-- **NeoForge**: 21.1.209+ (for 1.21.1) / 21.2.0-beta+ (for 1.21.2) / 21.3.0-beta+ (for 1.21.3) / 21.4.4-beta+ (for 1.21.4) / 21.5.96+ (for 1.21.5) / 21.6.20-beta+ (for 1.21.6) / 21.7.25-beta+ (for 1.21.7) / 21.8.0-beta+ (for 1.21.8) / 21.9.16-beta+ (for 1.21.9) / 21.10.64+ (for 1.21.10) / 21.11.38-beta+ (for 1.21.11) / 26.1.2.103+ (for 26.1.2) / 26.2.0.82+ (for 26.2) / 26.3.0.89+ (for 26.3)
-- **Architectury API**: 9.2.14+ (for 1.20.1) / 13.0.8+ (for 1.21.1) / 14.0.4+ (for 1.21.2/1.21.3) / 15.0.1+ (for 1.21.4) / 16.1.4+ (for 1.21.5) / 17.0.6+ (for 1.21.6) / 17.0.8+ (for 1.21.7/1.21.8) / 18.0.3+ (for 1.21.9) / 18.0.8+ (for 1.21.10) / 19.0.1+ (for 1.21.11) / 20.0.12+ (for 26.1.2) / 21.1.9+ (for 26.2) / 22.0.4+ (for 26.3)
+- **NeoForge**: 21.1.209+ (for 1.21.1) / 21.2.0-beta+ (for 1.21.2) / 21.3.0-beta+ (for 1.21.3) / 21.4.4-beta+ (for 1.21.4) / 21.5.96+ (for 1.21.5) / 21.6.20-beta+ (for 1.21.6) / 21.7.25-beta+ (for 1.21.7) / 21.8.0-beta+ (for 1.21.8) / 21.9.16-beta+ (for 1.21.9) / 21.10.64+ (for 1.21.10) / 21.11.38-beta+ (for 1.21.11) / 26.1.2.103+ (for 26.1.2) / 26.2.0.82+ (for 26.2) / 26.3.0.89+ (for 26.3) / 26.4.0.21-beta+ (for 26.4)
+- **Architectury API**: 9.2.14+ (for 1.20.1) / 13.0.8+ (for 1.21.1) / 14.0.4+ (for 1.21.2/1.21.3) / 15.0.1+ (for 1.21.4) / 16.1.4+ (for 1.21.5) / 17.0.6+ (for 1.21.6) / 17.0.8+ (for 1.21.7/1.21.8) / 18.0.3+ (for 1.21.9) / 18.0.8+ (for 1.21.10) / 19.0.1+ (for 1.21.11) / 20.0.12+ (for 26.1.2) / 21.1.9+ (for 26.2) / 22.0.4+ (for 26.3) / 23.1.2+ (for 26.4)
 - **Gradle**: Build automation (Groovy DSL)
 - **Mojang Mappings**: Official Minecraft class names
 
@@ -126,14 +126,16 @@ cd ChronoDawn
 ChronoDawn/
 ├── common/
 │   ├── shared/                             # Shared version-agnostic sources (included via srcDir)
-│   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.3
-│   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.3
-│   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.3
+│   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.4
+│   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4
+│   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4
+│   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and 26.4 share byte for byte
 │   ├── gametest/                           # Shared gametest sources (included via srcDir)
 │   ├── 1.21.2/                             # Common module for MC 1.21.2
 │   ├── 1.21.11/                            # Common module for MC 1.21.11
 │   ├── 26.1.2/                             # Common module for MC 26.1.2
-│   ├── 26.3/                               # Common module for MC 26.3
+│   ├── 26.3/                               # Common module for MC 26.3 (only files that differ from 26.4)
+│   ├── 26.4/                               # Common module for MC 26.4 (only files that differ from 26.3)
 │   ├── 26.2/                               # Common module for MC 26.2 (~80% of code)
 │   │   ├── src/main/java/com/chronodawn/
 │   │   │   ├── ChronoDawn.java             # Common entry point
@@ -186,6 +188,8 @@ ChronoDawn/
 │   │   └── src/main/java/com/chronodawn/fabric/
 │   │       ├── event/                      # Event handlers
 │   │       └── platform/                   # Platform implementations
+│   ├── base-1.21.5+/                       # GameTest registration shared by 1.21.5+
+│   ├── base-26.3+/                         # Fabric sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.20.1/                             # Fabric 1.20.1 subproject
 │   ├── 1.21.1/                             # Fabric 1.21.1 subproject
 │   └── 1.21.2/                             # Fabric 1.21.2 subproject
@@ -201,6 +205,7 @@ ChronoDawn/
 │   │       ├── ChronoDawnNeoForge.java     # NeoForge entry point
 │   │       ├── client/                     # Client-side initialization
 │   │       └── platform/                   # Platform implementations
+│   ├── base-26.3+/                         # NeoForge sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.21.1/                             # NeoForge 1.21.1 subproject
 │   └── 1.21.2/                             # NeoForge 1.21.2 subproject
 │       ├── src/main/java/com/chronodawn/neoforge/
@@ -228,6 +233,25 @@ ChronoDawn/
 ├── AGENTS.md                               # Shared agent guidelines
 └── CLAUDE.md                               # Claude Code additions (imports AGENTS.md)
 ```
+
+### Directories shared by a version range
+
+`common/shared-26.3+`, `fabric/base-26.3+` and `neoforge/base-26.3+` hold the
+files that the 26.3 and 26.4 modules share byte for byte. Both modules add them
+with `srcDir`, and their `common/shared-26.3+` resources come before the older
+`shared*` roots, so they replace those copies the same way a version module's
+own files do. The version modules keep only the files that differ.
+
+- To change a shared file for one version only, move it back into both version
+  modules (`git mv` to one, copy to the other) and edit the copy that needs the
+  change. A file must not exist in both the shared directory and a version
+  module, because the Java build would see a duplicate class.
+- `validateVersionSync` lists these directories in `gradle/version-sync.lock`
+  under their directory name, like a version. A file in `shared-26.3+` that
+  26.2 also has keeps its pairing with the 26.2 copy.
+- Unit tests that read sources of another version resolve them with
+  `TestUtils.versionSourceFile` and `TestUtils.moduleSourceFile`, which fall back
+  to `common/shared-<min>+`.
 
 ---
 
@@ -899,7 +923,7 @@ restored. On 2026-12-02 the cache was back at 11.7 GB (87 entries, 7 GB of them
 only) now deletes every entry except the newest of each key family, with the
 trailing commit sha or content hash removed from the key. It keeps two for
 `gradle-build-cache` (one entry per Minecraft version) and for
-`gradle-dependencies` (a few variants). The job has
+`gradle-dependencies` (six, see below). The job has
 `actions: write` for this. The first push to `main` after the change clears the
 old backlog, and the expected total is about 3 GB plus the entries the push
 saves. Check the usage a few days after the merge.
@@ -917,6 +941,16 @@ restore the newest `build` entry of the same Minecraft version. Their old
 entries are no longer read, and GitHub removes entries that nobody reads for 7
 days. The nightly matrix job already has the id `build`.
 
+That did not end the 429 failures. Between 2026-12-06 and 2026-12-10, 4 of the
+7 failed `ci.yml` runs on `main` and pull requests had HTTP 429 in a job,
+this time in `build` as well. The restored Gradle home pointed at a
+`gradle-dependencies` entry that no longer existed. The key of that entry is a
+content hash, and each Minecraft version saves a new variant on most pushes,
+so keeping only two deleted the variant that the next job asked for. The
+cleanup now keeps six `gradle-dependencies` entries (about 100 MB each).
+Re-check the 429 count in `ci.yml` runs a week after the merge. The jobs
+still failed after the 6 tries, so the retries only help against short limits.
+
 Gradle itself retries a download that fails with HTTP 429, a 5xx status or a
 network timeout. By default it tries 3 times with 1 and 2 seconds between
 tries, too short for a rate limit. `ci.yml`, `nightly.yml` and
@@ -926,6 +960,79 @@ tries, too short for a rate limit. `ci.yml`, `nightly.yml` and
 checked against Gradle 9.5.1). A `-D` option in `GRADLE_OPTS` reaches the
 daemon of that build only. Local builds keep the defaults, so an unreachable
 repository does not hold them for minutes. A failing test is not retried.
+
+The nightly workflows kept failing with HTTP 429. From 2026-11-28 to
+2026-12-10, 4 of 15 `nightly.yml` runs and 4 of 14 `nightly-scenario.yml` runs
+failed. 13 failed jobs had HTTP 429 in the log, in two groups. The retry
+settings reached `main` on 2026-12-06, so only the failures on 2026-12-09 and
+2026-12-10 ran with them. The 2026-11-29, 2026-12-03 and 2026-12-05 jobs ran
+with Gradle's default 3 tries.
+
+- Seven jobs (2026-12-09) restored a Gradle home that pointed at a deleted
+  `gradle-dependencies` entry, the same cause as the `ci.yml` failures above.
+  The 2026-12-08 push to `main` ran the cleanup that kept two entries. The
+  change to six landed on 2026-12-10, and the nightly runs after it restored
+  the entry.
+- Six jobs (2026-11-29, 2026-12-03, 2026-12-05 and 2026-12-10) restored the
+  `gradle-dependencies` entry and still failed. Each one failed on the NeoForge
+  POM, for example
+  `https://repo.maven.apache.org/maven2/net/neoforged/neoforge/21.4.4-beta/neoforge-21.4.4-beta.pom`.
+  NeoForge is not on Maven Central. Loom adds its own repositories, Maven
+  Central among them, ahead of the ones in `build.gradle` (the logs show POMs
+  read from `maven.fabricmc.net` and `libraries.minecraft.net`), so Gradle asks
+  Maven Central before `maven.neoforged.net`. A 404 there would send Gradle on
+  to `maven.neoforged.net`, but a 429 stops the resolution. This happens for
+  versions that are in the cache too: two of the jobs were on 26.3, which
+  `ci.yml` builds on every push with the same NeoForge version. The cache
+  evidently does not keep Gradle from asking Maven Central again. The
+  `scenarioCheck (fabric 26.3)` job failed the same way, because the Fabric
+  build configures `:neoforge` too.
+
+One more job (2026-12-05, `scenarioCheck (neoforge 26.3)`) had no 429 line but
+could not find `org.ow2:ow2:1.5.1` on Maven Central, which is there. Gradle
+stops using a repository for the rest of the build after the last failed try,
+so this was most likely the same rate limit. The 2026-12-08 failure was a
+scenario step, not a download.
+
+On 2026-12-10 the retries did run. The three failed `build` jobs failed 3 to 4.5
+minutes after Gradle started, while the same jobs that succeeded on 2026-12-08
+reached their first compile after 1.5 to 2.5 minutes. The difference matches
+the 155 seconds of waiting between the 6 tries, so Maven Central kept
+answering 429 for longer than that. Longer retries do not fix it. What would
+help:
+
+- Keep the groups that are not on Maven Central (`net.neoforged`,
+  `net.fabricmc`, `dev.architectury`, `com.mojang` and so on) away from it with
+  a repository content filter on every Maven Central repository. Loom adds two
+  and `build.gradle` a third. That removes the requests behind the second group in every workflow,
+  whatever is in the cache. A wrong filter breaks dependency resolution, so it
+  needs a build of every version.
+- Limit the nightly matrix with `max-parallel`. Twelve jobs start together and
+  eleven of them (all but 1.20.1, which has no NeoForge) ask Maven Central for
+  the NeoForge POM. `forge-gametest` starts at the same time and is not part of
+  the matrix. A smaller number lowers the
+  burst at the cost of a longer run, which does not matter at night. The
+  requests themselves stay.
+- Let the nightly jobs save their own Gradle home. This would not stop the
+  NeoForge POM requests, as the 26.3 jobs show, and twelve more Gradle homes
+  of about 400 MB each would push the cache past the 10 GB limit.
+
+The content filter is now in place. The `allprojects` block in `build.gradle`
+gives every Maven Central repository, Loom's two included, a filter that
+excludes the mod-loader groups and their subgroups (`net.neoforged`,
+`net.fabricmc`, `net.minecraftforge`, `net.minecraft`, `com.mojang`,
+`dev.architectury`, `org.parchmentmc`, `me.shedaniel`, `com.blamejared`,
+`cpw.mods`, `de.oceanlabs`). `max-parallel` stays the next step if the nightly
+jobs still fail with 429 on these groups. Before adding a group to the filter,
+check that its own repository hosts every module the build uses from it.
+`net.neoforged` and `net.fabricmc` have a few modules on Central too (for
+example `net.neoforged:bus` and `net.fabricmc:mapping-io`), which is fine only
+because `maven.neoforged.net` and `maven.fabricmc.net` publish them as well. A
+group that only Central hosts must not be excluded. Verify a change with
+`./gradlew build -Ptarget_mc_version=<version> --refresh-dependencies --info`
+per version (`buildAll` does not pass `--refresh-dependencies` on to its
+per-version builds, so cached modules hide a wrong filter), and check that the
+log has no `repo.maven.apache.org` request for an excluded group.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified

@@ -31,7 +31,7 @@ public class CrossVersionConsistencyTest {
     private static final String[] VERSION_DIRS = {
         "1.20.1", "1.21.1", "1.21.2", "1.21.4", "1.21.5",
         "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
-        "26.1.2", "26.2", "26.3"
+        "26.1.2", "26.2", "26.3", "26.4"
     };
 
     @TestFactory
@@ -49,7 +49,8 @@ public class CrossVersionConsistencyTest {
                 if (!Files.isDirectory(sourceDir)) continue;
 
                 try {
-                    List<String> fields = TestUtils.getFieldNamesFromDir(sourceDir.toString(), registryFile);
+                    List<String> fields = TestUtils.getFieldNamesFromFile(
+                        TestUtils.versionSourceFile(version, "java/com/chronodawn/registry/" + registryFile));
                     versionFields.put(version, new TreeSet<>(fields));
                 } catch (RuntimeException e) {
                     // Skip versions that don't have this registry file

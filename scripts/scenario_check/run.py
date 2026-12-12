@@ -47,6 +47,7 @@ soundCategory_master:0.0
 enableVsync:false
 maxFps:{max_fps}
 renderClouds:"false"
+inactivityFpsLimit:"minimized"
 """
 
 # Run before every scenario so each one starts from the same conditions.

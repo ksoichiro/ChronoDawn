@@ -23,7 +23,6 @@ import org.junit.jupiter.api.TestFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.regex.Pattern;
@@ -43,7 +42,7 @@ public class BossDespawnPreventionConsistencyTest {
     private static final String[] VERSION_DIRS = {
         "1.20.1", "1.21.1", "1.21.2", "1.21.4", "1.21.5",
         "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
-        "26.1.2", "26.2", "26.3"
+        "26.1.2", "26.2", "26.3", "26.4"
     };
 
     private static final String[] BOSSES = {
@@ -65,17 +64,13 @@ public class BossDespawnPreventionConsistencyTest {
 
     @TestFactory
     Collection<DynamicTest> bossDespawnPreventionPresentInEveryVersion() {
-        String projectRoot = TestUtils.getProjectRoot();
         Collection<DynamicTest> tests = new ArrayList<>();
 
         for (String fileName : BOSSES) {
             String bossName = fileName.replace(".java", "");
 
             for (String version : VERSION_DIRS) {
-                Path filePath = Paths.get(
-                    projectRoot, "common", version, "src", "main", "java",
-                    "com", "chronodawn", "entities", "bosses", fileName
-                );
+                Path filePath = TestUtils.versionSourceFile(version, "java/com/chronodawn/entities/bosses/" + fileName);
 
                 tests.add(DynamicTest.dynamicTest(
                     "boss_despawn_" + bossName + "_" + version,

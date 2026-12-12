@@ -11,7 +11,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -299,14 +298,8 @@ public class ResourceValidationTest {
      * Parse a registry source file to extract RegistrySupplier field names.
      */
     private static List<String> getFieldNames(String fileName) {
-        String sourceDir = System.getProperty("chronodawn.source.dir");
-        if (sourceDir == null) {
-            throw new IllegalStateException(
-                "System property 'chronodawn.source.dir' not set. " +
-                "Run tests via Gradle: ./gradlew :common-1.21.2:test"
-            );
-        }
-        Path filePath = Paths.get(sourceDir, "com", "chronodawn", "registry", fileName);
+        // Falls back to common/shared-<min>+ for registry files that several versions share.
+        Path filePath = TestUtils.moduleSourceFile("com/chronodawn/registry/" + fileName);
         List<String> fieldNames = new ArrayList<>();
         try {
             String content = Files.readString(filePath, StandardCharsets.UTF_8);

@@ -1,0 +1,24 @@
+{
+  "description": "The Temporal Echo decoy draws with the slim model (thin arms) and the wide model for unnamed decoys, and a decoy standing in water is drawn upright. Decoys are frozen with tick freeze. UUID [I;1,0,0,0] is a slim default skin on 1.21.1 and 26.3, [I;10,0,0,0] is a wide one.",
+  "steps": [
+    "execute in minecraft:overworld run forceload add 400 -16 415 15",
+    {"command": "execute in minecraft:overworld if loaded 408 200 0", "match": "Test passed", "await": true, "timeout": 60},
+    "execute in minecraft:overworld run fill 404 200 -4 412 200 14 minecraft:white_concrete",
+    "execute in minecraft:overworld run fill 405 200 9 411 200 13 minecraft:water",
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "execute in minecraft:overworld run tp ${player} 408.5 201 0.5 0 10",
+    {"settle": 60},
+    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 407.0 201 3.5 {UUID:[I;1,0,0,0],Rotation:[180.0f,0.0f]}",
+    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 410.0 201 3.5 {UUID:[I;10,0,0,0],Rotation:[180.0f,0.0f]}",
+    "execute in minecraft:overworld run summon chronodawn:temporal_echo_decoy 408.5 200.2 10.5 {Rotation:[180.0f,0.0f]}",
+    "tick freeze",
+    {"command": "execute in minecraft:overworld if entity @e[type=chronodawn:temporal_echo_decoy,x=408,y=201,z=5,distance=..9]", "match": "Test passed", "check": "decoys-present", "await": true, "timeout": 10},
+    {"shot": "slim-vs-wide", "note": "Two see-through figures 3 blocks ahead. The player faces south, so east (+x) is on the left: the left figure uses a wide default skin (arms 4 pixels wide) and the right figure a slim one (arms 3 pixels wide, visibly thinner). Texture not shifted or garbled on either. NG if both figures have the same arm width or the texture is magenta/black."},
+    "execute in minecraft:overworld run tp ${player} 408.5 202 6.5 0 25",
+    {"shot": "in-water", "note": "A see-through standing figure in a pool of water, ahead of the player. Fully drawn, not bent or sunk oddly, default skin. NG if nothing is drawn."},
+    "tick unfreeze",
+    "kill @e[type=chronodawn:temporal_echo_decoy]",
+    "execute in minecraft:overworld run forceload remove 400 -16 415 15"
+  ]
+}

@@ -9,14 +9,14 @@
   "pages": [
     {
       "text": {
-        "en_us": "Entropy Keeper is a mid-boss found in the Entropy Crypt. One of four bosses required for crafting Chrono Aegis.\n\nDifficulty: ★★★☆☆ (Moderate-Hard)\n\nLocation: Entropy Crypt (underground)\n\nAbilities:\n• Decay Aura - Applies Wither effect to nearby players (constant damage over time)\n• Entropy Burst - Unleashes wave of decay dealing damage and debuffs",
-        "ja_jp": "エントロピーの管理者は、エントロピーの墓所に出現する中ボスです。クロノスの盾の作成に必要な4体のボスのうちの1体です。\n\n難易度: ★★★☆☆（中〜難）\n\n場所: エントロピーの墓所（地下）\n\n能力:\n• 崩壊オーラ - 近くのプレイヤーにウィザー効果を適用（継続ダメージ）\n• エントロピーバースト - 崩壊の波を放ちダメージとデバフを与える"
+        "en_us": "Entropy Keeper is a mid-boss found in the Entropy Crypt. One of four bosses required for crafting Chrono Aegis.\n\nDifficulty: ★★★☆☆ (Moderate-Hard)\n\nLocation: Entropy Crypt (underground)\n\nAbilities:\n• Decay Aura - Applies Wither effect to nearby players (constant damage over time)\n• Entropy Burst - Instant explosion when HP first drops to 30% (6-block radius, 10 damage, Wither II). Fires once in singleplayer, can repeat every 60 seconds in multiplayer",
+        "ja_jp": "エントロピーの管理者は、エントロピーの墓所に出現する中ボスです。クロノスの盾の作成に必要な4体のボスのうちの1体です。\n\n難易度: ★★★☆☆（中〜難）\n\n場所: エントロピーの墓所（地下）\n\n能力:\n• 崩壊オーラ - 近くのプレイヤーにウィザー効果を適用（継続ダメージ）\n• エントロピーバースト - HPが初めて30%になると即座に爆発（半径6ブロック、10ダメージ、ウィザーII）。シングルでは一度だけ、マルチでは60秒ごとに再発動する"
       }
     },
     {
       "text": {
-        "en_us": "Drops:\n• Entropy Core (1/4 Chrono Aegis material) - ESSENTIAL\n• Decay-themed loot\n• Experience and items\n\nCombat Strategy:\n• Bring multiple milk buckets to remove Wither effect\n• Keep distance to minimize Decay Aura exposure\n• Dodge Entropy Burst waves (telegraphed attack)\n• Use ranged attacks to minimize time in aura range\n• Retreat to heal and drink milk when necessary",
-        "ja_jp": "ドロップ:\n• エントロピーのコア（クロノスの盾材料1/4） - 必須\n• 崩壊をテーマにした戦利品\n• 経験値とアイテム\n\n戦闘戦略:\n• ウィザー効果を除去するため複数のミルクバケツを持参\n• 崩壊オーラへの露出を最小限にするため距離を保つ\n• エントロピーバーストの波を避ける（予告攻撃）\n• オーラ範囲内の時間を最小限にするため遠距離攻撃を使用\n• 必要に応じて後退して回復しミルクを飲む"
+        "en_us": "Drops:\n• Entropy Core (1/4 Chrono Aegis material) - ESSENTIAL\n• Decay-themed loot\n• Experience and items\n\nCombat Strategy:\n• Bring multiple milk buckets to remove Wither effect\n• Keep distance to minimize Decay Aura exposure\n• Leave the 6-block radius before HP reaches 30%, since Entropy Burst has no warning\n• Use ranged attacks to minimize time in aura range\n• Retreat to heal and drink milk when necessary",
+        "ja_jp": "ドロップ:\n• エントロピーのコア（クロノスの盾材料1/4） - 必須\n• 崩壊をテーマにした戦利品\n• 経験値とアイテム\n\n戦闘戦略:\n• ウィザー効果を除去するため複数のミルクバケツを持参\n• 崩壊オーラへの露出を最小限にするため距離を保つ\n• エントロピーバーストは予兆がないので、HPが30%になる前に半径6ブロックの外へ出る\n• オーラ範囲内の時間を最小限にするため遠距離攻撃を使用\n• 必要に応じて後退して回復しミルクを飲む"
       }
     }
   ]

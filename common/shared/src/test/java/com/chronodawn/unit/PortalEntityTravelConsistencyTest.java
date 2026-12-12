@@ -40,7 +40,7 @@ public class PortalEntityTravelConsistencyTest {
     private static final String[] VERSION_DIRS = {
         "1.20.1", "1.21.1", "1.21.2", "1.21.4", "1.21.5",
         "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
-        "26.1.2", "26.2", "26.3"
+        "26.1.2", "26.2", "26.3", "26.4"
     };
 
     private static final Set<String> LEGACY_TELEPORT_SIGNATURES = Set.of("1.20.1", "1.21.1");
@@ -76,8 +76,7 @@ public class PortalEntityTravelConsistencyTest {
     }
 
     private static String read(Path projectRoot, String version, String relativePath) throws IOException {
-        Path file = projectRoot.resolve("common").resolve(version)
-            .resolve("src/main/java/com/chronodawn").resolve(relativePath);
+        Path file = TestUtils.versionSourceFile(version, "java/com/chronodawn/" + relativePath);
         return Files.readString(file, StandardCharsets.UTF_8);
     }
 }

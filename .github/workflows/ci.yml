@@ -30,6 +30,8 @@ env:
   # short for Maven Central's rate limit, which failed prod-smoke and gametest
   # jobs. Wait 5, 10, 20, 40 and 80 seconds instead. The -D options reach only
   # the daemon of each build, and a missing artifact (404) still fails at once.
+  # build.gradle also keeps NeoForge, Fabric and other mod-loader groups away
+  # from Maven Central, so those lookups can no longer hit its rate limit.
   GRADLE_OPTS: >-
     -Dorg.gradle.internal.repository.max.tentatives=6
     -Dorg.gradle.internal.repository.initial.backoff=5000
@@ -149,8 +151,11 @@ jobs:
       # all but the newest entries of each key family (the key without its
       # trailing commit sha or content hash). The Gradle home of each job and
       # Minecraft version is a family of its own. The build cache has one entry
-      # per Minecraft version under a content hash, and the dependencies cache
-      # has a few variants, so keep two of each.
+      # per Minecraft version under a content hash, so keep two. Each job's Gradle
+      # home entry points at the dependencies entry saved by the previous push,
+      # and every Minecraft version saves a new variant, so a deleted variant
+      # leaves the next job downloading everything from Maven Central (HTTP 429).
+      # Keep six dependencies entries, enough for the last few pushes.
       - if: github.event_name == 'push' && needs.changes.outputs.docs_only != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -160,7 +165,9 @@ jobs:
             jq -r '
               map(. + {family: (.key | sub("-[0-9a-f]{32,40}$"; ""))})
               | group_by(.family)[]
-              | (if .[0].family | test("^gradle-(build-cache|dependencies)") then 2 else 1 end) as $keep
+              | (if .[0].family | test("^gradle-dependencies") then 6
+                 elif .[0].family | test("^gradle-build-cache") then 2
+                 else 1 end) as $keep
               | .[$keep:][].id' |
             while read -r id; do
               # The other matrix job may have deleted the same entry already.
