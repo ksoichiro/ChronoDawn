@@ -76,8 +76,7 @@ public class PortalEntityTravelConsistencyTest {
     }
 
     private static String read(Path projectRoot, String version, String relativePath) throws IOException {
-        Path file = projectRoot.resolve("common").resolve(version)
-            .resolve("src/main/java/com/chronodawn").resolve(relativePath);
+        Path file = TestUtils.versionSourceFile(version, "java/com/chronodawn/" + relativePath);
         return Files.readString(file, StandardCharsets.UTF_8);
     }
 }

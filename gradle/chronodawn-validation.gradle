@@ -155,9 +155,9 @@ tasks.register('validateRecipeUnlockAdvancements') {
         def errors = []
 
         // Each resource root that holds recipes, paired with the advancement
-        // roots that may host the unlock file. 26.3 and 26.4 keep their own full
-        // copies of the advancements in their data schema, so the shared 1.21.2+
-        // recipes are checked against each separately.
+        // roots that may host the unlock file. 26.3 and 26.4 keep the advancements
+        // in their own data schema (common/shared-26.3+, plus any copy a version
+        // overrides), so the shared 1.21.2+ recipes are checked against each separately.
         def recipeRoots = [
             [recipeDir: 'common/1.20.1/src/main/resources/data/chronodawn/recipes',
              advancementDirs: ['common/1.20.1/src/main/resources/data/chronodawn/advancements/recipes']],
@@ -169,9 +169,11 @@ tasks.register('validateRecipeUnlockAdvancements') {
             [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
              advancementDirs: ['common/shared-1.21.1+/src/main/resources/data/chronodawn/advancement/recipes']],
             [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
-             advancementDirs: ['common/26.3/src/main/resources/data/chronodawn/advancement/recipes']],
+             advancementDirs: ['common/shared-26.3+/src/main/resources/data/chronodawn/advancement/recipes',
+                                'common/26.3/src/main/resources/data/chronodawn/advancement/recipes']],
             [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
-             advancementDirs: ['common/26.4/src/main/resources/data/chronodawn/advancement/recipes']],
+             advancementDirs: ['common/shared-26.3+/src/main/resources/data/chronodawn/advancement/recipes',
+                                'common/26.4/src/main/resources/data/chronodawn/advancement/recipes']],
         ]
 
         int checked = 0
@@ -305,6 +307,7 @@ tasks.register('validateEraJsonFormat') {
             'common/shared-1.21.1+': 'modern',
             'common/shared-1.21.2+': 'modern',
             'common/shared-1.21.5+': 'modern',
+            'common/shared-26.3+': 'modern',
             'common/1.21.1': 'modern',
             'common/1.21.2': 'modern',
             'common/1.21.4': 'modern',
@@ -330,6 +333,7 @@ tasks.register('validateEraJsonFormat') {
             'common/1.21.4', 'common/1.21.5', 'common/1.21.6', 'common/1.21.7',
             'common/1.21.8', 'common/1.21.9', 'common/1.21.10', 'common/1.21.11',
             'common/26.1.2', 'common/26.2', 'common/26.3', 'common/26.4',
+            'common/shared-26.3+',
         ] as Set
 
         int checked = 0
@@ -1214,6 +1218,19 @@ def sharedRootsFor = { File commonDir, String version ->
         return m.matches() && compareMcVersions(version, m.group(1)) >= 0
     }
 }
+// <top>/shared-<min>+ (common) and <top>/base-<min>+ (loaders) hold files that every
+// version module from <min> on compiles or packages unchanged. Newest first, so that a
+// lookup that falls back to them finds the closest one. <top>/shared and <top>/base are
+// not included: older versions replace many of their files.
+def rangedRootsOf = { File topDir ->
+    (topDir.listFiles() ?: []).findResults { File d ->
+        def m = d.name =~ /^(?:shared|base)-([\d.]+)\+$/
+        (d.isDirectory() && m.matches()) ? [dir: d, since: m.group(1)] : null
+    }.sort { a, b -> compareMcVersions(b.since, a.since) }
+}
+def rangedRootsFor = { File topDir, String version ->
+    rangedRootsOf(topDir).findAll { compareMcVersions(version, it.since) >= 0 }.collect { it.dir }
+}
 
 // ============================================================
 // Task: validateVersionSync / updateVersionSyncLock
@@ -1231,15 +1248,28 @@ def sharedRootsFor = { File commonDir, String version ->
 // divergence is intended (an era-specific API change), run
 // updateVersionSyncLock and commit the lock, so the split is a reviewed
 // decision instead of an accident.
+//
+// The ranged roots (common/shared-26.3+, fabric/base-26.3+, ...) take part
+// like a version, under their directory name. A file that 26.3 and 26.4 share
+// there can still have an identical copy in 26.2, and that pairing is kept.
 // ============================================================
 def versionSyncLockFile = file("${rootDir}/gradle/version-sync.lock")
 def versionSyncTops = ['common', 'fabric', 'neoforge', 'forge']
+// Orders a ranged root such as shared-26.3+ right after the version it starts at.
+def syncOrder = { String a, String b ->
+    def since = { String n ->
+        def m = n =~ /^(?:shared|base)-([\d.]+)\+$/
+        m.matches() ? m.group(1) : n
+    }
+    compareMcVersions(since(a), since(b)) ?: (a <=> b)
+}
 
 def computeVersionSyncGroups = { ->
     def result = new TreeMap<String, String>()
     versionSyncTops.each { String top ->
         def hashes = [:].withDefault { [:] }
-        versionDirsOf(file("${rootDir}/${top}")).each { File versionDir ->
+        def topDir = file("${rootDir}/${top}")
+        (versionDirsOf(topDir) + rangedRootsOf(topDir).collect { it.dir }).each { File versionDir ->
             def srcDir = new File(versionDir, 'src')
             if (!srcDir.isDirectory()) return
             srcDir.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
@@ -1251,8 +1281,8 @@ def computeVersionSyncGroups = { ->
         hashes.each { String rel, Map byVersion ->
             if (byVersion.size() < 2) return
             def groups = byVersion.groupBy { it.value }.values()
-                    .collect { Map g -> (g.keySet() as List).sort { a, b -> compareMcVersions(a, b) } }
-                    .sort { a, b -> compareMcVersions(a[0], b[0]) }
+                    .collect { Map g -> (g.keySet() as List).sort(syncOrder) }
+                    .sort { a, b -> syncOrder(a[0], b[0]) }
             result["${top}/*/src/${rel}".toString()] = groups.collect { it.join(',') }.join(' | ')
         }
     }
@@ -1362,8 +1392,17 @@ tasks.register('validateEraSymbols') {
         def errors = []
         int scanned = 0
         ['common', 'fabric', 'neoforge', 'forge'].each { String top ->
-            versionDirsOf(file("${rootDir}/${top}")).each { File versionDir ->
-                def active = rules.findAll { inRange(versionDir.name, it) }
+            def topDir = file("${rootDir}/${top}")
+            def versionDirs = versionDirsOf(topDir)
+            // A ranged root (shared-26.3+, base-26.3+) is compiled by every version module
+            // from its start on, so a rule active for any of them applies to it.
+            def modules = versionDirs.collect { [dir: it, versions: [it.name]] } +
+                    rangedRootsOf(topDir).collect { r ->
+                        [dir: r.dir, versions: versionDirs*.name.findAll { compareMcVersions(it, r.since) >= 0 }]
+                    }
+            modules.each { Map module ->
+                File versionDir = module.dir
+                def active = rules.findAll { rule -> module.versions.any { inRange(it, rule) } }
                 def srcDir = new File(versionDir, 'src')
                 if (active.isEmpty() || !srcDir.isDirectory()) return
                 def patterns = active.collect { [rule: it, regex: java.util.regex.Pattern.compile(it.pattern as String)] }
@@ -1466,10 +1505,10 @@ tasks.register('validateBlockLootTables') {
 // as it comes into view. Ticking Sheep missed five NeoForge modules, and
 // Chrono Bovine and Temporal Caprid had no renderer on NeoForge 1.21.4.
 //
-// For each loader module (falling back to <loader>/base when the version
-// module has no copy of the entrypoint):
+// For each loader module (falling back to <loader>/base-<min>+ and then
+// <loader>/base when the version module has no copy of the entrypoint):
 //   - the client entrypoint must reference every ModEntities field of
-//     common/<v>, since every entity needs a renderer;
+//     common/<v> (or common/shared-<min>+), since every entity needs a renderer;
 //   - the main entrypoint must reference the same ModEntities fields in
 //     every module of every loader (attributes and spawn placements).
 // ============================================================
@@ -1484,15 +1523,17 @@ tasks.register('validateLoaderEntityRegistration') {
         loaders.each { String loader, String suffix ->
             versionDirsOf(file("${rootDir}/${loader}")).each { File versionDir ->
                 def v = versionDir.name
-                def entitiesFile = file("${rootDir}/common/${v}/src/main/java/com/chronodawn/registry/ModEntities.java")
+                def entitiesRel = 'src/main/java/com/chronodawn/registry/ModEntities.java'
+                def entitiesFile = ([file("${rootDir}/common/${v}")] + rangedRootsFor(file("${rootDir}/common"), v))
+                        .collect { new File(it, entitiesRel) }.find { it.exists() } ?: file("${rootDir}/common/${v}/${entitiesRel}")
                 if (!entitiesFile.exists()) throw new GradleException("validateLoaderEntityRegistration: ${entitiesFile} not found")
                 def entities = (entitiesFile.text =~ /RegistrySupplier<EntityType<[^;=]*?>>\s+(\w+)\s*=/).collect { it[1] as String } as Set
                 if (entities.size() < 10) {
                     throw new GradleException("validateLoaderEntityRegistration: only ${entities.size()} entities found in ${entitiesFile}, the declaration shape may have changed")
                 }
                 def resolve = { String rel ->
-                    def f = new File(versionDir, rel)
-                    f.exists() ? f : file("${rootDir}/${loader}/base/${rel}")
+                    ([versionDir] + rangedRootsFor(file("${rootDir}/${loader}"), v))
+                            .collect { new File(it, rel) }.find { it.exists() } ?: file("${rootDir}/${loader}/base/${rel}")
                 }
                 def pkg = "src/main/java/com/chronodawn/${loader}"
                 def clientFile = resolve("${pkg}/client/ChronoDawnClient${suffix}.java")

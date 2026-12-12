@@ -199,6 +199,9 @@ public class TemplatePoolValidationTest {
         String[] structureDirNames = {"structure", "structures"};
         List<String> resourceDirs = new ArrayList<>();
         resourceDirs.add(Paths.get(projectRoot, "common", mcVersion, "src", "main", "resources").toString());
+        if (TestUtils.compareVersions(mcVersion, "26.3") >= 0) {
+            resourceDirs.add(Paths.get(projectRoot, "common", "shared-26.3+", "src", "main", "resources").toString());
+        }
         if (TestUtils.compareVersions(mcVersion, "1.21.5") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.5+", "src", "main", "resources").toString());
         }

@@ -49,7 +49,8 @@ public class CrossVersionConsistencyTest {
                 if (!Files.isDirectory(sourceDir)) continue;
 
                 try {
-                    List<String> fields = TestUtils.getFieldNamesFromDir(sourceDir.toString(), registryFile);
+                    List<String> fields = TestUtils.getFieldNamesFromFile(
+                        TestUtils.versionSourceFile(version, "java/com/chronodawn/registry/" + registryFile));
                     versionFields.put(version, new TreeSet<>(fields));
                 } catch (RuntimeException e) {
                     // Skip versions that don't have this registry file

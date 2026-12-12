@@ -5,7 +5,8 @@ architectury {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/chronodawn.accesswidener")
+    // 26.3 and 26.4 share the access widener (common/shared-26.3+).
+    accessWidenerPath = file("../shared-26.3+/src/main/resources/chronodawn.accesswidener")
 }
 
 repositories {
@@ -47,6 +48,9 @@ sourceSets {
     main {
         java {
             srcDir 'src/main/java'
+            // Files that 26.3 and 26.4 share byte for byte. A file that one of them needs
+            // to change moves back into both version modules.
+            srcDir '../shared-26.3+/src/main/java'
             srcDir '../shared/src/main/java'
             // common/gametest compiles here via CompatGameTestHelper.fail(), which absorbs the
             // 1.21.5 GameTestHelper.fail(String) -> fail(Component) change.
@@ -67,7 +71,9 @@ sourceSets {
                     || element.file.name == 'StructureTests.java'
                     || element.file.name == 'MobBehaviorTests.java'
             }
-            if (!path.contains('common/shared')) {
+            // The trailing slash keeps common/shared-26.3+ out of this list, which only
+            // replaces common/shared copies.
+            if (!path.contains('common/shared/')) {
                 return false
             }
             // List of files that have 1.21.5-specific versions
@@ -139,6 +145,8 @@ sourceSets {
             return excludedFiles.contains(element.file.name)
         }
         resources {
+            // Before the older shared roots, so that its copies win over theirs.
+            srcDir '../shared-26.3+/src/main/resources'
             srcDir '../shared-1.21.5+/src/main/resources'
             srcDir '../shared-1.21.2+/src/main/resources'
             srcDir '../shared-1.21.1+/src/main/resources'
@@ -201,6 +209,7 @@ sourceSets {
     }
     test {
         java {
+            srcDir '../shared-26.3+/src/test/java'
             srcDir '../shared/src/test/java'
             // 26.3: NbtTemplateConfiguration was folded into the NbtTemplateFeature record, so
             // this version keeps its own equivalent test (src/test/java/.../NbtTemplateFeatureCodecTest).

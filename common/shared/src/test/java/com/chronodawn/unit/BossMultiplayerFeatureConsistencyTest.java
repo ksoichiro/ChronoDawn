@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -70,7 +69,6 @@ public class BossMultiplayerFeatureConsistencyTest {
 
     @TestFactory
     Collection<DynamicTest> bossMultiplayerFeaturePresentInEveryVersion() {
-        String projectRoot = TestUtils.getProjectRoot();
         Collection<DynamicTest> tests = new ArrayList<>();
 
         for (String[] boss : BOSSES) {
@@ -79,10 +77,7 @@ public class BossMultiplayerFeatureConsistencyTest {
             String bossName = fileName.replace(".java", "");
 
             for (String version : VERSION_DIRS) {
-                Path filePath = Paths.get(
-                    projectRoot, "common", version, "src", "main", "java",
-                    "com", "chronodawn", "entities", "bosses", fileName
-                );
+                Path filePath = TestUtils.versionSourceFile(version, "java/com/chronodawn/entities/bosses/" + fileName);
 
                 tests.add(DynamicTest.dynamicTest(
                     "boss_multiplayer_" + bossName + "_" + version,

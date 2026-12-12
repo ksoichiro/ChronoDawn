@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -94,8 +93,7 @@ public class CreativeTabCompletenessTest {
      * Parse ModItems.java to extract all items referenced in populateCreativeTab().
      */
     private Set<String> getCreativeTabItems() {
-        String sourceDir = TestUtils.getSourceDir();
-        Path filePath = Paths.get(sourceDir, "com", "chronodawn", "registry", "ModItems.java");
+        Path filePath = TestUtils.moduleSourceFile("com/chronodawn/registry/ModItems.java");
         Set<String> items = new HashSet<>();
 
         try {

@@ -59,6 +59,8 @@ sourceSets {
         java {
             srcDir '../base/src/main/java'
             srcDir 'src/main/java'
+            // Files that 26.3 and 26.4 share byte for byte.
+            srcDir '../base-26.3+/src/main/java'
             // Use filter to exclude fabric/base files that have 26.2+-specific
             // versions under src/main/java (same mechanism as common/26.4/build.gradle).
             filter.exclude { element ->
@@ -121,11 +123,14 @@ sourceSets {
     gametest {
         java {
             srcDir 'src/gametest/java'
+            // Gametest sources that 26.3 and 26.4 share byte for byte.
+            srcDir '../base-26.3+/src/gametest/java'
             // Registry-driven test registration shared by every 1.21.5+ Fabric module.
             srcDir '../base-1.21.5+/src/gametest/java'
         }
         resources {
             srcDir 'src/gametest/resources'
+            srcDir '../base-26.3+/src/gametest/resources'
         }
     }
 }
@@ -136,14 +141,14 @@ sourceSets {
 // Also exclude ChronoDawnFabricTestRegistrar.java from base-1.21.5+: Minecraft 26.2 made
 // TestEnvironmentDefinition generic (TestEnvironmentDefinition<SavedDataType>), so the shared
 // 1.21.5+ copy (which uses the now-raw type) no longer matches FunctionGameTestInstance's
-// TestData<Holder<TestEnvironmentDefinition<?>>> constructor parameter. fabric/26.4's own
+// TestData<Holder<TestEnvironmentDefinition<?>>> constructor parameter. fabric/base-26.3+
 // src/gametest/java has a 26.2+-specific copy with the generic parameter added.
 tasks.named('compileGametestJava') {
     source = source.filter { element ->
         if (element.path.contains('fabric/base/')) return false
         // Only drop the shared base-1.21.5+ copy of ChronoDawnFabricTestRegistrar.java
-        // (the older, now-incompatible raw-typed version) - keep this version's own copy
-        // under fabric/26.4/src/gametest.
+        // (the older, now-incompatible raw-typed version) - keep the 26.2+ copy under
+        // fabric/base-26.3+/src/gametest.
         if (element.path.contains('fabric/base-1.21.5+/') && element.name == 'ChronoDawnFabricTestRegistrar.java') {
             return false
         }
