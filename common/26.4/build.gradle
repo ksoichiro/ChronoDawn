@@ -1,0 +1,262 @@
+apply from: rootProject.file('gradle/nbt-structures.gradle')
+
+architectury {
+    common rootProject.enabled_platforms.split(',')
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/chronodawn.accesswidener")
+}
+
+repositories {
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+dependencies {
+    // We depend on Fabric Loader here to use the Fabric @Environment annotations,
+    // which get remapped to the correct annotations on each platform.
+    // Do NOT use other classes from Fabric Loader.
+    implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+
+    // Architectury API. This is optional, and you can comment it out if you don't need it.
+    implementation "dev.architectury:architectury:$rootProject.architectury_api_version"
+
+    // night-config (TOML config parser used by ChronoDawnConfig in common code).
+    // Compile-only here; runtime is provided by NeoForge (transitively) and by
+    // fabric/<version>/build.gradle's `include(...)` JAR-in-JAR for Fabric.
+    compileOnly "com.electronwill.night-config:core:3.8.3"
+    compileOnly "com.electronwill.night-config:toml:3.8.3"
+    // Tests (run outside the loader environments) need night-config on the
+    // runtime classpath since neither NeoForge nor Fabric is present.
+    testImplementation "com.electronwill.night-config:core:3.8.3"
+    testImplementation "com.electronwill.night-config:toml:3.8.3"
+
+    // Testing dependencies
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    // Mockito is used by ShieldEffectHandlerTest to stub LivingEntity without registry bootstrap
+    // 26.2: Java 25 class files require a newer Byte Buddy than Mockito 5.11.0
+    // bundles (5.11.0's Byte Buddy tops out at Java 22); 5.23.0 supports Java 25.
+    testImplementation 'org.mockito:mockito-core:5.23.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.23.0'
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir 'src/main/java'
+            srcDir '../shared/src/main/java'
+            // common/gametest compiles here via CompatGameTestHelper.fail(), which absorbs the
+            // 1.21.5 GameTestHelper.fail(String) -> fail(Component) change.
+            srcDir '../gametest/src/main/java'
+        }
+        // Use filter to exclude files from common/shared that have 1.21.5-specific versions
+        // (1.21.5 has its own versions with different APIs)
+        java.filter.exclude { element ->
+            def path = element.file.absolutePath.replace('\\', '/')
+            if (path.contains('common/gametest/')) {
+                // FadedPlains tests are registered as @GameTest methods (Fabric) or Consumer
+                // constants (NeoForge) from 1.21.5 on, so this version keeps its own copy.
+                // 26.3: StructureManager.getStructureManager() renamed to
+                // getStructureTemplateManager(), so this version keeps its own copy too.
+                // 26.4: SpawnEggItem.getType(ItemStack) removed (TypedEntityData.getType), so
+                // MobBehaviorTests keeps its own copy as well.
+                return element.file.name == 'FadedPlainsTests.java'
+                    || element.file.name == 'StructureTests.java'
+                    || element.file.name == 'MobBehaviorTests.java'
+            }
+            if (!path.contains('common/shared')) {
+                return false
+            }
+            // List of files that have 1.21.5-specific versions
+            def excludedFiles = [
+                'BossSpawnData.java',
+                'BlockProtectionData.java',
+                'ClockTowerTeleporterBlockEntity.java',
+                'CooldownActivatorBlockEntity.java',
+                'WatchmakerChestBlockEntity.java',
+                'BossRoomDoorBlockEntity.java',
+                'TimeWheatBaleBlock.java',
+                'TimeDistortionEffect.java',
+                'ReversedResonance.java',
+                'PortalRegistry.java',
+                'PortalRegistryData.java',
+                'ChronoDawnGlobalState.java',
+                'DimensionStateData.java',
+                'ChronoDawnTimeData.java',
+                'TimeKeeperVillageData.java',
+                'PlayerProgressData.java',
+                // Mixins with 1.21.5-specific versions (isDay() method removed)
+                // 26.x: no replacement, sky darkness comes from the ChronoDawn timelines
+                'LevelGetTimeMixin.java',
+                'ServerLevelSetTimeMixin.java',
+                // 1.21.6: player.server became private, serverLevel() removed
+                'PlayerEventHandler.java',
+                // 1.21.9: TextureSheetParticle renamed to SingleQuadParticle
+                'ChronoDawnPortalParticle.java',
+                'ChronoShieldEchoParticle.java',
+                'TimeLeafParticle.java',
+                // 1.21.9: getSharedSpawnPos() removed
+                'ChronoDawnDimension.java',
+                // 1.21.11: ResourceLocation renamed to Identifier
+                'AncientTimeWoodTreeFeature.java',
+                'ChronicleData.java',
+                'NbtTemplateConfiguration.java',
+                'NbtTemplateFeature.java',
+                'ChronoShieldEffectHandler.java',
+                'ChronoDawnBiomeProvider.java',
+                'DarkTimeWoodTreeFeature.java',
+                'DimensionStabilizer.java',
+                'FruitOfTimeTreeFeature.java',
+                'ModDimensions.java',
+                'ModSounds.java',
+                'PortalStateMachine.java',
+                'BlockProtectionHandler.java',
+                'PermanentProtectionHandler.java',
+                // 26.2: same rename/API delta as 26.1.2 (see common/26.1.2/build.gradle)
+                'FreezeTopLayerMixin.java',
+                'GuiGraphicsShieldCdMixin.java',
+                'TemporalGrassEdgeTint.java',
+                'CobwebColorProvider.java',
+                'TemporalPlantColorProvider.java',
+                'SleepMixin.java',
+                'TimeDistortionEventHandler.java',
+                // 26.2: StructureProcessor became an interface, StructureProcessorType<P>
+                // wrapper removed (Registries.STRUCTURE_PROCESSOR now registers MapCodec
+                // directly) - not needed by 26.1.2
+                'CopyFluidLevelProcessor.java',
+                // 26.3: ComposterBlock.COMPOSTABLES removed; composting is now a
+                // per-item DataComponent set at construction time (see ModComposting.java)
+                'ModComposting.java',
+                // 26.4: Slot takes a Slot.Section, ChunkGenerator.getBaseHeight became
+                // getFirstFreeHeight and Mth.clamp was removed
+                'WatchmakerChestMenu.java',
+                'StructureFoundationFiller.java',
+                'TimeGuardianRangedAttackGoal.java'
+            ]
+            return excludedFiles.contains(element.file.name)
+        }
+        resources {
+            srcDir '../shared-1.21.5+/src/main/resources'
+            srcDir '../shared-1.21.2+/src/main/resources'
+            srcDir '../shared-1.21.1+/src/main/resources'
+            srcDir '../shared/src/main/resources'
+            // 26.1.2+: NeoForge's LootModifierManager no longer reads a replace/entries
+            // manifest; it folder-scans every JSON under data/*/loot_modifiers/ and decodes
+            // each directly via a "type"-dispatch codec. The old manifest file has no "type"
+            // key and gets swept into that scan, so it now fails to parse. The mod's actual
+            // modifier (data/chronodawn/loot_modifiers/grass_time_wheat_seed.json) is already
+            // discovered by the folder scan on its own, so the manifest is obsolete here.
+            exclude 'data/forge/loot_modifiers/global_loot_modifiers.json'
+            exclude 'data/neoforge/loot_modifiers/global_loot_modifiers.json'
+            // 26.3: BlockState references changed from {"Name": ..., "Properties": ...} to
+            // a bare string or {"id": ..., "properties": ...}, Feature is no longer generic
+            // (no more {"type":..,"config":{...}} wrapper, and the datapack directory moved
+            // from worldgen/configured_feature to worldgen/feature), and several state
+            // provider/placement modifier type ids dropped their "_state_provider"/
+            // "_provider" suffix. This version keeps its own fixed copies of the shared
+            // processor_list and configured_feature files. Only exclude the shared copies
+            // (not this version's own src/main/resources copies).
+            // 26.3 also renamed the recipe_unlocked criterion's "recipe" key to "recipes", so
+            // the shared advancement/recipes files are replaced by this version's own copies.
+            // Loot tables likewise: 26.3 drops the plural "conditions"/"functions" keys (silently
+            // ignored, which made every conditional drop unconditional) in favor of a single
+            // "condition" and "modifier", and renames the "condition"/"function" type keys to "type".
+            filter.exclude { element ->
+                def path = element.file.absolutePath.replace('\\', '/')
+                def isWorldgenPack = path.contains('common/shared/') || path.contains('common/shared-1.21.1+/') || path.contains('common/shared-1.21.5+/')
+                isWorldgenPack && (
+                    path.contains('data/chronodawn/worldgen/processor_list/')
+                    || path.contains('data/chronodawn/worldgen/configured_feature/')
+                    || path.contains('data/chronodawn/worldgen/placed_feature/')
+                    || path.contains('data/chronodawn/advancement/recipes/')
+                    || path.contains('data/chronodawn/loot_table/')
+                    || path.contains('data/chronodawn/loot_modifiers/')
+                    || path.contains('data/minecraft/loot_table/')
+                )
+            }
+            // 26.4 rejects a multi_noise biome list in which two different biomes with the same
+            // offset overlap in every noise parameter. Ancient Forest and Swamp overlap near the
+            // coast (temperature 0.3-0.5, humidity 0.5-1.0, continentalness 0.03-0.3), where older
+            // versions picked whichever entry the climate search reached first. This version's
+            // copy gives Ancient Forest a one-step offset (0.0001) so Swamp wins that region and
+            // nothing else moves.
+            filter.exclude { element ->
+                def path = element.file.absolutePath.replace('\\', '/')
+                path.contains('common/shared/') && path.endsWith('data/chronodawn/dimension/chronodawn.json')
+            }
+            // 26.3 renamed the model element key "shade": false to "shade_direction_override": "up".
+            // The old key is silently ignored, so these three models keep their own copies.
+            filter.exclude { element ->
+                def path = element.file.absolutePath.replace('\\', '/')
+                path.contains('common/shared/') && path.contains('assets/chronodawn/models/block/') && (
+                    element.file.name == 'time_crystal_block.json'
+                    || element.file.name == 'tinted_cross.json'
+                    || element.file.name == 'frozen_time_ice.json'
+                )
+            }
+        }
+    }
+    test {
+        java {
+            srcDir '../shared/src/test/java'
+            // 26.3: NbtTemplateConfiguration was folded into the NbtTemplateFeature record, so
+            // this version keeps its own equivalent test (src/test/java/.../NbtTemplateFeatureCodecTest).
+            filter.exclude { element ->
+                element.file.absolutePath.replace('\\', '/').contains('common/shared/')
+                    && element.file.name == 'NbtTemplateConfigurationCodecTest.java'
+            }
+        }
+    }
+}
+
+// Set version info as Java system property at runtime (for compat handlers)
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ["-Achronodawn.minecraft.version=${project.ext.minecraft_version}"]
+    // Read at configuration time: Task.project is deprecated during execution.
+    def minecraftVersion = project.ext.minecraft_version
+    doFirst {
+        System.setProperty('chronodawn.minecraft.version', minecraftVersion as String)
+    }
+}
+
+// Run NBT conversion before processing resources
+processResources.dependsOn nbtStructures
+
+// Expand pack_format variables in pack.mcmeta
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    inputs.property 'pack_format', project.ext.pack_format
+    inputs.property 'pack_format_min', project.ext.pack_format_min
+    inputs.property 'pack_format_max', project.ext.pack_format_max
+
+    // Read at configuration time: Task.project is deprecated during execution.
+    def packFormat = project.ext.pack_format
+    def packFormatMin = project.ext.pack_format_min
+    def packFormatMax = project.ext.pack_format_max
+    filesMatching('pack.mcmeta') {
+        expand 'pack_format': packFormat,
+               'pack_format_min': packFormatMin,
+               'pack_format_max': packFormatMax
+    }
+}
+
+tasks.test {
+    useJUnitPlatform()
+
+    // Pass Minecraft version to tests for multi-version resource path resolution
+    systemProperty 'chronodawn.minecraft.version', project.ext.minecraft_version
+    // Pass source directory for source-parsing based resource validation tests
+    systemProperty 'chronodawn.source.dir', file('src/main/java').absolutePath
+    systemProperty 'chronodawn.project.root', rootProject.projectDir.absolutePath
+}
+
+// Set duplicates strategy for sourcesJar to avoid conflicts
+// Also ensure NBT conversion runs before sourcesJar
+tasks.named('sourcesJar') {
+    dependsOn nbtStructures
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
