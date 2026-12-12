@@ -20,11 +20,9 @@ package com.chronodawn.neoforge;
 import com.chronodawn.ChronoDawn;
 import com.chronodawn.entities.bosses.*;
 import com.chronodawn.entities.mobs.*;
-import com.chronodawn.neoforge.client.ChronoDawnClientNeoForge;
 import com.chronodawn.neoforge.event.OverlayPackFinder;
 import com.chronodawn.neoforge.gametest.ChronoDawnGameTestsNeoForge;
 import com.chronodawn.neoforge.registry.ModLootModifiers;
-import com.chronodawn.neoforge.registry.ModParticles;
 import com.chronodawn.registry.ModComposting;
 import com.chronodawn.registry.ModEntities;
 import com.chronodawn.registry.ModItems;
@@ -36,7 +34,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -63,13 +60,10 @@ public class ChronoDawnNeoForge {
         // and the client receiver only when env is CLIENT.
         com.chronodawn.network.ModNetworking.register();
 
-        // Register particle types (NeoForge-specific)
-        ModParticles.register(modEventBus);
-
-        // 26.4: client particle providers are registered through a DeferredRegister, which needs the mod bus
-        if (FMLEnvironment.getDist().isClient()) {
-            ChronoDawnClientNeoForge.registerParticleProviders(modEventBus);
-        }
+        // 26.4: the NeoForge-only particle type chronodawn:chronodawn_portal (neoforge/base
+        // registry/ModParticles) is not registered here. Nothing spawns it and it has no provider,
+        // and 26.4 crashes the client on a particle type without a provider. The particles in use
+        // come from the common ModParticles.
 
         // Register loot modifiers (NeoForge-specific)
         ModLootModifiers.register(modEventBus);

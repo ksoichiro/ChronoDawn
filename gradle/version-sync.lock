@@ -453,7 +453,7 @@ common/*/src/main/java/com/chronodawn/items/tools/SpatiallyLinkedPickaxeItem.jav
 common/*/src/main/java/com/chronodawn/items/tools/SpatiallyLinkedPickaxeTier.java = 1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
 common/*/src/main/java/com/chronodawn/items/tools/TimeClockItem.java = 1.20.1,1.21.1 | 1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8 | 1.21.9,1.21.10 | 1.21.11 | 26.1.2,26.2,26.3,26.4
 common/*/src/main/java/com/chronodawn/mixin/AnvilMenuMixin.java = 1.20.1 | 1.21.1 | 1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
-common/*/src/main/java/com/chronodawn/mixin/ChronoShieldBlockingMixin.java = 1.20.1 | 1.21.1,1.21.2,1.21.4 | 1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
+common/*/src/main/java/com/chronodawn/mixin/ChronoShieldBlockingMixin.java = 1.20.1 | 1.21.1,1.21.2,1.21.4 | 1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3 | 26.4
 common/*/src/main/java/com/chronodawn/mixin/ChronoShieldDamageMixin.java = 1.20.1 | 1.21.1 | 1.21.2,1.21.4 | 1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
 common/*/src/main/java/com/chronodawn/mixin/ChronoShieldEffectInterceptorMixin.java = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2,26.3,26.4
 common/*/src/main/java/com/chronodawn/mixin/FreezeTopLayerMixin.java = 26.1.2,26.2 | 26.3 | 26.4
@@ -1114,9 +1114,9 @@ common/*/src/main/resources/data/chronodawn/worldgen/configured_feature/swamp_mu
 common/*/src/main/resources/data/chronodawn/worldgen/configured_feature/swamp_pond.json = 1.20.1 | 26.1.2,26.2
 common/*/src/main/resources/data/chronodawn/worldgen/configured_feature/temporal_moss_grotto.json = 1.20.1 | 26.1.2,26.2
 common/*/src/main/resources/data/chronodawn/worldgen/configured_feature/temporal_moss_grotto_vegetation.json = 26.1.2,26.2
-common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/chunk_surface_level.json = 26.3,26.4
+common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/chunk_surface_level.json = 26.3 | 26.4
 common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/depth.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
-common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/final_density.json = 26.3,26.4
+common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/final_density.json = 26.3 | 26.4
 common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/offset.json = 1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/preliminary_surface_level.json = 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/density_function/terrain/relief.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
@@ -1216,11 +1216,11 @@ common/*/src/main/resources/data/chronodawn/worldgen/feature/time_wheat_block.js
 common/*/src/main/resources/data/chronodawn/worldgen/feature/timeless_mushroom_block.json = 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/feature/upside_down_tree.json = 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/feature/watchmaker_camp.json = 26.3,26.4
-common/*/src/main/resources/data/chronodawn/worldgen/material_rule/chronodawn.json = 26.3,26.4
+common/*/src/main/resources/data/chronodawn/worldgen/material_rule/chronodawn.json = 26.3 | 26.4
 common/*/src/main/resources/data/chronodawn/worldgen/noise/relief/hills.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/noise/relief/massif.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/noise/relief/ridge.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
-common/*/src/main/resources/data/chronodawn/worldgen/noise_settings/chronodawn.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8 | 1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3,26.4
+common/*/src/main/resources/data/chronodawn/worldgen/noise_settings/chronodawn.json = 1.20.1,1.21.1,1.21.2,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8 | 1.21.9,1.21.10,1.21.11,26.1.2,26.2 | 26.3 | 26.4
 common/*/src/main/resources/data/chronodawn/worldgen/placed_feature/ancient_fallen_log_placed.json = 26.1.2,26.2 | 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/placed_feature/ancient_time_wood_tree.json = 26.3,26.4
 common/*/src/main/resources/data/chronodawn/worldgen/placed_feature/ancient_time_wood_tree_dense.json = 26.3,26.4

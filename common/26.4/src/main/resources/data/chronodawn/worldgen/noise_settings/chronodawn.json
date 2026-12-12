@@ -1,5 +1,4 @@
 {
-  "default_block": "chronodawn:temporal_stone",
   "default_fluid": {
     "id": "minecraft:water",
     "properties": {

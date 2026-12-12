@@ -19,21 +19,19 @@ import com.chronodawn.registry.ModBlocks;
 import com.chronodawn.registry.ModEntities;
 import com.chronodawn.registry.ModFluids;
 import com.chronodawn.registry.ModParticles;
-import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
-import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.minecraft.client.particle.FlameParticle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
@@ -607,67 +605,46 @@ public class ChronoDawnClientNeoForge {
     /**
      * Register particle providers for custom particles.
      *
-     * 26.4: RegisterParticleProvidersEvent was removed. Providers are entries of a vanilla client registry,
-     * and sprite-set providers must go through NeoForge's DependentDeferredRegister so that the sprite set
-     * is bound. It is registered from the mod constructor because a DeferredRegister needs the mod bus.
+     * 26.4: RegisterParticleProvidersEvent was removed. Providers are entries of the vanilla
+     * particle_provider client registry, keyed by the particle type id. They are added through
+     * RegisterEvent, the same way as the entity renderers above.
      *
-     * @param modEventBus The mod event bus
+     * @param event The registration event (only the particle_provider registry is handled)
      */
-    public static void registerParticleProviders(IEventBus modEventBus) {
-        DependentDeferredRegister.ParticleProviders event =
-            DependentDeferredRegister.createParticleProviders(ChronoDawn.MOD_ID);
-        // Register ChronoDawn portal particle provider
-        event.registerSpriteRegistration(
-            particleType(ModParticles.CHRONO_DAWN_PORTAL),
-            ChronoDawnPortalParticle.Provider::new
-        );
+    @SubscribeEvent
+    public static void onRegisterParticleProviders(RegisterEvent event) {
+        event.register(ClientRegistries.PARTICLE_PROVIDER, helper -> {
+            // Register ChronoDawn portal particle provider
+            registerSpriteParticle(helper, ModParticles.CHRONO_DAWN_PORTAL.get(), ChronoDawnPortalParticle.Provider::new);
 
-        // Register Chrono Shield Echo particle provider (Time Echo visualization)
-        event.registerSpriteRegistration(
-            particleType(ModParticles.CHRONO_SHIELD_ECHO),
-            ChronoShieldEchoParticle.Provider::new
-        );
+            // Register Chrono Shield Echo particle provider (Time Echo visualization)
+            registerSpriteParticle(helper, ModParticles.CHRONO_SHIELD_ECHO.get(), ChronoShieldEchoParticle.Provider::new);
 
-        // Register Time Torch flame particle providers (vanilla flame behavior, recolored sprites)
-        event.registerSpriteRegistration(
-            particleType(ModParticles.PURPLE_TIME_TORCH_FLAME),
-            FlameParticle.Provider::new
-        );
-        event.registerSpriteRegistration(
-            particleType(ModParticles.ORANGE_TIME_TORCH_FLAME),
-            FlameParticle.Provider::new
-        );
-        event.registerSpriteRegistration(
-            particleType(ModParticles.PINK_TIME_TORCH_FLAME),
-            FlameParticle.Provider::new
-        );
+            // Register Time Torch flame particle providers (vanilla flame behavior, recolored sprites)
+            registerSpriteParticle(helper, ModParticles.PURPLE_TIME_TORCH_FLAME.get(), FlameParticle.Provider::new);
+            registerSpriteParticle(helper, ModParticles.ORANGE_TIME_TORCH_FLAME.get(), FlameParticle.Provider::new);
+            registerSpriteParticle(helper, ModParticles.PINK_TIME_TORCH_FLAME.get(), FlameParticle.Provider::new);
 
-        // Register leaf particle providers (falling, rising, and night-only glowing petals)
-        event.registerSpriteRegistration(
-            particleType(ModParticles.TIME_WOOD_LEAF),
-            sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.FALLING)
-        );
-        event.registerSpriteRegistration(
-            particleType(ModParticles.ANCIENT_TIME_WOOD_LEAF),
-            sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.RISING)
-        );
-        event.registerSpriteRegistration(
-            particleType(ModParticles.DARK_TIME_WOOD_LEAF),
-            sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.FALLING)
-        );
-        event.registerSpriteRegistration(
-            particleType(ModParticles.NIGHT_BLOSSOM_PETAL),
-            sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.GLOWING_FALLING)
-        );
-
-        event.register(modEventBus);
+            // Register leaf particle providers (falling, rising, and night-only glowing petals)
+            registerSpriteParticle(helper, ModParticles.TIME_WOOD_LEAF.get(),
+                sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.FALLING));
+            registerSpriteParticle(helper, ModParticles.ANCIENT_TIME_WOOD_LEAF.get(),
+                sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.RISING));
+            registerSpriteParticle(helper, ModParticles.DARK_TIME_WOOD_LEAF.get(),
+                sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.FALLING));
+            registerSpriteParticle(helper, ModParticles.NIGHT_BLOSSOM_PETAL.get(),
+                sprites -> new TimeLeafParticle.Provider(sprites, TimeLeafParticle.Motion.GLOWING_FALLING));
+        });
         ChronoDawn.LOGGER.debug("Registered particle providers for NeoForge");
     }
 
-    private static <O extends ParticleOptions> DeferredHolder<ParticleType<?>, ParticleType<O>> particleType(
-        RegistrySupplier<? extends ParticleType<O>> supplier
+    private static <O extends ParticleOptions> void registerSpriteParticle(
+        RegisterEvent.RegisterHelper<ParticleProvider<?>> helper,
+        ParticleType<O> type,
+        ParticleResources.SpriteParticleRegistration<O> registration
     ) {
-        return DeferredHolder.create(Registries.PARTICLE_TYPE, supplier.getId());
+        helper.register(BuiltInRegistries.PARTICLE_TYPE.getKey(type),
+            ParticleResources.instantiateSpriteParticleRegistration(type, registration));
     }
 
     /**

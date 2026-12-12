@@ -1,5 +1,6 @@
 package com.chronodawn.entities.mobs;
 
+import com.chronodawn.entities.EffectRefusingMob;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -41,7 +42,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
  * Reference: spec.md (FR-026, FR-027)
  * Task: T202 [P] [US1] Create Clockwork Sentinel entity
  */
-public class ClockworkSentinelEntity extends Monster {
+public class ClockworkSentinelEntity extends Monster implements EffectRefusingMob {
     public ClockworkSentinelEntity(EntityType<? extends ClockworkSentinelEntity> entityType, Level level) {
         super(entityType, level);
         this.xpReward = 10; // Higher XP reward due to immunity and difficulty
@@ -94,8 +95,10 @@ public class ClockworkSentinelEntity extends Monster {
      * Slowness, ambient or otherwise.
      */
     // 26.4: LivingEntity.canBeAffected is final, so the immunity check moved to the two entry points
-    // that call it (addEffect and forceAddEffect).
-    private boolean isImmuneToEffect(net.minecraft.world.effect.MobEffectInstance effect) {
+    // that call it (addEffect and forceAddEffect). EffectRefusingMob exposes it to callers that
+    // check before moving an effect.
+    @Override
+    public boolean refusesEffect(net.minecraft.world.effect.MobEffectInstance effect) {
         return effect.getEffect() == net.minecraft.world.effect.MobEffects.SLOWNESS
             && this.is(com.chronodawn.tags.ModEntityTypeTags.TIME_DISTORTION_IMMUNE);
     }
@@ -103,13 +106,13 @@ public class ClockworkSentinelEntity extends Monster {
     @Override
     public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect,
                              net.minecraft.world.entity.Entity source) {
-        return !isImmuneToEffect(effect) && super.addEffect(effect, source);
+        return !refusesEffect(effect) && super.addEffect(effect, source);
     }
 
     @Override
     public void forceAddEffect(net.minecraft.world.effect.MobEffectInstance effect,
                                net.minecraft.world.entity.Entity source) {
-        if (!isImmuneToEffect(effect)) {
+        if (!refusesEffect(effect)) {
             super.forceAddEffect(effect, source);
         }
     }

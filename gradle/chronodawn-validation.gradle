@@ -476,6 +476,31 @@ tasks.register('validateEraJsonFormat') {
             }
         }
 
+        // 26.4 worldgen: noise_settings lost 'default_block' and the game ignores it without
+        // an error, so every block the material rule does not place becomes air (whole
+        // valleys went hollow). The material rule must end with an unconditional block rule
+        // instead. 'minecraft:interpolated' density functions became 'minecraft:upscale'.
+        // Add each new version root here.
+        ['common/26.4'].each { String rootRel ->
+            def worldgenDir = file("${rootProject.projectDir}/${rootRel}/src/main/resources/data/chronodawn/worldgen")
+            if (!worldgenDir.exists()) return
+            fileTree(dir: worldgenDir, includes: ['noise_settings/**/*.json', 'density_function/**/*.json']).each { File f ->
+                def rel = rootProject.projectDir.toPath().relativize(f.toPath()).toString()
+                checked++
+                def text = f.text
+                if (text.contains('"minecraft:interpolated"')) {
+                    errors << "${rel}: 'minecraft:interpolated' was removed in 26.4 (use 'minecraft:upscale' with x/y/z cell_size and mode)"
+                }
+                if (f.path.contains('/noise_settings/')) {
+                    def json
+                    try { json = jsonSlurper.parseText(text) } catch (Exception e) { return }
+                    if (json instanceof Map && json.containsKey('default_block')) {
+                        errors << "${rel}: 'default_block' is ignored since 26.4 (end the material_rule sequence with a minecraft:block rule)"
+                    }
+                }
+            }
+        }
+
         if (errors.isEmpty()) {
             logger.lifecycle("Era JSON format validation passed: ${checked} JSON files (recipe/advancement/loot_table) match their era format.")
         } else {

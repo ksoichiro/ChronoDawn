@@ -80,6 +80,8 @@ sourceSets {
                 'BossRoomDoorBlockEntity.java',
                 'TimeWheatBaleBlock.java',
                 'TimeDistortionEffect.java',
+                // 26.4: canBeAffected cannot see the Sentinel/Colossus Slowness refusal (EffectRefusingMob)
+                'UnstablePocketWatchSwapHandler.java',
                 'ReversedResonance.java',
                 'PortalRegistry.java',
                 'PortalRegistryData.java',
@@ -176,6 +178,16 @@ sourceSets {
                     || path.contains('data/chronodawn/loot_modifiers/')
                     || path.contains('data/minecraft/loot_table/')
                 )
+            }
+            // 26.4 rejects a multi_noise biome list in which two different biomes with the same
+            // offset overlap in every noise parameter. Ancient Forest and Swamp overlap near the
+            // coast (temperature 0.3-0.5, humidity 0.5-1.0, continentalness 0.03-0.3), where older
+            // versions picked whichever entry the climate search reached first. This version's
+            // copy gives Ancient Forest a one-step offset (0.0001) so Swamp wins that region and
+            // nothing else moves.
+            filter.exclude { element ->
+                def path = element.file.absolutePath.replace('\\', '/')
+                path.contains('common/shared/') && path.endsWith('data/chronodawn/dimension/chronodawn.json')
             }
             // 26.3 renamed the model element key "shade": false to "shade_direction_override": "up".
             // The old key is silently ignored, so these three models keep their own copies.

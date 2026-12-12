@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import java.util.Optional;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -32,15 +33,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ChronoShieldBlockingMixin {
 
     @Inject(
-        method = "applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)F",
+        method = "applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Ljava/util/Optional;",
         at = @At("RETURN")
     )
     private void chronodawn$onShieldBlockSuccess(
             ServerLevel level,
             DamageSource source,
             float amount,
-            CallbackInfoReturnable<Float> cir) {
-        Float blocked = cir.getReturnValue();
+            CallbackInfoReturnable<Optional<Float>> cir) {
+        // 26.4: applyItemBlocking returns Optional<Float>, empty when the shield did not block
+        Optional<Float> result = cir.getReturnValue();
+        Float blocked = result == null ? null : result.orElse(null);
         if (blocked == null || blocked <= 0.0F) {
             return; // shield did not absorb anything (e.g. bypassed, wrong angle, no component)
         }

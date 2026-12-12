@@ -1,5 +1,6 @@
 package com.chronodawn.entities.bosses;
 
+import com.chronodawn.entities.EffectRefusingMob;
 import com.chronodawn.api.event.BossDefeatedEvents;
 import com.chronodawn.ChronoDawn;
 import com.chronodawn.registry.ModSounds;
@@ -65,7 +66,7 @@ import net.minecraft.world.level.Level;
  * Reference: research.md (Boss 2: Clockwork Colossus)
  * Task: T235 [P] Additional Bosses - Clockwork Colossus
  */
-public class ClockworkColossusEntity extends Monster implements RangedAttackMob {
+public class ClockworkColossusEntity extends Monster implements RangedAttackMob, EffectRefusingMob {
     // Boss bar for tracking health
     private final ServerBossEvent bossEvent = new ServerBossEvent(
         this.getUUID(),
@@ -523,8 +524,10 @@ public class ClockworkColossusEntity extends Monster implements RangedAttackMob 
     }
 
     // 26.4: LivingEntity.canBeAffected is final, so the immunity check moved to the two entry points
-    // that call it (addEffect and forceAddEffect).
-    private boolean isImmuneToEffect(MobEffectInstance effect) {
+    // that call it (addEffect and forceAddEffect). EffectRefusingMob exposes it to callers that
+    // check before moving an effect.
+    @Override
+    public boolean refusesEffect(MobEffectInstance effect) {
         // Immune to Time Effects (Slowness from Time Clock, Time Arrow, Time Distortion)
         // Allow self-applied Speed buff but block external Slowness
         return effect.getEffect() == MobEffects.SLOWNESS;
@@ -532,12 +535,12 @@ public class ClockworkColossusEntity extends Monster implements RangedAttackMob 
 
     @Override
     public boolean addEffect(MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
-        return !isImmuneToEffect(effect) && super.addEffect(effect, source);
+        return !refusesEffect(effect) && super.addEffect(effect, source);
     }
 
     @Override
     public void forceAddEffect(MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
-        if (!isImmuneToEffect(effect)) {
+        if (!refusesEffect(effect)) {
             super.forceAddEffect(effect, source);
         }
     }
