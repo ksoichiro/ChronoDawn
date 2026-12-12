@@ -155,9 +155,9 @@ tasks.register('validateRecipeUnlockAdvancements') {
         def errors = []
 
         // Each resource root that holds recipes, paired with the advancement
-        // roots that may host the unlock file. 26.3 keeps its own full copy of
-        // the advancements in its data schema, so the shared 1.21.2+ recipes
-        // are checked against it separately.
+        // roots that may host the unlock file. 26.3 and 26.4 keep their own full
+        // copies of the advancements in their data schema, so the shared 1.21.2+
+        // recipes are checked against each separately.
         def recipeRoots = [
             [recipeDir: 'common/1.20.1/src/main/resources/data/chronodawn/recipes',
              advancementDirs: ['common/1.20.1/src/main/resources/data/chronodawn/advancements/recipes']],
@@ -170,6 +170,8 @@ tasks.register('validateRecipeUnlockAdvancements') {
              advancementDirs: ['common/shared-1.21.1+/src/main/resources/data/chronodawn/advancement/recipes']],
             [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
              advancementDirs: ['common/26.3/src/main/resources/data/chronodawn/advancement/recipes']],
+            [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
+             advancementDirs: ['common/26.4/src/main/resources/data/chronodawn/advancement/recipes']],
         ]
 
         int checked = 0
@@ -316,6 +318,7 @@ tasks.register('validateEraJsonFormat') {
             'common/26.1.2': 'modern',
             'common/26.2': 'modern',
             'common/26.3': 'modern',
+            'common/26.4': 'modern',
         ]
 
         // Recipe ingredient shape has three tiers, not two: 1.20.1 and 1.21.1
@@ -326,7 +329,7 @@ tasks.register('validateEraJsonFormat') {
             'common/shared-1.21.2+', 'common/shared-1.21.5+', 'common/1.21.2',
             'common/1.21.4', 'common/1.21.5', 'common/1.21.6', 'common/1.21.7',
             'common/1.21.8', 'common/1.21.9', 'common/1.21.10', 'common/1.21.11',
-            'common/26.1.2', 'common/26.2', 'common/26.3',
+            'common/26.1.2', 'common/26.2', 'common/26.3', 'common/26.4',
         ] as Set
 
         int checked = 0

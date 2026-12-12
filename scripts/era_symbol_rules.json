@@ -36,6 +36,24 @@
       "pattern": "\\bnet\\.minecraft\\.world\\.entity\\.animal\\.fish\\.WaterAnimal\\b",
       "before": "1.21.11",
       "message": "WaterAnimal is in net.minecraft.world.entity.animal before 1.21.11"
+    },
+    {
+      "id": "sound-type-since-26.4",
+      "pattern": "\\bnet\\.minecraft\\.world\\.level\\.block\\.SoundType\\b",
+      "since": "26.4",
+      "message": "SoundType was removed in 26.4. Block sounds are data-driven: use net.minecraft.world.level.block.sounds.BlockSoundSets"
+    },
+    {
+      "id": "block-sound-sets-before-26.4",
+      "pattern": "\\bnet\\.minecraft\\.world\\.level\\.block\\.sounds\\.BlockSoundSets\\b",
+      "before": "26.4",
+      "message": "BlockSoundSets exists only on 26.4+. Use net.minecraft.world.level.block.SoundType here"
+    },
+    {
+      "id": "block-set-type-oak-since-26.4",
+      "pattern": "\\bBlockSetType\\.OAK\\b",
+      "since": "26.4",
+      "message": "BlockSetType.OAK was removed in 26.4. Use BlockSetType.DEFAULT_WOOD"
     }
   ]
 }

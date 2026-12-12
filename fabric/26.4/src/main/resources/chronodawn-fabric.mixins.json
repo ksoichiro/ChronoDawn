@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.chronodawn.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnvilMenuAccessor",
+    "ItemCraftRemainderAccessor",
+    "AnvilMenuMixin",
+    "ChronoShieldBlockingMixin",
+    "ChronoShieldDamageMixin",
+    "ChronoShieldEffectInterceptorMixin",
+    "PackRepositoryOverlayMixin",
+    "SleepMixin",
+    "StructureStartMixin",
+    "StructureMixin",
+    "StructureTemplateBlockAttachedFixMixin",
+    "FreezeTopLayerMixin",
+    "FolderRepositorySourceAccessor"
+  ],
+  "client": [
+    "client.AtmosphericFogEnvironmentMixin",
+    "client.ClientAdvancementsAccessor",
+    "client.GuiGraphicsShieldCdMixin",
+    "client.SkyColorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -81,7 +81,7 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed information.
 ## Requirements
 
 ### For Players
-- **Minecraft**: Java Edition 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.2, 26.2, or 26.3 (legacy Minecraft 1.20.1 is also supported)
+- **Minecraft**: Java Edition 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, or 26.4 (legacy Minecraft 1.20.1 is also supported)
 - **Mod Loader** (version depends on Minecraft version):
   - **For 1.21.1**: Fabric Loader 0.17.3+ with Fabric API 0.116.7+, OR NeoForge 21.1.209+
   - **For 1.21.2/1.21.3**: Fabric Loader 0.17.3+ with Fabric API, OR NeoForge 21.2.0-beta+/21.3.0-beta+
@@ -97,11 +97,12 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed information.
   - **For 26.1.2**: Fabric Loader 0.19.5+ with Fabric API 0.155.2+26.1.2+, OR NeoForge 26.1.2.103+
   - **For 26.2**: Fabric Loader 0.19.5+ with Fabric API 0.160.0+26.2+, OR NeoForge 26.2.0.82+
   - **For 26.3**: Fabric Loader 0.19.5+ with Fabric API 0.161.0+26.3+, OR NeoForge 26.3.0.89+
+  - **For 26.4**: Fabric Loader 0.20.1+ with Fabric API 0.169.3+26.4+, OR NeoForge 26.4.0.21-beta+
 - **Dependencies**:
-  - **Architectury API** 9.2.14+ (for 1.20.1, legacy), 13.0.8+ (for 1.21.1), 14.0.4+ (for 1.21.2/1.21.3), 15.0.1+ (for 1.21.4), 16.1.4+ (for 1.21.5), 17.0.6+ (for 1.21.6), 17.0.8+ (for 1.21.7/1.21.8), 18.0.3+ (for 1.21.9), 18.0.8+ (for 1.21.10), 19.0.1+ (for 1.21.11), 20.0.12+ (for 26.1.2), 21.1.9+ (for 26.2), or 22.0.4+ (for 26.3)
+  - **Architectury API** 9.2.14+ (for 1.20.1, legacy), 13.0.8+ (for 1.21.1), 14.0.4+ (for 1.21.2/1.21.3), 15.0.1+ (for 1.21.4), 16.1.4+ (for 1.21.5), 17.0.6+ (for 1.21.6), 17.0.8+ (for 1.21.7/1.21.8), 18.0.3+ (for 1.21.9), 18.0.8+ (for 1.21.10), 19.0.1+ (for 1.21.11), 20.0.12+ (for 26.1.2), 21.1.9+ (for 26.2), 22.0.4+ (for 26.3), or 23.1.2+ (for 26.4)
 
 ### For Developers
-- **Java Development Kit (JDK)**: 21 or higher (25+ required for 26.1.2/26.2/26.3)
+- **Java Development Kit (JDK)**: 21 or higher (25+ required for 26.1.2/26.2/26.3/26.4)
 - **IDE**: IntelliJ IDEA (recommended) or Eclipse
 - **Git**: For version control
 
@@ -131,7 +132,8 @@ Chrono Dawn supports multiple Minecraft versions from the same codebase:
 - **1.21.11**: NeoForge/Fabric (stable)
 - **26.1.2**: NeoForge/Fabric (stable)
 - **26.2**: NeoForge/Fabric (stable)
-- **26.3**: NeoForge/Fabric (current version, default)
+- **26.3**: NeoForge/Fabric (default development target)
+- **26.4**: NeoForge/Fabric (NeoForge 26.4 is still in beta)
 
 ### Build for Specific Minecraft Version
 
@@ -159,7 +161,7 @@ validation commands, see [Build Commands](docs/developer_guide.md#build-commands
 
 #### Build for All Versions (Release)
 ```bash
-# Build all release versions (1.20.1, 1.21.1, 1.21.2, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3)
+# Build all release versions (1.20.1, 1.21.1, 1.21.2, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, 26.4)
 # Note: 1.21.3 is excluded - the 1.21.2 JAR is compatible with 1.21.3
 ./gradlew buildAll
 
@@ -316,6 +318,7 @@ JAR files are named `chronodawn-<mod version>+<Minecraft version>-<loader>.jar`,
 | Minecraft | Fabric JAR | NeoForge JAR | Forge JAR |
 |-----------|------------|--------------|-----------|
 | 26.3 | `+26.3-fabric` | `+26.3-neoforge` | - |
+| 26.4 | `+26.4-fabric` | `+26.4-neoforge` | - |
 | 26.2 | `+26.2-fabric` | `+26.2-neoforge` | - |
 | 26.1.2 | `+26.1.2-fabric` | `+26.1.2-neoforge` | - |
 | 1.21.11 | `+1.21.11-fabric` | `+1.21.11-neoforge` | - |
@@ -365,7 +368,8 @@ ChronoDawn/
 │       └── src/main/resources/
 │           ├── data/chronodawn/     # Data packs (recipes, worldgen, structures)
 │           └── assets/chronodawn/   # Assets (textures, models, sounds)
-│   └── 26.3/                        # Common module for MC 26.3
+│   ├── 26.3/                        # Common module for MC 26.3
+│   └── 26.4/                        # Common module for MC 26.4
 ├── fabric/
 │   ├── base/                        # Shared Fabric sources
 │   ├── 1.20.1/                      # Fabric subproject for MC 1.20.1
@@ -381,7 +385,8 @@ ChronoDawn/
 │   ├── 1.21.11/                     # Fabric subproject for MC 1.21.11
 │   ├── 26.1.2/                      # Fabric subproject for MC 26.1.2
 │   ├── 26.2/                        # Fabric subproject for MC 26.2
-│   └── 26.3/                        # Fabric subproject for MC 26.3
+│   ├── 26.3/                        # Fabric subproject for MC 26.3
+│   └── 26.4/                        # Fabric subproject for MC 26.4
 ├── neoforge/
 │   ├── base/                        # Shared NeoForge sources
 │   ├── 1.21.1/                      # NeoForge subproject for MC 1.21.1
@@ -396,7 +401,8 @@ ChronoDawn/
 │   ├── 1.21.11/                     # NeoForge subproject for MC 1.21.11
 │   ├── 26.1.2/                      # NeoForge subproject for MC 26.1.2
 │   ├── 26.2/                        # NeoForge subproject for MC 26.2
-│   └── 26.3/                        # NeoForge subproject for MC 26.3
+│   ├── 26.3/                        # NeoForge subproject for MC 26.3
+│   └── 26.4/                        # NeoForge subproject for MC 26.4
 ├── forge/
 │   ├── base/                        # Shared Forge sources
 │   └── 1.20.1/                      # Forge subproject for MC 1.20.1 (legacy loader)
@@ -461,4 +467,4 @@ For issues, feature requests, or questions:
 
 ---
 
-**Developed for Minecraft Java Edition 1.21.1 / 1.21.2 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.6 / 1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3**
+**Developed for Minecraft Java Edition 1.21.1 / 1.21.2 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.6 / 1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4**

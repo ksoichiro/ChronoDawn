@@ -48,9 +48,10 @@ Chrono Dawn is a time-themed dimension mod that adds:
 
 ### Prerequisites
 
-- **Minecraft**: Java Edition 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.2, 26.2, or 26.3 (legacy Minecraft 1.20.1 is also supported)
+- **Minecraft**: Java Edition 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, or 26.4 (legacy Minecraft 1.20.1 is also supported)
 - **Mod Loader**: Choose ONE of the following:
   - **For 26.3**: Fabric Loader 0.19.5+ with Fabric API 0.161.0+26.3+, OR NeoForge 26.3.0.89+
+  - **For 26.4**: Fabric Loader 0.20.1+ with Fabric API 0.169.3+26.4+, OR NeoForge 26.4.0.21-beta+
   - **For 26.2**: Fabric Loader 0.19.5+ with Fabric API 0.160.0+26.2+, OR NeoForge 26.2.0.82+
   - **For 26.1.2**: Fabric Loader 0.19.5+ with Fabric API 0.155.2+26.1.2+, OR NeoForge 26.1.2.103+
   - **For 1.21.11**: Fabric Loader 0.17.3+ with Fabric API 0.141.3+, OR NeoForge 21.11.38-beta+
@@ -71,6 +72,7 @@ Download and install these mods alongside Chrono Dawn:
 
 1. **Architectury API** - Required for both loaders
    - Version 22.0.4+ for Minecraft 26.3
+   - Version 23.1.2+ for Minecraft 26.4
    - Version 21.1.9+ for Minecraft 26.2
    - Version 20.0.12+ for Minecraft 26.1.2
    - Version 19.0.1+ for Minecraft 1.21.11
@@ -88,7 +90,7 @@ Download and install these mods alongside Chrono Dawn:
 
 ### Installation Steps
 
-1. Install a supported Minecraft version (1.21.1 through 1.21.11, 26.1.2, 26.2, or 26.3, plus legacy 1.20.1)
+1. Install a supported Minecraft version (1.21.1 through 1.21.11, 26.1.2, 26.2, 26.3, or 26.4, plus legacy 1.20.1)
 2. Install your chosen mod loader (Fabric or NeoForge — or, for legacy Minecraft 1.20.1, Fabric or Forge)
 3. Download required dependencies:
    - **Architectury API** (required for both loaders)
