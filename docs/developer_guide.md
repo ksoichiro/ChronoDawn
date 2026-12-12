@@ -993,6 +993,27 @@ help:
   NeoForge POM requests, as the 26.3 jobs show, and twelve more Gradle homes
   of about 400 MB each would push the cache past the 10 GB limit.
 
+The content filter is now in place. The `allprojects` block in `build.gradle`
+gives every Maven Central repository, Loom's two included, a filter that
+excludes the mod-loader groups and their subgroups (`net.neoforged`,
+`net.fabricmc`, `net.minecraftforge`, `net.minecraft`, `com.mojang`,
+`dev.architectury`, `org.parchmentmc`, `me.shedaniel`, `com.blamejared`,
+`cpw.mods`, `de.oceanlabs`). `max-parallel` stays the next step if the nightly
+jobs still fail with 429 on these groups. Before adding a group to the filter,
+check that its own repository hosts every module the build uses from it.
+`net.neoforged` and `net.fabricmc` have a few modules on Central too (for
+example `net.neoforged:bus` and `net.fabricmc:mapping-io`), which is fine only
+because `maven.neoforged.net` and `maven.fabricmc.net` publish them as well. A
+group that only Central hosts must not be excluded. Verify a change with
+`./gradlew build -Ptarget_mc_version=<version> --refresh-dependencies --info`
+per version (`buildAll` does not pass `--refresh-dependencies` on to its
+per-version builds, so cached modules hide a wrong filter), and check that the
+log has no `repo.maven.apache.org` request for an excluded group. On 1.20.1
+such a build fails at `:common-1.20.1:remapJar` because `mappings-srg.tiny`
+is missing, with or without the filter. Dependency resolution has finished by
+then, so the log check still holds, and a build without
+`--refresh-dependencies` passes again afterwards.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared

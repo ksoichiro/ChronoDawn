@@ -59,6 +59,27 @@ architectury {
 allprojects {
     group = rootProject.maven_group
     version = rootProject.mod_version
+
+    // Keep mod-loader groups away from Maven Central. Loom adds Maven Central
+    // ahead of maven.neoforged.net and the other mod repositories, so Gradle
+    // asked Central for NeoForge POMs first. Central answers 404 for them, but
+    // under its rate limit it answers HTTP 429 and the resolution fails instead
+    // of moving on to the next repository. configureEach also covers the
+    // repositories Loom adds when it is applied. Exclude a group only when its
+    // own repository hosts every artifact the build uses: net.neoforged and
+    // net.fabricmc publish a few modules to Central as well, but also to their
+    // own repositories listed below.
+    repositories.withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.url?.host == 'repo.maven.apache.org') {
+            repo.content {
+                [
+                    'com\\.blamejared', 'com\\.mojang', 'cpw\\.mods', 'de\\.oceanlabs', 'dev\\.architectury',
+                    'me\\.shedaniel', 'net\\.fabricmc', 'net\\.minecraft', 'net\\.minecraftforge', 'net\\.neoforged',
+                    'org\\.parchmentmc',
+                ].each { excludeGroupByRegex("${it}(\\..+)?") }
+            }
+        }
+    }
 }
 
 subprojects {
