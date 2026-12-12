@@ -20,6 +20,7 @@ import com.chronodawn.registry.ModBlockEntities;
 import com.chronodawn.registry.ModBlocks;
 import com.chronodawn.registry.ModEntities;
 import com.chronodawn.registry.ModParticles;
+import com.chronodawn.registry.ModFluids;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
@@ -207,6 +208,11 @@ public class ChronoDawnClientFabric implements ClientModInitializer {
                 default -> {} // SOLID already handled above
             }
         }
+
+        // Fluids not registered here fall back to the solid layer and render opaque,
+        // unlike vanilla water.
+        BlockRenderLayerMap.putFluids(ChunkSectionLayer.TRANSLUCENT,
+            ModFluids.DECORATIVE_WATER.get(), ModFluids.DECORATIVE_WATER_FLOWING.get());
     }
 
     /**
