@@ -896,10 +896,14 @@ world within 5 minutes. No display required.
 ```
 
 The Fabric and NeoForge smoke tests use ports 25601 and 25602 respectively.
-Run them as separate Gradle invocations when a built NeoForge JAR matters:
-in one invocation both loaders transform the shared common module at the same
-time, and the NeoForge JAR once resolved `@ExpectPlatform` calls to the Fabric
-implementation.
+Both can run in one Gradle invocation. Architectury's transform task passes
+the target loader through JVM-wide system properties, so two transforms
+running at the same time once built a NeoForge JAR whose `@ExpectPlatform`
+calls went to the Fabric implementation. `gradle/expect-platform-check.gradle`
+now runs every transform task one at a time, and `build` of each loader
+project runs `verifyExpectPlatform`, which fails when an `@ExpectPlatform`
+class in the built JAR calls another loader's `Impl` class. `collectJars`
+runs the same check on `build/release/`.
 
 CI runs this for Fabric and NeoForge on 1.21.1 and 26.3 in the `prod-smoke`
 job of every pull request. When it fails, the job's last step prints the tail
