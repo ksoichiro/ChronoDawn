@@ -1,0 +1,35 @@
+{
+  "description": "Decorative water renders like vanilla water. A stone basin on a white platform holds decorative water on the left and vanilla water on the right, side by side.",
+  "steps": [
+    "execute in minecraft:overworld run forceload add 944 944 975 959",
+    {
+      "command": "execute in minecraft:overworld if loaded 950 200 950",
+      "match": "Test passed",
+      "await": true,
+      "timeout": 60
+    },
+    "execute in minecraft:overworld run fill 944 199 944 975 199 959 minecraft:white_concrete",
+    "execute in minecraft:overworld run fill 944 200 944 975 205 959 minecraft:air",
+    "execute in minecraft:overworld run fill 951 199 948 956 199 952 minecraft:stone",
+    "execute in minecraft:overworld run fill 958 199 948 963 199 952 minecraft:stone",
+    "execute in minecraft:overworld run fill 951 199 948 956 199 952 chronodawn:decorative_water",
+    "execute in minecraft:overworld run fill 958 199 948 963 199 952 minecraft:water",
+    "execute in minecraft:overworld run setblock 953 200 950 chronodawn:decorative_water",
+    {
+      "command": "execute in minecraft:overworld if block 953 199 950 chronodawn:decorative_water",
+      "match": "Test passed",
+      "check": "decorative-water-placed"
+    },
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "execute in minecraft:overworld run tp ${player} 957.5 203 958.5 180 35",
+    {
+      "settle": 60
+    },
+    {
+      "shot": "pools",
+      "note": "Left pool: decorative water with a small flowing column on top. Right pool: vanilla water. NG if the left pool is magenta-black, invisible, or a different color or texture from the right."
+    },
+    "execute in minecraft:overworld run forceload remove 944 944 975 959"
+  ]
+}
