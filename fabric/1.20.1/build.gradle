@@ -64,6 +64,15 @@ loom {
         accessWidenerPath = project(commonModule).loom.accessWidenerPath
     }
 
+    // This project and common-1.20.1 share one Loom mappings cache directory.
+    // With --refresh-dependencies, Loom wipes that directory again while
+    // setting up this project, which runs after common-1.20.1. common needs
+    // mappings-srg.tiny there because Forge is one of its platforms, so
+    // without this flag the file stays deleted and :common-1.20.1:remapJar
+    // fails. The flag only adds the srg namespace to the mappings file, so the
+    // remapped Fabric JAR does not change.
+    generateSrgTiny = true
+
     runs {
         client {
             client()
