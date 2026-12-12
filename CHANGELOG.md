@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Decorative Water placed from its creative bucket on Fabric for Minecraft
+  26.1.2 and later now looks like vanilla water instead of a magenta and black
+  missing texture.
 - Spawn eggs on Minecraft 1.21.5 and later no longer ship the vanilla egg and
   speckle textures. The mod now has its own egg shape and a spiral pattern,
   colored per mob as before.

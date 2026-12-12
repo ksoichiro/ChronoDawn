@@ -18,10 +18,12 @@ import com.chronodawn.items.ChronicleBookItem;
 import com.chronodawn.registry.ModBlockEntities;
 import com.chronodawn.registry.ModBlocks;
 import com.chronodawn.registry.ModEntities;
+import com.chronodawn.registry.ModFluids;
 import com.chronodawn.registry.ModParticles;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockTintsFactory;
@@ -33,6 +35,9 @@ import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.model.object.boat.BoatModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.particle.FlameParticle;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.core.BlockPos;
@@ -67,10 +72,32 @@ public class ChronoDawnClientFabric implements ClientModInitializer {
         registerEntityModelLayers();
         registerEntityRenderers();
         registerParticles();
+        registerFluidModels();
         // registerItemProperties(); // Removed in 1.21.4 - use Client Items model definitions
         registerChronicleDataLoader();
         registerChronicleBookHandler();
         registerPortalEffects();
+    }
+
+    /**
+     * Give Decorative Water the vanilla water textures and tint.
+     *
+     * 26.1.2: the fluid renderer looks up a FluidModel per Fluid, and a fluid without one
+     * renders with the missing texture. Earlier versions picked the water sprites for any
+     * non-lava fluid, so nothing had to be registered before. NeoForge registers its model in
+     * RegisterFluidModelsEvent.
+     */
+    private static void registerFluidModels() {
+        var unbaked = new FluidModel.Unbaked(
+            new Material(Identifier.withDefaultNamespace("block/water_still")),
+            new Material(Identifier.withDefaultNamespace("block/water_flow")),
+            new Material(Identifier.withDefaultNamespace("block/water_overlay")),
+            // Same tint source as vanilla water, so the biome water color applies
+            BlockTintSources.water()
+        );
+        // One call per fluid: Fabric API for 26.4 has no (still, flowing, model) overload.
+        FluidRenderingRegistry.register(ModFluids.DECORATIVE_WATER.get(), unbaked);
+        FluidRenderingRegistry.register(ModFluids.DECORATIVE_WATER_FLOWING.get(), unbaked);
     }
 
     /**
