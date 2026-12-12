@@ -10,6 +10,8 @@ import com.chronodawn.client.particle.ChronoDawnPortalParticle;
 import com.chronodawn.client.particle.ChronoShieldEchoParticle;
 import com.chronodawn.client.particle.TimeLeafParticle;
 import net.minecraft.client.particle.FlameParticle;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import com.chronodawn.client.renderer.*;
 import com.chronodawn.client.renderer.mobs.*;
@@ -20,6 +22,7 @@ import com.chronodawn.neoforge.registry.ModFluidTypes;
 import com.chronodawn.registry.ModBlockEntities;
 import com.chronodawn.registry.ModBlocks;
 import com.chronodawn.registry.ModEntities;
+import com.chronodawn.registry.ModFluids;
 import com.chronodawn.registry.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -60,7 +63,17 @@ public class ChronoDawnClientNeoForge {
         event.enqueueWork(() -> {
             registerBlockColors();
             registerItemProperties();
+            registerFluidRenderLayers();
         });
+    }
+
+    /**
+     * Put decorative water on the translucent layer like vanilla water. Fluids not in
+     * ItemBlockRenderTypes' fluid map fall back to the solid layer and render opaque.
+     */
+    private static void registerFluidRenderLayers() {
+        ItemBlockRenderTypes.setRenderLayer(ModFluids.DECORATIVE_WATER.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(ModFluids.DECORATIVE_WATER_FLOWING.get(), RenderType.translucent());
     }
 
     /**
