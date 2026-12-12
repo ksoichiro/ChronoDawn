@@ -1,5 +1,5 @@
 {
-  "description": "Decorative water renders like vanilla water. A stone basin on a white platform holds decorative water on the left and vanilla water on the right, side by side.",
+  "description": "Decorative water renders like vanilla water. A stone basin on a white platform holds decorative water on the left and vanilla water on the right, side by side. The area is then turned into a swamp, where both must take the biome water color.",
   "steps": [
     "execute in minecraft:overworld run forceload add 944 944 975 959",
     {
@@ -29,6 +29,17 @@
     {
       "shot": "pools",
       "note": "Left pool: decorative water with a small flowing column on top. Right pool: vanilla water. NG if the left pool is magenta-black, invisible, or a different color or texture from the right."
+    },
+    "execute in minecraft:overworld run fillbiome 944 192 944 975 207 959 minecraft:swamp",
+    {
+      "shot": "swamp-pools",
+      "note": "Same pools after the area is turned into a swamp. Both pools must have the same murky green-gray swamp water color. NG if the left pool stays bright blue while the right one turns green-gray.",
+      "expect": {
+        "colors": [
+          {"rgb": "#345494", "tolerance": 24, "max_ratio": 0.01},
+          {"rgb": "#44544c", "tolerance": 16, "min_ratio": 0.02}
+        ]
+      }
     },
     "execute in minecraft:overworld run forceload remove 944 944 975 959"
   ]
