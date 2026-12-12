@@ -33,6 +33,7 @@ import net.minecraft.client.particle.FlameParticle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -682,7 +683,8 @@ public class ChronoDawnClientNeoForge {
             new Material(Identifier.withDefaultNamespace("block/water_still")),
             new Material(Identifier.withDefaultNamespace("block/water_flow")),
             new Material(Identifier.withDefaultNamespace("block/water_overlay")),
-            state -> 0xFF3F76E4 // vanilla water tint
+            // Same tint source as vanilla water, so the biome water color applies
+            BlockTintSources.water()
         );
         // 26.4: register(Supplier, Unbaked) takes the fluid first
         event.register(ModFluids.DECORATIVE_WATER, unbaked);

@@ -21,6 +21,10 @@ import com.chronodawn.registry.ModParticles;
 import com.chronodawn.registry.ModEntities;
 import com.chronodawn.registry.ModFluids;
 import com.chronodawn.registry.ModItems;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.particle.FlameParticle;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -696,6 +700,12 @@ public class ChronoDawnClientNeoForge {
             public int getTintColor() {
                 // Use vanilla water color
                 return 0xFF3F76E4;
+            }
+
+            @Override
+            public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
+                // Same as vanilla water, so the biome water color applies in the world
+                return BiomeColors.getAverageWaterColor(getter, pos) | 0xFF000000;
             }
         }, ModFluidTypes.DECORATIVE_WATER_TYPE.get());
 

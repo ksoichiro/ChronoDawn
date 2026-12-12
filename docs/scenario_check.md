@@ -306,7 +306,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `chronicle-wayside-features` | Chronicle category and entry clicks, and the Wayside Features pages with the next page button |
 | `cairn-stone-tooltip` | The Cairn Stone tooltip (name and two lore lines) on hover |
 | `ultimate-artifact-tooltips` | The tooltips of the Chronoblade, Time Tyrant's Mail and Echoing Time Boots on hover |
-| `decorative-water-render` | Decorative Water is drawn with the vanilla water texture and color, next to a pool of vanilla water (an automatic check fails on missing-texture magenta) |
+| `decorative-water-render` | Decorative Water is drawn with the vanilla water texture and color, next to a pool of vanilla water, then again after `fillbiome` turns the area into a swamp, where both must take the swamp water color (an automatic check fails on missing-texture magenta) |
 | `echo-decoy-render` | The Temporal Echo decoy is drawn as a see-through copy with the owner's skin, from the front and from behind |
 | `echo-decoy-fade` | The decoy fades out over its last second (frozen with `tick freeze`, aged with `tick step`), and a decoy with no name is drawn with a default skin |
 | `echo-decoy-slim` | A decoy with a slim default skin is drawn with thin arms and one with a wide skin with normal arms, and a decoy standing in water is drawn upright (default skins picked with the `UUID` tag) |

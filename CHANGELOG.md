@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Decorative Water placed from its creative bucket on Minecraft 1.20.1 to
   1.21.11 is now see-through like vanilla water. It used to render as an
   opaque blue surface on Fabric, NeoForge and Forge.
+- Decorative Water on NeoForge and Forge now takes the biome water color, like
+  vanilla water. It used to stay the default bright blue in swamps and in the
+  Chrono Dawn biomes.
 - Spawn eggs on Minecraft 1.21.5 and later no longer ship the vanilla egg and
   speckle textures. The mod now has its own egg shape and a spiral pattern,
   colored per mob as before.
