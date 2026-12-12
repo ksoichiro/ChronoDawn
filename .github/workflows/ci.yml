@@ -180,7 +180,8 @@ jobs:
   # Fabric and NeoForge run in separate Gradle invocations for historical
   # reasons. Parallel Architectury transforms once made a JAR call the other
   # loader's @ExpectPlatform Impl. gradle/expect-platform-check.gradle now runs
-  # the transforms one at a time and verifyExpectPlatform checks each JAR.
+  # the transforms one at a time, and the build job's verifyExpectPlatform
+  # checks each JAR. This job does not run that check itself.
   # The server downloads Minecraft and the loader installers at run time and
   # accepts the Minecraft EULA (eula=true) on behalf of whoever runs the job.
   # Do not upload the server JAR, mappings or world data as artifacts.
