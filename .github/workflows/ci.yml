@@ -177,10 +177,10 @@ jobs:
   # Boots a real installer-provisioned dedicated server for each loader, so
   # Mixin remapping and injection problems that Loom's dev environment hides
   # fail the PR. Forge 1.20.1 is not supported.
-  # Fabric and NeoForge run in separate Gradle invocations on purpose. In one
-  # invocation both loaders transform the shared common module concurrently,
-  # and the NeoForge jar intermittently resolved @ExpectPlatform calls to the
-  # Fabric implementation (NoClassDefFoundError ...runtime.fabric.*Impl).
+  # Fabric and NeoForge run in separate Gradle invocations for historical
+  # reasons. Parallel Architectury transforms once made a JAR call the other
+  # loader's @ExpectPlatform Impl. gradle/expect-platform-check.gradle now runs
+  # the transforms one at a time and verifyExpectPlatform checks each JAR.
   # The server downloads Minecraft and the loader installers at run time and
   # accepts the Minecraft EULA (eula=true) on behalf of whoever runs the job.
   # Do not upload the server JAR, mappings or world data as artifacts.
