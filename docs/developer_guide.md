@@ -1038,6 +1038,22 @@ per version (`buildAll` does not pass `--refresh-dependencies` on to its
 per-version builds, so cached modules hide a wrong filter), and check that the
 log has no `repo.maven.apache.org` request for an excluded group.
 
+`ci.yml` from 2026-12-10 12:00 UTC to 2026-12-13 had 3 failed runs out of 35,
+all in `GameTest (1.21.1)` with HTTP 429 on
+`io/github/juuxel/unprotect/2.0.2/unprotect-2.0.2.pom` while configuring
+`:neoforge:generateDLIConfig`. Only Maven Central hosts `io.github.juuxel`, so
+the content filter cannot keep these requests away. The `build` job ran
+`:fabric:generateDLIConfig` but not the NeoForge one, and `setup-gradle`
+deletes the files a build did not use before it saves the Gradle home
+(`cache-cleanup: on-success`). The saved home never kept unprotect, and every
+`gametest` job, which restores it read only, asked Maven Central for it. The
+`build` job now also runs `:fabric:configureLaunch` and
+`:neoforge:configureLaunch`. They resolve the dev launch dependencies (DLI
+config, log4j config, remap classpath and Architectury transformer) without
+starting the game, and take about a second once the dependencies are cached.
+`./gradlew :neoforge:configureLaunch -Ptarget_mc_version=1.21.1
+--refresh-dependencies --info` shows the unprotect requests.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
