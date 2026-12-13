@@ -1054,11 +1054,12 @@ nightly `build` matrix now has `max-parallel: 4`, so at most 5 jobs (with
 The other failed job of that run, `1.20.1`, was not a download. The GameTest
 `time_well_returns_requeued_orphan_as_plain_item` failed: the item the well
 returned still had a pickup delay 12 ticks later. With no thrower the item is
-tossed in a random direction, about 4 blocks out of the shaft, and most likely
-landed in a chunk that is not entity-ticking at the random test position, where
-the delay never counts down (the Unstable Pocket Watch GameTest failed the same
-way). The log does not show the position. The test now moves the item back to
-the shaft and removes the water before it waits.
+tossed in a random direction, about 4 blocks out of the shaft, and can land in
+a chunk that is not entity-ticking at the random test position, where the delay
+never counts down (the Unstable Pocket Watch GameTest failed the same way). 300
+copies of the test failed 7 times on Fabric 1.20.1, each with the item just
+over the chunk border and not entity-ticking. The test now moves the item back
+to the shaft and removes the water before it waits, and 600 copies passed.
 
 `ci.yml` from 2026-12-10 12:00 UTC to 2026-12-13: 3 of 35 runs failed, all in
 `GameTest (1.21.1)` with HTTP 429 on
