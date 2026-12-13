@@ -1026,9 +1026,10 @@ gives every Maven Central repository, Loom's two included, a filter that
 excludes the mod-loader groups and their subgroups (`net.neoforged`,
 `net.fabricmc`, `net.minecraftforge`, `net.minecraft`, `com.mojang`,
 `dev.architectury`, `org.parchmentmc`, `me.shedaniel`, `com.blamejared`,
-`cpw.mods`, `de.oceanlabs`). `max-parallel` stays the next step if the nightly
-jobs still fail with 429 on these groups. Before adding a group to the filter,
-check that its own repository hosts every module the build uses from it.
+`cpw.mods`, `de.oceanlabs`). `max-parallel` was the next step if the nightly
+jobs still failed with 429, and was added later (below). Before adding a group
+to the filter, check that its own repository hosts every module the build uses
+from it.
 `net.neoforged` and `net.fabricmc` have a few modules on Central too (for
 example `net.neoforged:bus` and `net.fabricmc:mapping-io`), which is fine only
 because `maven.neoforged.net` and `maven.fabricmc.net` publish them as well. A
@@ -1037,6 +1038,36 @@ group that only Central hosts must not be excluded. Verify a change with
 per version (`buildAll` does not pass `--refresh-dependencies` on to its
 per-version builds, so cached modules hide a wrong filter), and check that the
 log has no `repo.maven.apache.org` request for an excluded group.
+
+The filter reached `main` on 2026-12-12. In the `nightly.yml` runs from
+2026-12-09 to 2026-12-11, 3 or 4 jobs failed each night with HTTP 429, most of
+them on the NeoForge POM. The 2026-12-12 run had one such job left,
+`26.1.2`, and no request for an excluded group. Its 429s were on modules that
+only Maven Central hosts (`org.lwjgl:lwjgl-bom`, `org.ow2:ow2`, `org.slf4j`,
+`com.google.guava` parents and others), 5.5 minutes after Gradle started, so
+the 6 tries ran out. `ci.yml` builds only 1.21.1 and 26.3, so the restored
+Gradle home misses what the other versions need, and every nightly job
+downloads it at the same time. The filter cannot cover these groups. The
+nightly `build` matrix now has `max-parallel: 4`, so at most 5 jobs (with
+`forge-gametest`) start together instead of 14.
+
+The other failed job of that run, `1.20.1`, was not a download. The GameTest
+`time_well_returns_requeued_orphan_as_plain_item` failed: the item the well
+returned still had a pickup delay 12 ticks later. With no thrower the item is
+tossed in a random direction, about 4 blocks out of the shaft, and can land in
+a chunk that is not entity-ticking at the random test position, where the delay
+never counts down (the Unstable Pocket Watch GameTest failed the same way). 300
+copies of the test failed 7 times on Fabric 1.20.1, each with the item just
+over the chunk border and not entity-ticking. The test now moves the item back
+to the shaft and removes the water before it waits, and 600 copies passed.
+
+`ci.yml` from 2026-12-10 12:00 UTC to 2026-12-13: 3 of 35 runs failed, all in
+`GameTest (1.21.1)` with HTTP 429 on
+`io/github/juuxel/unprotect/2.0.2/unprotect-2.0.2.pom` while configuring
+`:neoforge:generateDLIConfig`. The `build` job runs only
+`:fabric:generateDLIConfig`, so the Gradle home it saves most likely lacks the
+module, and each `gametest` job asks Maven Central for it. This is three days
+of data, not the full week asked for above.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified

@@ -640,9 +640,19 @@ public final class TimeWellTests {
             CompatGameTestHelper.fail(helper, "The returned item still carries the waiting tag");
             return;
         }
+        // With no thrower the item is tossed in a random direction, about 4 blocks out of the
+        // shaft. There it can sit in a chunk that is not entity-ticking at the random test
+        // position, where its pickup delay never counts down, so the test failed on some runs.
+        // Put it back where the shaft was, which other tests show to tick, and take the water
+        // away so the stone's ticker does not queue the risen item again.
+        helper.setBlock(WATER_POS, Blocks.AIR);
+        BlockPos rest = helper.absolutePos(WATER_POS);
+        returned.setPos(rest.getX() + 0.5, rest.getY(), rest.getZ() + 0.5);
+        returned.setDeltaMovement(Vec3.ZERO);
         helper.runAfterDelay(PICKUP_DELAY_WAIT_TICKS, () -> {
             if (returned.hasPickUpDelay()) {
-                CompatGameTestHelper.fail(helper, "The returned item still cannot be picked up");
+                CompatGameTestHelper.fail(helper, "The returned item still cannot be picked up, waiting tag="
+                    + TimeWellStoneBlock.isWaiting(returned));
                 return;
             }
             helper.succeed();
