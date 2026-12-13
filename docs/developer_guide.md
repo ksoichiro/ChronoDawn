@@ -1069,16 +1069,21 @@ to the shaft and removes the water before it waits, and 600 copies passed.
 module, and each `gametest` job asks Maven Central for it. This is three days
 of data, not the full week asked for above.
 
-The cause: `setup-gradle` deletes the files a build did not use
-before it saves the Gradle home (`cache-cleanup: on-success`), so unprotect was
-never kept, and only Maven Central hosts `io.github.juuxel`, so the content
-filter cannot keep these requests away. The `build` job now also runs
+A temporary `ls` step on a pull request confirmed it. The `GameTest (1.21.1)`
+job, which restored the `main` entry, had `io.github.juuxel/unprotect-modlauncher`
+but no `io.github.juuxel/unprotect`. `setup-gradle` deletes the files a build
+did not use before it saves the Gradle home (`cache-cleanup: on-success`), so
+unprotect was never kept. Only Maven Central hosts `io.github.juuxel`, so the
+content filter cannot keep these requests away. The 26.3 jobs have no
+`io.github.juuxel` at all and do not need it. The `build` job now also runs
 `:fabric:configureLaunch` and `:neoforge:configureLaunch`. They resolve the dev
 launch dependencies (DLI config, log4j config, remap classpath and Architectury
 transformer) without starting the game, and take about a second once the
 dependencies are cached. `./gradlew :neoforge:configureLaunch
 -Ptarget_mc_version=1.21.1 --refresh-dependencies --info` shows the unprotect
-requests.
+requests. On the same pull request the `Build and unit test (1.21.1)` job had
+both modules after the new tasks. Pull requests do not save the cache, so the
+first `gametest` run after the next push to `main` is the one to check.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified

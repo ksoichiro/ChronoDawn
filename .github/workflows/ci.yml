@@ -152,9 +152,6 @@ jobs:
         run: >-
           ./gradlew build :fabric:configureLaunch :neoforge:configureLaunch
           -Ptarget_mc_version=${{ matrix.mc }}
-      # TEMP diagnostic, removed before merge
-      - if: needs.changes.outputs.docs_only != 'true'
-        run: ls ~/.gradle/caches/modules-2/files-2.1/io.github.juuxel || echo "io.github.juuxel missing"
       # setup-gradle saves a new cache entry for every commit on main and never
       # removes the old ones, and an older commit's entry is not restored once a
       # newer one exists. Before the job's post step saves the new entry, delete
@@ -275,9 +272,6 @@ jobs:
           GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build
         with:
           cache-read-only: true
-      # TEMP diagnostic, removed before merge
-      - if: needs.changes.outputs.docs_only != 'true'
-        run: ls ~/.gradle/caches/modules-2/files-2.1/io.github.juuxel || echo "io.github.juuxel missing"
       # One loader per invocation, see the prod-smoke job for why.
       - if: needs.changes.outputs.docs_only != 'true'
         run: ./gradlew :fabric:runGameTest -Ptarget_mc_version=${{ matrix.mc }}
