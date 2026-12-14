@@ -154,7 +154,9 @@ A fluid needs client registration in every loader, and the shape changes at
 
 Comments are stripped before matching. The Fabric tint before 26.1.2 is not
 checked, because the fixes did not touch it. The text match cannot tell a
-render layer call that is never reached from one that runs.
+render layer call that is never reached from one that runs. On NeoForge only
+calls on the `RegisterFluidModelsEvent` parameter count as FluidModel
+registrations, but the `BlockTintSources.water()` match is file-wide.
 
 The check covers the four Decorative Water fixes of December 2026 (328139f8e,
 4e9257568, 54f15b9bc, 916f3d824).

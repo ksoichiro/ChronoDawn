@@ -1639,7 +1639,9 @@ tasks.register('validateLoaderFluidRegistration') {
                         }
                     }
                 } else {
-                    def callPattern = loader == 'fabric' ? 'FluidRenderingRegistry\\.register' : '\\w+\\.register'
+                    // NeoForge: only calls on the RegisterFluidModelsEvent parameter count, not any x.register(...)
+                    def eventVar = (client =~ /RegisterFluidModelsEvent\s+(\w+)\s*\)/).with { it.find() ? it.group(1) : null }
+                    def callPattern = loader == 'fabric' ? 'FluidRenderingRegistry\\.register' : "${eventVar ?: 'RegisterFluidModelsEvent'}\\.register"
                     def missing = fluids - named(client, callPattern)
                     if (missing) {
                         errors << "${where} does not register a FluidModel for ${missing.sort().join(', ')}"
