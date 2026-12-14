@@ -32,9 +32,9 @@ later) weigh more when choosing what to automate.
 | Worldgen and biome wiring (spawns, features, roots) | ~25 | ~72 | Unreleased | Partly covered by `validateData` and `validateEraTagParity`. Slope and foundation behavior needs scenarioCheck |
 | Fix applied to some per-version copies only | ~15 | ~15 explicit ports, ~137 multi-version fixes | 2026-11 | **New: `validateVersionSync`** plus the Claude Code edit hint. It sees only whether copies are identical, so a hook added to `common/shared` is not noticed when a version has its own copy of that class (1.21.6 and later have their own `PlayerEventHandler`). Before wiring a call into a shared class, run `ls common/*/src/main/java/<package>/<Class>.java` and add it to every copy |
 | Java era API split (renamed symbols, changed APIs) | ~18 | ~12 since March 2026 (plus ~50 from the 1.21.2 bring-up) | 0.17.1 | **New: `validateEraSymbols`** for renames. Other API changes need the per-version build |
-| Loader-specific registration missing | ~10 | ~26 | 2026-12 | **New: `validateLoaderEntityRegistration`** for entities. Other registrations are not covered. On 26.1.2 and later a fluid needs a `FluidModel` per loader (NeoForge `RegisterFluidModelsEvent`, Fabric `FluidRenderingRegistry`), and Fabric had none, so Decorative Water drew the missing texture. The `decorative-water-render` scenario catches that on 26.3 |
+| Loader-specific registration missing | ~10 | ~26 | 2026-12 | **New: `validateLoaderEntityRegistration`** for entities and **`validateLoaderFluidRegistration`** for fluids. Other registrations are not covered. On 26.1.2 and later a fluid needs a `FluidModel` per loader (NeoForge `RegisterFluidModelsEvent`, Fabric `FluidRenderingRegistry`), and Fabric had none, so Decorative Water drew the missing texture. The fluid check reads every loader module. The `decorative-water-render` scenario also catches it on 26.3 |
 | Build and packaging metadata (pack.mcmeta, version ranges, refmap) | ~12 | ~10 | 0.17.0 | **New: `validateMixinConfigs`** for refmap and listed classes. pack.mcmeta is covered by prodSmokeTest only |
-| Client items, models, textures, render layers | ~14 | ~27 | Unreleased | Covered by `validateResources`, `validateData` and `validateMobEffectIcons`. Render layers are not covered. Before 26.1.2 a fluid also needs a render layer per loader (`ItemBlockRenderTypes.setRenderLayer` on NeoForge and Forge, `BlockRenderLayerMap.putFluids` on Fabric). Without it the fluid falls back to the solid layer, so Decorative Water rendered opaque on 1.20.1 to 1.21.11. The `decorative-water-render` scenario shows it only in the shot. Tint colors are not covered either: Decorative Water used a constant default water color on every loader, so it stayed blue in a swamp. Take the tint from the same source as the vanilla block or fluid. The swamp shot of the `decorative-water-render` scenario catches it on 1.21.1 and 26.3 |
+| Client items, models, textures, render layers | ~14 | ~27 | Unreleased | Covered by `validateResources`, `validateData` and `validateMobEffectIcons`. Fluid render layers and tints are covered by `validateLoaderFluidRegistration`, other render layers are not. Before 26.1.2 a fluid also needs a render layer per loader (`ItemBlockRenderTypes.setRenderLayer` on NeoForge and Forge, `BlockRenderLayerMap.putFluids` on Fabric). Without it the fluid falls back to the solid layer, so Decorative Water rendered opaque on 1.20.1 to 1.21.11. The `decorative-water-render` scenario shows it only in the shot. Tint colors of other blocks are not covered: Decorative Water used a constant default water color on every loader, so it stayed blue in a swamp. Take the tint from the same source as the vanilla block or fluid. The swamp shot of the `decorative-water-render` scenario catches it on 1.21.1 and 26.3 |
 | Missing lang keys | ~9 | ~19 | 0.14.0 | Covered by `validateLangParity`, `validateRegistryLangCoverage`, `validateSoundSubtitles`, `validateConventionalTags` |
 | Era JSON format (loot, recipe, worldgen) | ~6 | ~36 | 2026-12 | Covered by `validateEraJsonFormat`. Since 26.4 it also rejects `default_block` in noise_settings and `minecraft:interpolated` density functions. 26.4 ignores `default_block` without an error, so every block the material rule did not place became air and valleys went hollow. Other keys that the game silently ignores are not covered |
 | Missing tag membership | ~6 | ~24 | 0.12.0 | Covered by `validateBlockTagMembership` and `validateEraTagParity` for the cases that recurred |
@@ -137,6 +137,39 @@ Chrono Bovine and Temporal Caprid. This change fixes that.
 
 Reproduction: restore the NeoForge 1.21.4 client entrypoint from before the
 fix.
+
+### validateLoaderFluidRegistration
+
+A fluid needs client registration in every loader, and the shape changes at
+26.1.2. For every Fabric, NeoForge and Forge module, falling back to
+`<loader>/base` like the entity check, each `ModFluids` field must be:
+
+- before 26.1.2: named in a render layer call (`ItemBlockRenderTypes.setRenderLayer`
+  on NeoForge and Forge, `BlockRenderLayerMap.putFluids` on Fabric), and on
+  NeoForge and Forge tinted with `BiomeColors.getAverageWaterColor` (client
+  entrypoint or `ModFluidTypes`),
+- from 26.1.2: named in a `FluidModel` registration (`FluidRenderingRegistry.register`
+  on Fabric, a `RegisterFluidModelsEvent` handler on NeoForge), and the
+  entrypoint must tint with `BlockTintSources.water()`.
+
+Comments are stripped before matching. The Fabric tint before 26.1.2 is not
+checked, because the fixes did not touch it. The text match cannot tell a
+render layer call that is never reached from one that runs.
+
+The check covers the four Decorative Water fixes of December 2026 (328139f8e,
+4e9257568, 54f15b9bc, 916f3d824).
+
+Reproduction, one at a time:
+
+- delete the `putFluids` call in `fabric/1.21.1/.../ChronoDawnClientFabric.java`
+  (916f3d824),
+- delete the two `FluidRenderingRegistry.register` calls in
+  `fabric/26.3/.../ChronoDawnClientFabric.java` (328139f8e),
+- replace `BlockTintSources.water()` in
+  `neoforge/26.3/.../ChronoDawnClientNeoForge.java` with `null` (4e9257568),
+- replace `BiomeColors.getAverageWaterColor(getter, pos)` in
+  `neoforge/1.21.4/.../ChronoDawnClientNeoForge.java` with a constant
+  (54f15b9bc).
 
 ### validateMixinConfigs
 
@@ -294,7 +327,7 @@ working tree, not the index, so unstaged edits are checked too.
 | Lint for `setupAnim` `+=` without a pose reset (pre-1.21.2) | Real bug (0.17.0, 0.12.0), but telling a reset from a partial reset needs a Java parser. CLAUDE.md documents the rule. Revisit if it recurs |
 | Lint for `SavedData` fields not written in `save()` | Several persistence bugs, but the save code is spread over helper methods and codecs, so a text check would give false results either way. GameTest restart coverage is the better fit |
 | Semantic diff of worldgen JSON across versions | Overlaps with `validateVersionSync` for copies that started identical. For copies that differ by era, every normalizer is a new source of false results |
-| Render layer registration per loader | Needs a parse of each loader's client registration. Deferred until the class recurs. It recurred in December 2026 for a fluid (Decorative Water), so the check is up for a decision again |
+| Render layer registration per loader, for blocks | Needs a parse of each loader's client registration. Fluids are covered by `validateLoaderFluidRegistration`, because the two fluids are a fixed set and a text match is enough. Block layers are chosen by a per-block table, so they stay deferred until the class recurs for blocks |
 | Thread-safety lint | No case since 0.4.0-beta. `audit-performance-thread-safety` stays a review skill |
 | Java linters (Checkstyle, Error Prone, SpotBugs) | None of the bug classes above is a style or nullness issue that these tools catch. They would add a build cost to every version without covering a past bug |
 | Skill or CLAUDE.md notes | Not enforced. Used only for rules that no check can express |
@@ -381,11 +414,11 @@ the topic and not the file. Entries were left out of the list when:
 - A check already covers them (the validators in `checkall_extra_tasks`,
   `StructureTemplateTest`, the Merge tier gate, or the pre-commit hook). This
   includes loot table, recipe and advancement era formats, `table_bonus`
-  `chances`, recipe unlock advancements, loader entity registration, mixin
-  refmaps, `noCollission`, `Identifier`, `WaterAnimal`, the lang and subtitle
+  `chances`, recipe unlock advancements, loader entity and fluid registration,
+  mixin refmaps, `noCollission`, `Identifier`, `WaterAnimal`, the lang and subtitle
   keys, block loot tables and the NBT block-entity rule.
 - They are in "Rejected and deferred checks" (pose reset, `SavedData`
-  `save()`, render layer registration).
+  `save()`, block render layer registration).
 - They are workflow, sandbox, Gradle, subagent or machine notes. Those are
   not file properties. They stay as memory, `CLAUDE.md` or a skill.
 - They are one-off facts, such as a library version pin or a vanilla quirk
