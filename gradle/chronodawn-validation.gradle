@@ -18,6 +18,7 @@
 //   validateEraSymbols              — era-renamed Java symbols per version
 //   validateBlockLootTables         — block ID ↔ loot table
 //   validateLoaderEntityRegistration — entity ↔ renderer/registration per loader
+//   validateLoaderFluidRegistration — fluid ↔ render layer/FluidModel/water tint per loader
 //   validateMixinConfigs            — mixin config entries ↔ classes, no refmap
 //   validateRepoConventions         — workflow SHA pins, runner image, artifacts, Groovy url form
 //   validateAgentInstructionRefs    — paths and skills named in AGENTS.md/CLAUDE.md exist
@@ -1562,6 +1563,103 @@ tasks.register('validateLoaderEntityRegistration') {
         } else {
             errors.each { logger.error("  ERROR: ${it}") }
             throw new GradleException("Loader entity registration validation failed with ${errors.size()} error(s)")
+        }
+    }
+}
+
+// ============================================================
+// Task: validateLoaderFluidRegistration
+// ------------------------------------------------------------
+// A fluid needs client registration in every loader, and each Minecraft
+// era wants a different one. Decorative Water lacked it four times in a
+// week: no FluidModel on Fabric 26.x (missing texture), a constant tint on
+// Fabric 26.x, NeoForge and Forge (blue in a swamp), and no translucent
+// render layer before 26.1.2 (opaque). None of these fails a build.
+//
+// For each loader module, resolving the client entrypoint like
+// validateLoaderEntityRegistration does, and for every RegistrySupplier in
+// common ModFluids:
+//   - before 26.1.2 a render layer call (NeoForge/Forge
+//     ItemBlockRenderTypes.setRenderLayer, Fabric BlockRenderLayerMap.putFluids)
+//     must name the fluid, and NeoForge/Forge must tint it with
+//     BiomeColors.getAverageWaterColor (client entrypoint or ModFluidTypes);
+//   - from 26.1.2 a FluidModel registration (Fabric FluidRenderingRegistry.register,
+//     NeoForge RegisterFluidModelsEvent handler) must name the fluid, and
+//     the entrypoint must tint with BlockTintSources.water().
+// Comments are stripped first, so a comment cannot satisfy a check.
+// ============================================================
+tasks.register('validateLoaderFluidRegistration') {
+    group = 'verification'
+    description = 'Verify every fluid has its render layer, FluidModel and water tint in each loader client entrypoint'
+    doLast {
+        def loaders = [fabric: 'Fabric', neoforge: 'NeoForge', forge: 'Forge']
+        def errors = []
+        int modules = 0
+        def stripComments = { String s ->
+            s.replaceAll('(?s)/\\*.*?\\*/', '').replaceAll('(?m)//.*$', '')
+        }
+        loaders.each { String loader, String suffix ->
+            versionDirsOf(file("${rootDir}/${loader}")).each { File versionDir ->
+                def v = versionDir.name
+                def fluidsRel = 'src/main/java/com/chronodawn/registry/ModFluids.java'
+                def fluidsFile = ([file("${rootDir}/common/${v}")] + rangedRootsFor(file("${rootDir}/common"), v))
+                        .collect { new File(it, fluidsRel) }.find { it.exists() } ?: file("${rootDir}/common/shared/${fluidsRel}")
+                if (!fluidsFile.exists()) throw new GradleException("validateLoaderFluidRegistration: ${fluidsFile} not found")
+                def fluids = (stripComments(fluidsFile.text) =~ /RegistrySupplier<[^;=]*?>\s+(\w+)\s*=\s*FLUIDS\.register/)
+                        .collect { it[1] as String } as Set
+                if (fluids.size() < 2) {
+                    throw new GradleException("validateLoaderFluidRegistration: only ${fluids.size()} fluids found in ${fluidsFile}, the declaration shape may have changed")
+                }
+                def resolve = { String rel ->
+                    ([versionDir] + rangedRootsFor(file("${rootDir}/${loader}"), v))
+                            .collect { new File(it, rel) }.find { it.exists() } ?: file("${rootDir}/${loader}/base/${rel}")
+                }
+                def pkg = "src/main/java/com/chronodawn/${loader}"
+                def clientFile = resolve("${pkg}/client/ChronoDawnClient${suffix}.java")
+                if (!clientFile.exists()) throw new GradleException("validateLoaderFluidRegistration: ${clientFile} not found")
+                modules++
+                def where = "${loader}/${v}: ${rootProject.relativePath(clientFile)}"
+                def client = stripComments(clientFile.text)
+                // ModFluids fields named inside the argument list of any call matching callPattern
+                def named = { String text, String callPattern ->
+                    (text =~ /(?s)${callPattern}\s*\(([^;]*?)\)\s*;/).collect { m ->
+                        (m[1] =~ /ModFluids\.(\w+)/).collect { it[1] as String }
+                    }.flatten() as Set
+                }
+                if (compareMcVersions(v, '26.1.2') < 0) {
+                    def callPattern = loader == 'fabric' ? 'BlockRenderLayerMap\\.(?:INSTANCE\\.)?putFluids' : 'ItemBlockRenderTypes\\.setRenderLayer'
+                    def missing = fluids - named(client, callPattern)
+                    if (missing) {
+                        errors << "${where} does not register a render layer (${loader == 'fabric' ? 'BlockRenderLayerMap.putFluids' : 'ItemBlockRenderTypes.setRenderLayer'}) for ${missing.sort().join(', ')}"
+                    }
+                    if (loader != 'fabric') {
+                        def tintFiles = [clientFile, resolve("${pkg}/registry/ModFluidTypes.java")].findAll { it.exists() }
+                        if (!tintFiles.any { stripComments(it.text).contains('BiomeColors.getAverageWaterColor') }) {
+                            errors << "${where} does not tint the fluid with BiomeColors.getAverageWaterColor, so it stays blue in a swamp"
+                        }
+                    }
+                } else {
+                    // NeoForge: only calls on the RegisterFluidModelsEvent parameter count, not any x.register(...)
+                    def eventVar = (client =~ /RegisterFluidModelsEvent\s+(\w+)\s*\)/).with { it.find() ? it.group(1) : null }
+                    def callPattern = loader == 'fabric' ? 'FluidRenderingRegistry\\.register' : "${eventVar ?: 'RegisterFluidModelsEvent'}\\.register"
+                    def missing = fluids - named(client, callPattern)
+                    if (missing) {
+                        errors << "${where} does not register a FluidModel for ${missing.sort().join(', ')}"
+                    }
+                    if (loader == 'neoforge' && !client.contains('RegisterFluidModelsEvent')) {
+                        errors << "${where} has no RegisterFluidModelsEvent handler"
+                    }
+                    if (!client.contains('BlockTintSources.water()')) {
+                        errors << "${where} does not tint the FluidModel with BlockTintSources.water(), so it stays blue in a swamp"
+                    }
+                }
+            }
+        }
+        if (errors.isEmpty()) {
+            logger.lifecycle("Loader fluid registration validation passed: ${modules} loader module(s).")
+        } else {
+            errors.each { logger.error("  ERROR: ${it}") }
+            throw new GradleException("Loader fluid registration validation failed with ${errors.size()} error(s)")
         }
     }
 }
