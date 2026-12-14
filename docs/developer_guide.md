@@ -1085,6 +1085,27 @@ requests. On the same pull request the `Build and unit test (1.21.1)` job had
 both modules after the new tasks. Pull requests do not save the cache, so the
 first `gametest` run after the next push to `main` is the one to check.
 
+`max-parallel: 4` did not end the nightly failures either. Every scheduled
+`nightly.yml` run from 2026-12-09 to 2026-12-14 failed, the 2026-12-13 run in 4
+jobs and the 2026-12-14 run in one (`1.21.2`), all with HTTP 429 on modules
+that only Maven Central hosts. The nightly jobs restore one Gradle home that
+`ci.yml` saved, which holds the 1.21.1 or the 26.3 dependencies (the restore
+key matches by prefix and takes the newest `build` entry). Each Minecraft
+version needs other versions of the same libraries: NeoForge 21.2.0-beta asks
+for `night-config` 3.8.0 and `maven-artifact` 3.8.5, 21.1.209 for 3.8.3 and
+3.8.3, 26.3.0.89 for 3.9.0 and 3.10.0. So every nightly job downloads its own
+set from Maven Central every night. On 2026-12-14 the `1.21.2` job got 429 for 7
+minutes, longer than the 155 seconds of Gradle's retries, while the jobs that
+started after it passed. Hosted runners share their IP addresses with other
+users, which would explain why limiting our own parallel jobs helped little.
+
+The nightly `build` and `forge-gametest` steps now run Gradle again when a run
+fails with `Received status code 429` in its output: they wait 5 minutes and
+try at most 3 runs. Files that an earlier run downloaded stay in the Gradle
+home, so each run asks Maven Central for less. Any other failure ends the job
+at once. A Maven Central mirror in CI was considered and not chosen, because it
+adds a second source for every dependency.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
