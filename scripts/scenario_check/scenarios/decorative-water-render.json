@@ -28,7 +28,12 @@
     },
     {
       "shot": "pools",
-      "note": "Left pool: decorative water with a small flowing column on top. Right pool: vanilla water. NG if the left pool is magenta-black, invisible, or a different color or texture from the right."
+      "note": "Left pool: decorative water with a small flowing column on top. Right pool: vanilla water. NG if the left pool is magenta-black, invisible, or a different color or texture from the right.",
+      "expect": {
+        "colors": [
+          {"rgb": "#20388c", "tolerance": 10, "max_ratio": 0.01}
+        ]
+      }
     },
     "execute in minecraft:overworld run fillbiome 944 192 944 975 207 959 minecraft:swamp",
     {
