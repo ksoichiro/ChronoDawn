@@ -943,7 +943,8 @@ Maven Central, which answered HTTP 429. From 2026-11-23 to 2026-12-05, 5 of
 `build`. Both jobs now set `GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build`, so they
 restore the newest `build` entry of the same Minecraft version. Their old
 entries are no longer read, and GitHub removes entries that nobody reads for 7
-days. The nightly matrix job already has the id `build`.
+days. The nightly matrix job had the id `build` too, until the nightly jobs
+got their own dependency cache (below).
 
 That did not end the 429 failures. Between 2026-12-06 and 2026-12-10, 4 of the
 7 failed `ci.yml` runs on `main` and pull requests had HTTP 429 in a job,
@@ -1105,6 +1106,66 @@ try at most 3 runs. Files that an earlier run downloaded stay in the Gradle
 home, so each run asks Maven Central for less. Any other failure ends the job
 at once. A Maven Central mirror in CI was considered and not chosen, because it
 adds a second source for every dependency.
+
+The reruns did not end the failures either. The 2026-12-15 and 2026-12-16
+scheduled runs failed. On 2026-12-16 (run 49868414846) 5 of the 13 `build` jobs
+(1.21.4, 1.21.5, 1.21.7, 1.21.11 and 26.1.2) got HTTP 429 in all 3 Gradle runs,
+so one runner kept getting 429 for more than 26 minutes. Jobs that ran at the
+same time on other runners (1.20.1, 1.21.2, 1.21.6 and `GameTest (Forge
+1.20.1)`) passed. The 429s were on POMs that only Maven Central hosts
+(`commons-parent`, `guava-parent`, `plexus-utils`, `maven-artifact`,
+`night-config`, `lwjgl-bom` and others). Maven Central evidently limits each
+runner IP address, so waiting and running again on the same runner, or fewer
+parallel jobs, cannot fix it. The jobs have to stop asking Maven Central.
+
+`nightly.yml` now keeps its own dependency cache: one Actions cache entry with
+`~/.gradle/caches/modules-2` for all 13 nightly versions, without Loom's cache
+(Minecraft and mappings). The `deps` job fills it before the builds:
+
+- The key is `nightly-deps-v1-` and a sha256 of the dependency inputs in the
+  git tree (`props/*.properties`, `gradle.properties`, every `*.gradle` file,
+  the Gradle wrapper properties and the `gradle/shared` submodule commit) and
+  of the version list. When the key matches, the job does nothing more.
+- Otherwise it resolves each version with
+  `gradle/resolve-dependencies.init.gradle` (task `resolveAllDependencies`,
+  which downloads every resolvable configuration except Loom's decompilers)
+  and `configureLaunch`, without compiling. A failing build therefore cannot
+  keep the cache from filling. A version that fails without HTTP 429 is
+  skipped, and its `build` job shows the error.
+- An Actions cache key cannot be overwritten. A job that stops on HTTP 429
+  saves what it has under `<key>-partial-<run id>-<attempt>-<try>`, and a
+  complete one under the plain key. Then it deletes every other
+  `nightly-deps-` entry.
+- The job runs as 3 tries, one after another, each on a new runner and so
+  most likely on another IP address. A try restores the partial entry of the
+  try before it and resolves only the versions that
+  `~/.gradle/nightly-deps-done` does not list yet. After a change of the
+  inputs the job starts from the newest entry of the old key and downloads
+  only the difference.
+- A push to `main` that changes the inputs runs the `deps` job alone, so the
+  next night finds the cache ready. A manual run fills it as well.
+- GitHub removes an entry that nobody reads for 7 days. On nights that skip
+  the builds, the first try restores the entry to keep it.
+
+The `build` and `forge-gametest` jobs restore this entry (a partial one when
+the `deps` job could not complete it) and run `setup-gradle` with
+`cache-disabled: true`. Its read-only restore of the `ci.yml` Gradle home
+would write into the same `modules-2` directory, and the module index of
+whichever came last would replace the other's. The 429 reruns and the
+`GRADLE_OPTS` retries stay. `ci.yml`'s cleanup step groups keys by removing a
+trailing hash of 32 to 40 hex digits, so it leaves the 64-digit `nightly-deps-`
+keys alone.
+
+Size: the `modules-2` directory of a developer machine that had built every
+supported version, plus other projects, was 1.9 GB (0.73 GB without the
+mod-loader groups). One version alone (1.21.2, resolved into an empty Gradle
+home) took 223 MB. The first `deps` run on GitHub (2026-12-17, a
+`workflow_dispatch` on the pull request branch) resolved all 13 versions in 14
+minutes without HTTP 429. `modules-2` was 896 MB on disk and the saved entry
+726 MB. With the 4.2 GB the repository used on 2026-12-17 this stays well under
+the 10 GB limit. The `deps` job prints the size before each save.
+Docker images on GHCR, splitting the version range into several caches and
+fewer parallel jobs were considered and not chosen.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
