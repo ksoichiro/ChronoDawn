@@ -26,7 +26,7 @@ Simply describe what you want to do, and Claude will reference the appropriate g
 
 ### Step 1: Create Structure Entry JSON
 
-**Location**: `common/src/main/resources/assets/chronodawn/chronicle/entries/structures/<structure_name>.json`
+**Location**: `common/shared/src/main/resources/assets/chronodawn/chronicle/entries/structures/<structure_name>.json`
 
 **Template**:
 ```json
@@ -88,11 +88,11 @@ All files in directory:
 
 **Input/Output**:
 - Input: `assets/screenshots/chronicle/<structure_name>.png`
-- Output: `common/src/main/resources/assets/chronodawn/textures/gui/chronicle/<structure_name>.png`
+- Output: `common/shared/src/main/resources/assets/chronodawn/textures/gui/chronicle/<structure_name>.png`
 
 ### Step 3: Add to Categories (if new structure type)
 
-**Location**: `common/src/main/resources/assets/chronodawn/chronicle/categories.json`
+**Location**: `common/shared/src/main/resources/assets/chronodawn/chronicle/categories.json`
 
 Only needed if adding a new category. Existing categories: `basics`, `progression`, `items`, `structures`, `bosses`.
 
@@ -112,7 +112,7 @@ Only needed if adding a new category. Existing categories: `basics`, `progressio
    ```
 
 3. **Create JSON entry**:
-   - Create `common/src/main/resources/assets/chronodawn/chronicle/entries/structures/ancient_ruins.json`
+   - Create `common/shared/src/main/resources/assets/chronodawn/chronicle/entries/structures/ancient_ruins.json`
    - Add description text pages
    - Insert image page reference: `"image": "chronodawn:textures/gui/chronicle/ancient_ruins.png"`
 
@@ -151,7 +151,7 @@ ChronoDawn/
 │   └── ancient_ruins.png                  # New screenshot
 ├── scripts/
 │   └── convert_chronicle_image.sh         # Conversion script
-└── common/src/main/resources/assets/chronodawn/
+└── common/shared/src/main/resources/assets/chronodawn/
     ├── chronicle/entries/structures/      # Structure JSON entries
     │   ├── phantom_catacombs.json
     │   ├── master_clock.json
@@ -179,7 +179,7 @@ As of 2025-12-27:
 ## Troubleshooting
 
 **Image not appearing**:
-- Verify file exists: `common/src/main/resources/assets/chronodawn/textures/gui/chronicle/<name>.png`
+- Verify file exists: `common/shared/src/main/resources/assets/chronodawn/textures/gui/chronicle/<name>.png`
 - Check JSON syntax: Image path must be `chronodawn:textures/gui/chronicle/<name>.png`
 - Rebuild mod: `./gradlew :fabric:build`
 

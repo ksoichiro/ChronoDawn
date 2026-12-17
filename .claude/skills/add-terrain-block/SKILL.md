@@ -33,7 +33,7 @@ Block classes use **3 different patterns** based on Minecraft API differences:
 | **B** | 1.21.2, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10 | `Properties.ofFullCopy(Blocks.X)` + `.setId(ResourceKey...)` with `ResourceLocation` |
 | **C** | 1.21.11 | Same as B but `Identifier` instead of `ResourceLocation` |
 
-**Every block class must be created in ALL 11 version directories** (`common/<ver>/src/main/java/com/chronodawn/blocks/`).
+Every block class must be created in every version module (`common/<ver>/src/main/java/com/chronodawn/blocks/`): one per entry in `supported_mc_versions` in `gradle.properties`, except the hotfix versions in `hotfix_mc_versions`.
 
 ---
 
@@ -43,13 +43,13 @@ Block classes use **3 different patterns** based on Minecraft API differences:
 - [ ] Add to `ModBlockId.java` (enum entry, default SOLID render layer)
 - [ ] Add to `ModItemId.java` (matching item ID)
 
-### 2. Block Classes (per version × 11 versions)
+### 2. Block Classes (per version module)
 - [ ] Create block class in `common/<ver>/src/main/java/com/chronodawn/blocks/`
 - [ ] Use correct Group A/B/C pattern per version
 - [ ] For stairs: constructor calls `super(ModBlocks.BASE.get().defaultBlockState(), properties)`
 - [ ] For variants: delegate `createProperties()` to base block + add `.setId(...)` in Group B/C
 
-### 3. Block Registration (per version × 11 versions)
+### 3. Block Registration (per version module)
 - [ ] `ModBlocks.java` — add `BLOCKS.register(...)` entries + imports
 - [ ] `ModItems.java` — add `ITEMS.register(...)` BlockItem entries (3 patterns A/B/C)
 - [ ] `ModItems.java` — add to `populateCreativeTab()` for creative menu visibility

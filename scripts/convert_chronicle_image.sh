@@ -19,7 +19,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # Input and output directories
 INPUT_DIR="$PROJECT_ROOT/assets/screenshots/chronicle"
-OUTPUT_DIR="$PROJECT_ROOT/common/src/main/resources/assets/chronodawn/textures/gui/chronicle"
+OUTPUT_DIR="$PROJECT_ROOT/common/shared/src/main/resources/assets/chronodawn/textures/gui/chronicle"
 
 # Check if ImageMagick is available
 if ! command -v magick &> /dev/null; then

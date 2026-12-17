@@ -84,14 +84,15 @@ Content (identical for all versions):
 
 No custom texture file is needed - Minecraft generates the spawn egg texture procedurally from the two color values.
 
-### 4a. Item Definition File (1.21.4 ONLY - CRITICAL)
+### 4a. Item Definition File (1.21.4 and later)
 
-**1.21.4 introduced a new item definition system.** Without this file, spawn egg colors will not display correctly.
+1.21.4 introduced the item definition system. Without this file, spawn egg colors do not display.
 
-Create `items/mob_name_spawn_egg.json` in the 1.21.4 resource directory:
-- `common/1.21.4/src/main/resources/assets/chronodawn/items/`
+Create `items/mob_name_spawn_egg.json` in both:
+- `common/1.21.4/src/main/resources/assets/chronodawn/items/` (model `minecraft:item/template_spawn_egg`, as below)
+- `common/shared-1.21.5+/src/main/resources/assets/chronodawn/items/` (model `chronodawn:item/template_spawn_egg`, defined in the same tree under `models/item/`)
 
-**Note**: This is a separate directory from `models/item/` - both files are required for 1.21.4.
+**Note**: This is a separate directory from `models/item/` - both files are required for 1.21.4 and later.
 
 Content:
 ```json
