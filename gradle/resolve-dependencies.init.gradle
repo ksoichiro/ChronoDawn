@@ -1,0 +1,39 @@
+// Init script for the nightly dependency cache (.github/workflows/nightly.yml).
+// Adds a `resolveAllDependencies` task to every project that downloads the
+// artifacts of each resolvable configuration, so that the Gradle home holds
+// what `build` and the dev launch need without compiling or testing anything.
+// Loom resolves Minecraft and the mod loaders while the projects are
+// configured, which happens before this task runs.
+//
+// Usage: ./gradlew --init-script gradle/resolve-dependencies.init.gradle \
+//            resolveAllDependencies -Ptarget_mc_version=<version>
+
+gradle.allprojects { p ->
+    p.tasks.register('resolveAllDependencies') {
+        group = 'help'
+        description = 'Downloads the artifacts of every resolvable configuration of this project.'
+        notCompatibleWithConfigurationCache('resolves the project configurations at execution time')
+        doLast {
+            def failures = []
+            p.configurations.findAll { it.canBeResolved }.each { c ->
+                // Loom's decompilers are used only by genSources, not by build.
+                if (c.name.endsWith('DecompilerClasspath')) {
+                    return
+                }
+                try {
+                    c.incoming.files.files
+                } catch (Exception e) {
+                    failures << "${c.name}: ${e.message}"
+                    logger.error("Could not resolve ${p.path}:${c.name}", e)
+                }
+            }
+            // Fail after trying every configuration, so that one failure (such as
+            // HTTP 429 from Maven Central) still leaves the others downloaded and
+            // the caller can tell a complete cache from a partial one.
+            if (failures) {
+                throw new GradleException("Could not resolve ${failures.size()} configuration(s) of ${p.path}:\n" +
+                    failures.join('\n'))
+            }
+        }
+    }
+}

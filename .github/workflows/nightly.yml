@@ -4,7 +4,10 @@ name: Nightly
 # supported_mc_versions except 1.21.1, 26.3 and the hotfix 1.21.3, which shares
 # the 1.21.2 modules). It also runs the GameTests on Forge 1.20.1, the one
 # loader that ci.yml has no runtime check for. It runs only when main changed
-# code since the last successful scheduled run, so a quiet night costs one short job.
+# code since the last successful scheduled run, so a quiet night costs a few
+# short jobs. Before the builds, the deps job fills one Actions cache entry with
+# the dependencies of every version, so that the builds do not download them
+# from Maven Central (see the deps job).
 # Actions are pinned to commit SHAs and the runner to a fixed image, as in
 # ci.yml. Update the actions with `pinact run -u`.
 
@@ -13,6 +16,18 @@ on:
     # 18:00 UTC is 03:00 JST, before the morning check at 07:00.
     - cron: '0 18 * * *'
   workflow_dispatch:
+  # A change to the dependency inputs on main refreshes the dependency cache
+  # right away, without the builds, so the next night finds it ready. Keep the
+  # paths in line with the deps_key step of the decide job.
+  push:
+    branches: [main]
+    paths:
+      - 'props/**'
+      - 'gradle.properties'
+      - '**/*.gradle'
+      - 'gradle/shared'
+      - 'gradle/wrapper/gradle-wrapper.properties'
+      - '.github/workflows/nightly.yml'
 
 concurrency:
   group: nightly
@@ -24,6 +39,18 @@ permissions:
   actions: read
 
 env:
+  # The versions that the build job builds and the deps job resolves.
+  NIGHTLY_MC_VERSIONS: >-
+    ["1.20.1", "1.21.2", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8",
+    "1.21.9", "1.21.10", "1.21.11", "26.1.2", "26.2", "26.4"]
+  # What the dependency cache holds. Only the downloaded modules: Loom's own
+  # cache (Minecraft and mappings) stays out. The done file lists the versions
+  # that resolved completely under the current key. Restore and save must use
+  # the same paths, or the entry is not found.
+  DEPS_CACHE_PATHS: |
+    ~/.gradle/caches/modules-2
+    ~/.gradle/nightly-deps-done
+  DEPS_KEY_PREFIX: nightly-deps-v1-
   JAVA_OPTS: --enable-native-access=ALL-UNNAMED
   # See ci.yml: the free disk guard is for parallel checkouts on one machine.
   ORG_GRADLE_PROJECT_min_free_disk_gb: 0
@@ -42,10 +69,24 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      deps_key: ${{ steps.deps_key.outputs.key }}
+      versions: ${{ steps.deps_key.outputs.versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # The key of the dependency cache: a hash of every file that decides the
+      # dependencies, taken from the git tree (the gradle/shared entry is the
+      # submodule commit), and of the version list. A sha256 has 64 hex digits,
+      # so the cleanup step of ci.yml, which strips a trailing 32 to 40 digit
+      # hash to group keys, leaves these entries alone.
+      - id: deps_key
+        run: |
+          hash=$({ git ls-tree -r HEAD |
+                     grep -E $'\t(props/[^/]+\\.properties|gradle\\.properties|gradle/wrapper/gradle-wrapper\\.properties|gradle/shared|(.*/)?[^/]+\\.gradle)$'
+                   echo "$NIGHTLY_MC_VERSIONS"; } | sha256sum | cut -d' ' -f1)
+          echo "key=$DEPS_KEY_PREFIX$hash" >> "$GITHUB_OUTPUT"
+          echo "versions=$(jq -c . <<< "$NIGHTLY_MC_VERSIONS")" >> "$GITHUB_OUTPUT"
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,6 +99,10 @@ jobs:
         # a run succeeds.
         run: |
           emit() { echo "run=$1" >> "$GITHUB_OUTPUT"; echo "$2" >> "$GITHUB_STEP_SUMMARY"; }
+          if [ "$EVENT" = push ]; then
+            emit false "Push to main changed the dependency inputs: refreshing the dependency cache only."
+            exit 0
+          fi
           if [ "$EVENT" != schedule ]; then
             emit true "Manual run: building every version."
             exit 0
@@ -84,10 +129,171 @@ jobs:
             emit true "Could not compare with $base: building every version."
           fi
 
+  # Fills the dependency cache: one Actions cache entry with the downloaded
+  # modules of every nightly version, so that the build jobs do not ask Maven
+  # Central for them. Maven Central limits each runner IP address with HTTP 429,
+  # and on 2026-12-16 one runner got 429 for more than 26 minutes while jobs on
+  # other runners passed, so waiting on one runner does not help. Each try runs
+  # on a new runner, which likely has another IP address, and continues from
+  # what the try before it saved. The second and third tries run only when the
+  # cache is not complete yet. A try that ends with 429 saves what it got under
+  # a partial key (an existing key cannot be overwritten), and a complete cache
+  # gets the plain key. After a save the job deletes every other entry of the
+  # cache, so at most one stays besides those of ci.yml.
+  # The job also runs on nights that skip the builds. Restoring the entry there
+  # keeps it from being removed after 7 days without access.
+  deps:
+    name: Dependency cache (try ${{ matrix.try }})
+    needs: decide
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      # Deletes the superseded cache entries.
+      actions: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        try: [1, 2, 3]
+    env:
+      KEY: ${{ needs.decide.outputs.deps_key }}
+    steps:
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DEPS_CACHE_PATHS }}
+          key: ${{ env.KEY }}
+          lookup-only: true
+      # A night that builds restores the entry in the build jobs anyway.
+      - if: >-
+          steps.lookup.outputs.cache-hit == 'true' && matrix.try == 1 &&
+          needs.decide.outputs.run != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DEPS_CACHE_PATHS }}
+          key: ${{ env.KEY }}
+      - if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      # The partial entry of the same key first, then the newest entry of any
+      # key, so that a change of the dependency inputs downloads only the
+      # difference.
+      - id: restore
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DEPS_CACHE_PATHS }}
+          key: ${{ env.KEY }}
+          restore-keys: |
+            ${{ env.KEY }}-partial-
+            ${{ env.DEPS_KEY_PREFIX }}
+      # Resolves each version that the done file does not list yet. Only the
+      # dependencies: no compile and no test, so a broken build cannot keep the
+      # cache from filling. configureLaunch resolves the dev launch dependencies
+      # (see the build job of ci.yml). After HTTP 429 the step stops and leaves
+      # the rest to the next try on another runner. Another failure skips that
+      # version, and the build job of that version shows the error.
+      # The step timeout leaves time to save what it got.
+      - id: resolve
+        if: steps.lookup.outputs.cache-hit != 'true'
+        timeout-minutes: 120
+        env:
+          VERSIONS: ${{ needs.decide.outputs.versions }}
+          TRY: ${{ matrix.try }}
+          PARTIAL_KEY: ${{ needs.decide.outputs.deps_key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.try }}
+        shell: bash
+        run: |
+          done_file=~/.gradle/nightly-deps-done
+          mkdir -p ~/.gradle
+          echo "partial_key=$PARTIAL_KEY" >> "$GITHUB_OUTPUT"
+          { grep -F "$KEY " "$done_file" || true; } > "$RUNNER_TEMP/done" && mv "$RUNNER_TEMP/done" "$done_file"
+          complete=true
+          for mc in $(jq -r '.[]' <<< "$VERSIONS"); do
+            if grep -qxF "$KEY $mc" "$done_file"; then
+              echo "$mc: resolved by an earlier try"
+              continue
+            fi
+            echo "::group::Resolve $mc"
+            # The step shell runs with -e and pipefail, so test the pipeline in an if.
+            if ./gradlew --continue --init-script gradle/resolve-dependencies.init.gradle \
+                 resolveAllDependencies configureLaunch -Ptarget_mc_version="$mc" 2>&1 |
+               tee "$RUNNER_TEMP/gradle.log"; then
+              echo "::endgroup::"
+              echo "$KEY $mc" >> "$done_file"
+              continue
+            fi
+            echo "::endgroup::"
+            complete=false
+            if grep -q 'Received status code 429' "$RUNNER_TEMP/gradle.log"; then
+              echo "::warning::Try $TRY got HTTP 429 while resolving $mc, saving a partial cache for the next try"
+              break
+            fi
+            echo "::warning::Could not resolve the dependencies of $mc (not HTTP 429)"
+          done
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+      # Also after the resolve step failed or timed out, to keep what it got.
+      - id: prepare
+        if: ${{ !cancelled() && steps.resolve.outputs.partial_key != '' }}
+        env:
+          COMPLETE: ${{ steps.resolve.outputs.complete }}
+          PARTIAL_KEY: ${{ steps.resolve.outputs.partial_key }}
+        shell: bash
+        run: |
+          ./gradlew --stop || true
+          # Gradle's lock and cleanup state must not be restored into another home.
+          rm -f ~/.gradle/caches/modules-2/modules-2.lock ~/.gradle/caches/modules-2/gc.properties
+          du -sh ~/.gradle/caches/modules-2
+          if [ "$COMPLETE" = true ]; then
+            echo "save_key=$KEY" >> "$GITHUB_OUTPUT"
+          else
+            echo "save_key=$PARTIAL_KEY" >> "$GITHUB_OUTPUT"
+          fi
+      - if: ${{ !cancelled() && steps.prepare.outputs.save_key != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DEPS_CACHE_PATHS }}
+          key: ${{ steps.prepare.outputs.save_key }}
+      # The saved entry holds everything the restored one had, so the others can
+      # go. When the restore found nothing although entries exist (a failed
+      # download, for example), keep them.
+      - if: ${{ !cancelled() && steps.prepare.outputs.save_key != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAVED: ${{ steps.prepare.outputs.save_key }}
+          RESTORED: ${{ steps.restore.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          entries=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key "$DEPS_KEY_PREFIX" \
+            --limit 100 --json id,key)
+          if ! jq -e --arg k "$SAVED" 'any(.key == $k)' <<< "$entries" > /dev/null; then
+            echo "::warning::The entry $SAVED was not saved, keeping the others"
+            exit 0
+          fi
+          if [ -z "$RESTORED" ] && [ "$(jq length <<< "$entries")" -gt 1 ]; then
+            echo "::warning::Nothing was restored although entries exist, keeping them"
+            exit 0
+          fi
+          jq -r --arg k "$SAVED" '.[] | select(.key != $k) | .id' <<< "$entries" |
+            while read -r id; do
+              gh cache delete "$id" --repo "$GITHUB_REPOSITORY" || true
+            done
+
   build:
     name: Build and unit test (${{ matrix.mc }})
-    needs: decide
-    if: needs.decide.outputs.run == 'true'
+    needs: [decide, deps]
+    # Runs after the deps job whatever its result: a partial cache still
+    # saves most downloads.
+    if: ${{ !cancelled() && needs.decide.outputs.run == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -98,8 +304,7 @@ jobs:
       # burst. The run takes longer, which does not matter at night.
       max-parallel: 4
       matrix:
-        mc: ['1.20.1', '1.21.2', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8',
-             '1.21.9', '1.21.10', '1.21.11', '26.1.2', '26.2', '26.4']
+        mc: ${{ fromJSON(needs.decide.outputs.versions) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,12 +316,21 @@ jobs:
             17
             21
             25
-      # Read only: ci.yml saves the Gradle home per commit. Saving it from 13
-      # more jobs every night would push the repository past the 10 GB Actions
-      # cache limit (see the prod-smoke job in ci.yml).
+      # The Gradle home cache of setup-gradle is off. It would restore the
+      # 1.21.1 or 26.3 Gradle home of ci.yml into the same modules-2 directory
+      # as the dependency cache below, and the module index of whichever came
+      # last would replace the other's.
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
         with:
-          cache-read-only: true
+          cache-disabled: true
+      # Read only. A partial entry when the deps job could not complete it.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DEPS_CACHE_PATHS }}
+          key: ${{ needs.decide.outputs.deps_key }}
+          restore-keys: |
+            ${{ needs.decide.outputs.deps_key }}-partial-
+            ${{ env.DEPS_KEY_PREFIX }}
       # Do not upload Minecraft JARs, mappings or world data as artifacts.
       # Maven Central can answer HTTP 429 for longer than Gradle's own retries
       # (GRADLE_OPTS above). On 2026-12-14 one job got 429 for 7 minutes while
@@ -144,8 +358,8 @@ jobs:
   # Forge event buses, registries and the Forge-patched vanilla classes.
   forge-gametest:
     name: GameTest (Forge 1.20.1)
-    needs: decide
-    if: needs.decide.outputs.run == 'true'
+    needs: [decide, deps]
+    if: ${{ !cancelled() && needs.decide.outputs.run == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -158,10 +372,17 @@ jobs:
           java-version: |
             17
             21
-      # Read only, see the build job.
+      # The dependency cache instead of the setup-gradle cache, see the build job.
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
         with:
-          cache-read-only: true
+          cache-disabled: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DEPS_CACHE_PATHS }}
+          key: ${{ needs.decide.outputs.deps_key }}
+          restore-keys: |
+            ${{ needs.decide.outputs.deps_key }}-partial-
+            ${{ env.DEPS_KEY_PREFIX }}
       # Runs again after HTTP 429, see the build job.
       - name: GameTest
         shell: bash
