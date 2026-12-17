@@ -31,9 +31,11 @@ Block classes use **3 different patterns** based on Minecraft API differences:
 |---|---|---|
 | **A** | 1.20.1, 1.21.1 | `Properties.of()` with explicit props, no `setId()` |
 | **B** | 1.21.2, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10 | `Properties.ofFullCopy(Blocks.X)` + `.setId(ResourceKey...)` with `ResourceLocation` |
-| **C** | 1.21.11 | Same as B but `Identifier` instead of `ResourceLocation` |
+| **C** | 1.21.11, 26.1.2, 26.2, 26.3, 26.4 | Same as B but `Identifier` instead of `ResourceLocation`. 26.4 also renames `SoundType` to `sounds.BlockSoundSets` |
 
-**Every block class must be created in ALL 11 version directories** (`common/<ver>/src/main/java/com/chronodawn/blocks/`).
+Every block class must be created in every version module (`common/<ver>/src/main/java/com/chronodawn/blocks/`): one per entry in `supported_mc_versions` in `gradle.properties`, except the hotfix versions in `hotfix_mc_versions`.
+
+26.3 and 26.4 share a class through `common/shared-26.3+/` only when the two files are byte-identical. When 26.4 needs a renamed API (such as `BlockSoundSets`), put one copy in `common/26.3/` and one in `common/26.4/` instead (`validateVersionSync` checks this).
 
 ---
 
@@ -43,13 +45,13 @@ Block classes use **3 different patterns** based on Minecraft API differences:
 - [ ] Add to `ModBlockId.java` (enum entry, default SOLID render layer)
 - [ ] Add to `ModItemId.java` (matching item ID)
 
-### 2. Block Classes (per version × 11 versions)
+### 2. Block Classes (per version module)
 - [ ] Create block class in `common/<ver>/src/main/java/com/chronodawn/blocks/`
 - [ ] Use correct Group A/B/C pattern per version
 - [ ] For stairs: constructor calls `super(ModBlocks.BASE.get().defaultBlockState(), properties)`
 - [ ] For variants: delegate `createProperties()` to base block + add `.setId(...)` in Group B/C
 
-### 3. Block Registration (per version × 11 versions)
+### 3. Block Registration (per version module)
 - [ ] `ModBlocks.java` — add `BLOCKS.register(...)` entries + imports
 - [ ] `ModItems.java` — add `ITEMS.register(...)` BlockItem entries (3 patterns A/B/C)
 - [ ] `ModItems.java` — add to `populateCreativeTab()` for creative menu visibility
@@ -143,7 +145,7 @@ When adding/removing biome features, always update BOTH:
 
 ### 🔴 Subagent-Driven Development: Watch for Unintended Edits
 
-When dispatching subagents to create block classes across 11 versions in parallel, they may accidentally modify **existing** files (e.g., ClockstoneBlock.java, UnstableFungus.java, TemporalParticleEmitterBlock.java typos) while searching for "similar patterns". Always run:
+When dispatching subagents to create block classes across all version modules in parallel, they may accidentally modify **existing** files (e.g., ClockstoneBlock.java, UnstableFungus.java, TemporalParticleEmitterBlock.java typos) while searching for "similar patterns". Always run:
 
 ```bash
 git diff --name-only -- '*.java' | grep -v 'New\|ModBlocks\|ModItems\|ModBlockId\|ModItemId'
@@ -210,9 +212,9 @@ public class TemporalStoneBlock extends Block {
 }
 ```
 
-### Group C: 1.21.11 — Same as B but `Identifier`
+### Group C: 1.21.11 and 26.x — Same as B but `Identifier`
 
-Replace `ResourceLocation.fromNamespaceAndPath(...)` with `Identifier.fromNamespaceAndPath(...)` and change import.
+Replace `ResourceLocation.fromNamespaceAndPath(...)` with `Identifier.fromNamespaceAndPath(...)` and change import. On 26.4, also replace `SoundType.X` with `BlockSoundSets.X` (import `net.minecraft.world.level.block.sounds.BlockSoundSets`).
 
 ### Stairs/Slab/Wall Variant (all groups)
 
@@ -265,7 +267,7 @@ For Group B/C, use `Properties.ofFullCopy(Blocks.REDSTONE_ORE)` which inherits a
 
 ## Registration Patterns
 
-### ModBlocks.java (identical across all 11 versions)
+### ModBlocks.java (same entry in every version module)
 
 ```java
 public static final RegistrySupplier<Block> TEMPORAL_STONE = BLOCKS.register(
@@ -295,7 +297,7 @@ public static final RegistrySupplier<Item> TEMPORAL_STONE = ITEMS.register(
 );
 ```
 
-### ModItems.java Pattern C (1.21.11)
+### ModItems.java Pattern C (1.21.11 and 26.x)
 
 Same as B but `Identifier.fromNamespaceAndPath(...)`.
 
@@ -613,7 +615,7 @@ For redstone_ore, use `minecraft:set_count` with uniform 4-5 and `uniform_bonus_
 
 ### Replace dimension base block
 
-Edit `common/<ver>/src/main/resources/data/chronodawn/worldgen/noise_settings/chronodawn.json` in **all 11 versions**:
+Edit `common/<ver>/src/main/resources/data/chronodawn/worldgen/noise_settings/chronodawn.json` in every version module:
 
 ```json
 "default_block": { "Name": "chronodawn:temporal_stone" }
@@ -655,7 +657,7 @@ Update biome JSON `features` array at index 6 (ore generation step) in **all 3 l
 ./gradlew validateResources      # JSON cross-references
 ./gradlew validateTranslations   # translation key parity
 ./gradlew build1_21_11           # spot build latest version
-./gradlew buildAll               # all 11 versions
+./gradlew buildAll               # all versions
 ./gradlew buildAll -Pbuildall_run_tests=true  # unit tests too, incl. CreativeTabCompletenessTest
 ```
 
@@ -676,7 +678,7 @@ git diff --name-only -- '*.java'
 | Missing Client Items JSON | Item shows as missing model (purple/black) in 1.21.4+ | Add files in `1.21.4/items/` and `shared-1.21.5+/items/` |
 | Missing creative tab entry | CreativeTabCompletenessTest fails | Add `output.accept(...)` in `populateCreativeTab()` |
 | Subagent modified existing file | `buildAll` fails with unrelated compilation errors | `git checkout --` the unrelated files |
-| Wrong ModItems pattern per version | Build fails in 1.21.11 only | Use `Identifier` not `ResourceLocation` for 1.21.11 |
+| Wrong ModItems pattern per version | Build fails in 1.21.11 and 26.x only | Use `Identifier` not `ResourceLocation` for 1.21.11 and 26.x |
 | Wrong `setId` on variant | Registration conflict | Each variant's `createProperties()` must have its OWN `.setId(variant_id)` |
 | Distinct-side slab double = plain | Double slab looks like a full block (plain sides) | Point `type=double` at a dedicated `<name>_slab_double` model (`cube_column`, side=slab_side tex), not the cube_all full block |
 

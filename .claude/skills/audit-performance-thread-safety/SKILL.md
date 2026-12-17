@@ -32,13 +32,13 @@ description: Audit codebase for performance bottlenecks and thread-safety issues
 **Commands**:
 ```bash
 # Find all event registrations
-grep -r "TickEvent\\.SERVER" common/src/main/java --include="*.java"
+grep -r "TickEvent\\.SERVER" common --include="*.java"
 
 # Find boss room placers and spawners
-find common/src/main/java -name "*BossRoom*.java" -o -name "*Spawner*.java"
+find common -path "*/build" -prune -o \( -name "*BossRoom*.java" -o -name "*Spawner*.java" \) -print
 
 # Find structure-related mixins
-find common/src/main/java/*/mixin -name "*Structure*.java"
+find common -path "*/build" -prune -o -path "*/mixin/*" -name "*Structure*.java" -print
 ```
 
 ---

@@ -99,7 +99,7 @@ Document all third-party licenses in `THIRD_PARTY_LICENSES.md`:
 Add license headers to core implementation files:
 
 **Files Requiring Headers**:
-- Core implementation files in `common/src/main/java/com/chronodawn/`
+- Core implementation files in `common/shared/src/main/java/com/chronodawn/` and `common/<version>/src/main/java/com/chronodawn/`
 - Platform-specific entry points in `fabric/` and `neoforge/`
 
 **Header Template**:

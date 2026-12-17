@@ -194,7 +194,7 @@ and player guide before relying on implementation details.
 
 **Portal Stabilizer Mechanics**: See `docs/archive/chrono-dawn-mod/data-model.md` → "Portal Stabilizer" item
 
-**Dimension Configuration**: See `common/src/main/resources/data/chronodawn/dimension/chrono_dawn.json`
+**Dimension Configuration**: See `common/shared/src/main/resources/data/chronodawn/dimension/chronodawn.json` (26.4 has its own copy in `common/26.4/`)
 
 ---
 
