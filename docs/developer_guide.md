@@ -1159,8 +1159,11 @@ keys alone.
 Size: the `modules-2` directory of a developer machine that had built every
 supported version, plus other projects, was 1.9 GB (0.73 GB without the
 mod-loader groups). One version alone (1.21.2, resolved into an empty Gradle
-home) took 223 MB. The `deps` job prints the real size before it saves. With the
-4.2 GB the repository used on 2026-12-17 this stays under the 10 GB limit.
+home) took 223 MB. The first `deps` run on GitHub (2026-12-17, a
+`workflow_dispatch` on the pull request branch) resolved all 13 versions in 14
+minutes without HTTP 429. `modules-2` was 896 MB on disk and the saved entry
+726 MB. With the 4.2 GB the repository used on 2026-12-17 this stays well under
+the 10 GB limit. The `deps` job prints the size before each save.
 Docker images on GHCR, splitting the version range into several caches and
 fewer parallel jobs were considered and not chosen.
 
