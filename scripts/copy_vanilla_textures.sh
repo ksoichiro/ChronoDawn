@@ -28,7 +28,7 @@ MC_VERSION="1.21.1"
 MC_JAR="$MC_DIR/versions/$MC_VERSION/$MC_VERSION.jar"
 
 # Output directory
-OUTPUT_DIR="common/src/main/resources/assets/chronodawn/textures/entity/mobs"
+OUTPUT_DIR="common/shared/src/main/resources/assets/chronodawn/textures/entity/mobs"
 
 # Check if Minecraft JAR exists
 if [ ! -f "$MC_JAR" ]; then
