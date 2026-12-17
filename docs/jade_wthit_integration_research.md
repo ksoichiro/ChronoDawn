@@ -12,13 +12,13 @@ A player cannot tell why a Master Clock wall or boss room will not break. The pr
 
 - No Jade, WTHIT, JEI or EMI integration code exists. `docs/modpack-integration.md` mentions JEI and EMI only for `c:` tag recipes.
 - `BlockBreakGuard.check` returns `ALLOWED`, `PERMANENTLY_PROTECTED` or `BOSS_ROOM_PROTECTED`. It checks `PermanentProtectionHandler` first and then `BlockProtectionHandler`.
-- Both `isProtected` methods return true only for a `ServerLevel`. A client-side tooltip cannot call them, so any display needs server data sync (Jade `IServerDataProvider` or the WTHIT equivalent).
+- `BlockProtectionHandler.isProtected` returns true only for a `ServerLevel`. `PermanentProtectionHandler.isProtected` has no such guard, but it reads a static map that is filled by the server-side structure processor, so on a client it has no data (not verified that nothing fills it on the client). A client-side tooltip therefore needs server data sync (Jade `IServerDataProvider` or the WTHIT equivalent) for both.
 - `BlockProtectionData` stores areas under a string key built from the structure's min position. It stores the bounding box and a defeated flag only. **It does not store which boss a room belongs to.** Showing a boss name needs either a new field in the saved data (a schema change for existing worlds) or a lookup of the structure at the position at display time.
 - The optional-dependency precedent is CraftTweaker. `common/1.21.1/build.gradle` declares it `compileOnly`, and `common/crafttweaker/src/main/java/com/chronodawn/integration/crafttweaker/` is a separate source directory that is only loaded when CraftTweaker finds its plugin.
 
 ## Version and Loader Support
 
-Latest published release per Minecraft version and loader, from the Modrinth version lists. A dash means no build was listed for that loader. Chrono Dawn has no Forge target except 1.20.1 and no NeoForge target on 1.20.1, so only the cells that matter to this project are shown.
+Latest published build per Minecraft version and loader (release or beta channel), from the Modrinth version lists. **Not every cell is a stable release.** Jade 1.21.1 (15.11.1 and 15.11.0) is beta, and the latest release channel build there is 15.10.6. Jade has no release build at all for 1.21.2 to 1.21.5. Jade NeoForge 1.21.6 to 1.21.8 is beta. Every WTHIT NeoForge build is beta. Choose the `compileOnly` pin with this in mind. A dash means no build was listed for that loader. Chrono Dawn has no Forge target except 1.20.1 and no NeoForge target on 1.20.1, so only the cells that matter to this project are shown.
 
 | Minecraft | Jade Fabric | Jade NeoForge / Forge | WTHIT Fabric | WTHIT NeoForge / Forge |
 |---|---|---|---|---|
