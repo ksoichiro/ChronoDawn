@@ -18,7 +18,7 @@ A player cannot tell why a Master Clock wall or boss room will not break. The pr
 
 ## Version and Loader Support
 
-Latest published build per Minecraft version and loader (release or beta channel), from the Modrinth version lists. **Not every cell is a stable release.** Jade 1.21.1 (15.11.1 and 15.11.0) is beta, and the latest release channel build there is 15.10.6. Jade has no release build at all for 1.21.2 to 1.21.5. Jade NeoForge 1.21.6 to 1.21.8 is beta. Every WTHIT NeoForge build is beta. Choose the `compileOnly` pin with this in mind. A dash means no build was listed for that loader. Chrono Dawn has no Forge target except 1.20.1 and no NeoForge target on 1.20.1, so only the cells that matter to this project are shown.
+Latest published build per Minecraft version and loader (release or beta channel), from the Modrinth version lists. **Not every cell is a stable release.** Jade 1.21.1 (15.11.1 and 15.11.0) is beta, and the latest release channel build there is 15.10.6. Jade has no release build at all for 1.21.2 to 1.21.5. Jade NeoForge 1.21.6 to 1.21.8 and Jade Fabric 1.21.9 and 1.21.10 are beta. Every WTHIT NeoForge build is beta. Choose the `compileOnly` pin with this in mind. A dash means no build was listed for that loader. Chrono Dawn has no Forge target except 1.20.1 and no NeoForge target on 1.20.1, so only the cells that matter to this project are shown.
 
 | Minecraft | Jade Fabric | Jade NeoForge / Forge | WTHIT Fabric | WTHIT NeoForge / Forge |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Latest published build per Minecraft version and loader (release or beta channel
 | 26.1.2 | 26.1.11 | 26.1.12 | 19.0.1 | 19.0.1 |
 | 26.2 | 26.2.11 | 26.2.10 | 20.1.0 | 20.1.0 |
 | 26.3 | 26.3.5 | 26.3.5 | 21.1.0 | 21.1.0 |
-| 26.4 | 26.4.2 | 26.4.2 | 22.1.0 | **not listed** |
+| 26.4 | 26.4.3 | 26.4.3 | 22.1.0 | **not listed** |
 
 Findings:
 
