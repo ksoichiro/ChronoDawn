@@ -18,8 +18,8 @@
     },
     {
       "text": {
-        "en_us": "Accessing the Dungeon:\n\n1. Obtain Key to Master Clock from Time Guardian\n2. Locate Master Clock structure\n3. Use Key to Master Clock at entrance\n4. Navigate through dungeon to boss room\n\nBoss: Time Tyrant (Final Boss)\n\nDrops:\n• Eye of Chronos\n• Fragments of Stasis Core (multiple pieces)\n• Rare loot and experience",
-        "ja_jp": "ダンジョンへのアクセス:\n\n1. 時の番人からマスタークロックへの鍵を入手\n2. マスタークロック構造物を見つける\n3. 入口でマスタークロックへの鍵を使用\n4. ダンジョンを進んでボス部屋へ\n\nボス: 時間の暴君（最終ボス）\n\nドロップ:\n• クロノスの瞳\n• 静止のコアの破片（複数個）\n• 希少な戦利品と経験値"
+        "en_us": "Accessing the Dungeon:\n\n1. Obtain Key to Master Clock from Time Guardian\n2. Locate Master Clock structure\n3. Use Key to Master Clock at entrance\n4. Navigate through dungeon to boss room\n\nBoss: Time Tyrant (Final Boss)\n\nDrops:\n• Eye of Chronos\n• Fragments of Stasis Core (multiple pieces)\n• Rare loot and experience\n\nEach Master Clock has its own Time Tyrant. After the first kill in a world, it drops only 1-2 Fragments.",
+        "ja_jp": "ダンジョンへのアクセス:\n\n1. 時の番人からマスタークロックへの鍵を入手\n2. マスタークロック構造物を見つける\n3. 入口でマスタークロックへの鍵を使用\n4. ダンジョンを進んでボス部屋へ\n\nボス: 時間の暴君（最終ボス）\n\nドロップ:\n• クロノスの瞳\n• 静止のコアの破片（複数個）\n• 希少な戦利品と経験値\n\nマスタークロックごとに時間の暴君がいます。ワールドで最初に倒した後は、破片が1〜2個に減ります。"
       }
     },
     {

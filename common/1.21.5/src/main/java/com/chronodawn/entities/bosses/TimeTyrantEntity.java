@@ -82,6 +82,13 @@ import net.minecraft.world.phys.Vec3;
  * Tasks: T134-T136
  */
 public class TimeTyrantEntity extends Monster {
+    // Fewer Fragments of Stasis Core for kills after the world's first (see dropFromLootTable)
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>
+        REMATCH_LOOT_TABLE = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.LOOT_TABLE,
+            com.chronodawn.compat.CompatResourceLocation.create(com.chronodawn.ChronoDawn.MOD_ID,
+                "entities/time_tyrant_rematch"));
+
     // Boss bar for tracking health
     private final ServerBossEvent bossEvent = new ServerBossEvent(
         this.getDisplayName(),
@@ -1101,6 +1108,45 @@ public class TimeTyrantEntity extends Monster {
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false; // Boss never despawns
+    }
+
+    /**
+     * Kills after the world's first use the smaller rematch table. die() marks the world as defeated
+     * only after super.die() has dropped the loot, so the first kill still gets the full table.
+     * Mob#getLootTable is final from 1.21.2, so this rolls the rematch table with the same parameters
+     * LivingEntity#dropFromLootTable uses for the entity's own table.
+     */
+    @Override
+    protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean playerKill) {
+        if (!com.chronodawn.core.dimension.DimensionStabilizer.isTyrantDefeated(level.getServer())) {
+            super.dropFromLootTable(level, source, playerKill);
+            return;
+        }
+        net.minecraft.world.level.storage.loot.LootTable table =
+            level.getServer().reloadableRegistries().getLootTable(REMATCH_LOOT_TABLE);
+        net.minecraft.world.level.storage.loot.LootParams.Builder builder =
+            new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                    this.position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE,
+                    source)
+                .withOptionalParameter(
+                    net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY,
+                    source.getEntity())
+                .withOptionalParameter(
+                    net.minecraft.world.level.storage.loot.parameters.LootContextParams.DIRECT_ATTACKING_ENTITY,
+                    source.getDirectEntity());
+        Player killer = this.getLastHurtByPlayer();
+        if (playerKill && killer != null) {
+            builder = builder
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER,
+                    killer)
+                .withLuck(killer.getLuck());
+        }
+        table.getRandomItems(
+            builder.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY),
+            this.getLootTableSeed(), stack -> this.spawnAtLocation(level, stack));
     }
 
     @Override

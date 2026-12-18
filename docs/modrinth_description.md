@@ -166,7 +166,7 @@ Use **Fragments of Stasis Core** (dropped by the Time Tyrant) and Enhanced Clock
 - **Dynamic AI**: Each boss has unique attack patterns and abilities
 - **Phase Transitions**: Time Tyrant enters a stronger phase at 66% and again at 33% health
 - **Proximity Spawning**: Temporal Phantom spawns when you enter the boss room
-- **One Fight per Dungeon**: Each boss dungeon generates many times per world, and every copy holds its own boss. Time Tyrant is the exception and can be defeated once per world
+- **One Fight per Dungeon**: Each boss dungeon generates many times per world, and every copy holds its own boss. Later Time Tyrant kills drop fewer Fragments of Stasis Core than the first
 - **Loot Rewards**: Defeat bosses to obtain crafting materials for ultimate artifacts
 
 ---

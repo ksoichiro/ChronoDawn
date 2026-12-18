@@ -148,11 +148,13 @@ public class CompatGameTestHelper {
     }
 
     /**
-     * Hurt the player through the real damage entry, which is Player#hurt before 1.21.2 and hurtServer from 1.21.2.
+     * Hurt a player or mob through the real damage entry, which is LivingEntity#hurt before 1.21.2
+     * and hurtServer from 1.21.2.
      */
-    public static boolean hurt(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source,
+    public static boolean hurt(net.minecraft.world.entity.LivingEntity entity,
+                               net.minecraft.world.damagesource.DamageSource source,
                                float amount) {
-        return player.hurtServer((net.minecraft.server.level.ServerLevel) player.level(), source, amount);
+        return entity.hurtServer((net.minecraft.server.level.ServerLevel) entity.level(), source, amount);
     }
 
     private CompatGameTestHelper() {

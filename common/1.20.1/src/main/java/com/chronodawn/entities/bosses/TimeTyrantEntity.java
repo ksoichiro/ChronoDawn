@@ -83,6 +83,11 @@ import net.minecraft.world.phys.Vec3;
  * Tasks: T134-T136
  */
 public class TimeTyrantEntity extends Monster {
+    // Fewer Fragments of Stasis Core for kills after the world's first (see getDefaultLootTable)
+    private static final net.minecraft.resources.ResourceLocation REMATCH_LOOT_TABLE =
+        com.chronodawn.compat.CompatResourceLocation.create(com.chronodawn.ChronoDawn.MOD_ID,
+            "entities/time_tyrant_rematch");
+
     // Boss bar for tracking health
     private final ServerBossEvent bossEvent = new ServerBossEvent(
         this.getDisplayName(),
@@ -1097,6 +1102,19 @@ public class TimeTyrantEntity extends Monster {
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false; // Boss never despawns
+    }
+
+    /**
+     * Kills after the world's first use the smaller rematch table. die() marks the world as defeated
+     * only after super.die() has dropped the loot, so the first kill still gets the full table.
+     */
+    @Override
+    protected net.minecraft.resources.ResourceLocation getDefaultLootTable() {
+        if (this.level() instanceof ServerLevel serverLevel
+                && com.chronodawn.core.dimension.DimensionStabilizer.isTyrantDefeated(serverLevel.getServer())) {
+            return REMATCH_LOOT_TABLE;
+        }
+        return super.getDefaultLootTable();
     }
 
     @Override
