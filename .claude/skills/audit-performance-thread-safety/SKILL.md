@@ -100,10 +100,11 @@ For each issue found, estimate:
 |--------|-------------|----------|
 | Blocks scanned | Count triple-nested loops | > 1M = CRITICAL, 100K-1M = HIGH, 10K-100K = MEDIUM, < 10K = LOW |
 | Scan frequency | Ticks between scans | < 600 = HIGH |
-| Pause duration | Estimated ms (1M blocks ≈ 50-100ms) | > 200ms = CRITICAL |
+| Pause duration | Estimated ms (1M blocks ≈ 50-100ms) | > 500ms = CRITICAL, 200-500ms = HIGH, 50-200ms = MEDIUM |
 | Affected players | How many players trigger | All nearby = CRITICAL |
 
-The block count is a first-pass screen. When the estimated pause disagrees with it, the pause duration
+The block count is a first-pass screen for ranking candidates (a scan of 1M blocks that takes 50-100ms is still
+rated MEDIUM by pause duration). When the estimated pause disagrees with it, the pause duration
 (and the freeze thresholds in 5.2) decides the final severity. A reference point: `docs/performance-audit-2026-11.md`
 rated about 98k `getBlockState` calls per tick as MEDIUM.
 
