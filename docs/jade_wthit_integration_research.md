@@ -109,6 +109,12 @@ The first three are the main purpose. The last three come from `docs/archive/sup
 | Newest version first (26.3 or 26.4), others later | Matches the past roadmap. Development happens on the default target. | The player who reported the problem is on 1.21.1 and waits longest. |
 | All versions at once | No gaps. | 13 modules with unverified intermediate API differences and a long review. Hard to land in one change. |
 
+## Decision
+
+2026-12-18, owner: **no Jade or WTHIT integration.** Nobody has asked for it, so the CC BY-NC-SA 4.0 risk is not worth taking. Do not open an implementation task. Reopen this only if a real request arrives, and then start from the recommendation below with the license question answered first.
+
+The in-mod changes in item 1 below do not depend on this decision and stay available as separate work.
+
 ## Recommendation
 
 1. **Do the in-mod changes first. They help with or without Jade and carry no license question.**
