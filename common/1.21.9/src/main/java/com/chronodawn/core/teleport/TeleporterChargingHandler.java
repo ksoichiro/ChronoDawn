@@ -195,33 +195,17 @@ public class TeleporterChargingHandler {
             return;
         }
 
-        // Calculate target position
-        BlockPos targetPos;
-
-        if (direction.equals("DOWN")) {
-            // For DOWN teleporters, use stored target position from BlockEntity
-            if (level.getBlockEntity(teleporterPos) instanceof com.chronodawn.blocks.ClockTowerTeleporterBlockEntity be) {
-                BlockPos storedTarget = be.getTargetPos();
-                if (storedTarget != null) {
-                    targetPos = storedTarget;
-                } else {
-                    // Fallback to relative position
-                    int floorHeight = 8;
-                    targetPos = teleporterPos.offset(0, -floorHeight, 0);
-                }
-            } else {
-                // Fallback to relative position
-                int floorHeight = 8;
-                targetPos = teleporterPos.offset(0, -floorHeight, 0);
-            }
-        } else {
-            // For UP teleporters, use relative position
-            int floorHeight = 8;
-            targetPos = teleporterPos.offset(0, floorHeight, 0);
+        // DOWN teleporters store their target in the BlockEntity; only look it up for DOWN
+        BlockPos storedTarget = null;
+        if (direction.equals("DOWN")
+            && level.getBlockEntity(teleporterPos) instanceof com.chronodawn.blocks.ClockTowerTeleporterBlockEntity be) {
+            storedTarget = be.getTargetPos();
         }
+        BlockPos targetPos = TeleporterDestination.targetPos(teleporterPos, direction, storedTarget);
 
         // Find safe landing position near target (offset from teleporter block)
-        Vec3 safeLandingPos = findSafeLandingPosition(level, targetPos, direction.equals("DOWN"));
+        Vec3 safeLandingPos = TeleporterDestination.safeLandingPosition(
+            targetPos, direction.equals("DOWN"), pos -> level.getBlockState(pos).isSolid());
 
         // Teleport sound and particles at departure
         level.playSound(null, player.blockPosition(), ModSounds.TELEPORTER_WARP.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -263,77 +247,5 @@ public class TeleporterChargingHandler {
      */
     public static boolean isCharging(ServerPlayer player) {
         return CHARGING_PLAYERS.containsKey(player.getUUID());
-    }
-
-    /**
-     * Find safe landing position near target teleporter.
-     * Checks positions around the teleporter block to find a safe spot with:
-     * - Solid ground beneath
-     * - Air blocks for player body (2 blocks high)
-     * - Not inside the teleporter block itself
-     *
-     * @param level The server level
-     * @param targetPos The target teleporter block position
-     * @param isDownTeleport true if teleporting DOWN (4th floor), false if UP (5th floor)
-     * @return Safe landing position (Vec3 with coordinates)
-     */
-    private static Vec3 findSafeLandingPosition(ServerLevel level, BlockPos targetPos, boolean isDownTeleport) {
-        // For DOWN teleport: land 1 block below UP teleporter (on the floor, since UP teleporter is floor+2)
-        // For UP teleport: land 3 blocks below DOWN teleporter (on the floor)
-        int floorOffset = isDownTeleport ? -1 : -3;
-
-        BlockPos[] candidateOffsets = {
-            targetPos.offset(2, floorOffset, 0),   // 2 blocks east at floor level
-            targetPos.offset(-2, floorOffset, 0),  // 2 blocks west at floor level
-            targetPos.offset(0, floorOffset, 2),   // 2 blocks south at floor level
-            targetPos.offset(0, floorOffset, -2),  // 2 blocks north at floor level
-            targetPos.offset(1, floorOffset, 1),   // 1 block southeast at floor level
-            targetPos.offset(-1, floorOffset, -1), // 1 block northwest at floor level
-            targetPos.offset(1, floorOffset, -1),  // 1 block northeast at floor level
-            targetPos.offset(-1, floorOffset, 1),  // 1 block southwest at floor level
-            targetPos.offset(1, floorOffset, 0),   // 1 block east (closer) at floor level
-            targetPos.offset(-1, floorOffset, 0),  // 1 block west (closer) at floor level
-            targetPos.offset(0, floorOffset, 1),   // 1 block south (closer) at floor level
-            targetPos.offset(0, floorOffset, -1),  // 1 block north (closer) at floor level
-        };
-
-        for (BlockPos candidate : candidateOffsets) {
-            if (isSafeLandingPosition(level, candidate)) {
-                // Return center of block at ground level (player feet position)
-                // candidate is already at floor level, so use it directly
-                return new Vec3(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5);
-            }
-        }
-
-        // Fallback: teleporter position + offset (even if not ideal)
-        double fallbackY = isDownTeleport ? targetPos.getY() - 1.0 : targetPos.getY() - 3.0;
-        return new Vec3(targetPos.getX() + 2.5, fallbackY, targetPos.getZ() + 0.5);
-    }
-
-    /**
-     * Check if a position is safe for player landing.
-     *
-     * @param level The server level
-     * @param pos The position to check
-     * @return true if position is safe for landing
-     */
-    private static boolean isSafeLandingPosition(ServerLevel level, BlockPos pos) {
-        // Check ground beneath (must be solid)
-        if (!level.getBlockState(pos.below()).isSolid()) {
-            return false;
-        }
-
-        // Check player body space (2 blocks high)
-        for (int i = 0; i < 2; i++) {
-            BlockPos checkPos = pos.above(i);
-            BlockState blockState = level.getBlockState(checkPos);
-
-            // Position must be air or passable (not solid blocks)
-            if (blockState.isSolid()) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
