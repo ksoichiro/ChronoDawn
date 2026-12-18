@@ -40,5 +40,5 @@ This does not help:
 ## Open Options
 
 - **Time Tyrant revival.** Some way to fight the boss again, for example per Master Clock copy like the other bosses, or a crafted or ritual summon. Needs a decision on whether repeat kills drop the same loot and whether the world-state effects of the first kill (portal stabilization, sky color) stay tied to the first kill only.
-- **Unprotect the remaining Master Clock boss rooms after the kill.** Smaller change that removes the "can't break blocks" confusion in the report above. The walls must stay protected while a boss room can still spawn the Tyrant. If revival lands, this may become unnecessary or need to change.
+- **Unprotect the remaining Master Clock boss rooms after the kill.** Smaller change that removes the "can't break blocks" confusion in the report above. The walls must stay protected while a boss room can still spawn the Tyrant. If revival lands, this may become unnecessary or need to change. Showing the protection state in a Jade tooltip instead is covered in `docs/jade_wthit_integration_research.md`.
 - **Another fragment source.** For example a rare drop or trade, aimed at multiplayer players who missed the fight.
