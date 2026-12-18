@@ -43,7 +43,7 @@ find common -path "*/build" -prune -o -path "*/mixin/*" -name "*Structure*.java"
 
 ---
 
-### Phase 2: Performance Analysis (T428)
+### Phase 2: Performance Analysis
 
 #### 2.1 Main Thread Blocking Detection
 
@@ -98,10 +98,14 @@ For each issue found, estimate:
 
 | Metric | Measurement | Severity |
 |--------|-------------|----------|
-| Blocks scanned | Count triple-nested loops | > 100K = CRITICAL |
+| Blocks scanned | Count triple-nested loops | > 1M = CRITICAL, 100K-1M = HIGH, 10K-100K = MEDIUM, < 10K = LOW |
 | Scan frequency | Ticks between scans | < 600 = HIGH |
 | Pause duration | Estimated ms (1M blocks ≈ 50-100ms) | > 200ms = CRITICAL |
 | Affected players | How many players trigger | All nearby = CRITICAL |
+
+The block count is a first-pass screen. When the estimated pause disagrees with it, the pause duration
+(and the freeze thresholds in 5.2) decides the final severity. A reference point: `docs/performance-audit-2026-11.md`
+rated about 98k `getBlockState` calls per tick as MEDIUM.
 
 **Document findings**:
 ```markdown
@@ -117,7 +121,7 @@ For each issue found, estimate:
 
 ---
 
-### Phase 3: Thread Safety Analysis (T429)
+### Phase 3: Thread Safety Analysis
 
 #### 3.1 Non-Thread-Safe Collection Detection
 
@@ -127,6 +131,10 @@ For each issue found, estimate:
    ```java
    // BAD: HashMap is NOT thread-safe
    private static final Map<ResourceLocation, Set<BlockPos>> map = new HashMap<>();
+   ```
+   **Search**:
+   ```bash
+   rg -n 'new (HashMap|HashSet)<' common --glob '*.java' --glob '!**/build/**'
    ```
    **Where to check**:
    - Boss room placers
@@ -201,7 +209,7 @@ private static final Map<K, V> map = new HashMap<>();
 
 ---
 
-### Phase 4: Dimension Isolation Analysis (T430)
+### Phase 4: Dimension Isolation Analysis
 
 #### 4.1 Cross-Dimension Processing Detection
 
@@ -275,7 +283,7 @@ For each handler found, check:
 
 **Date**: [YYYY-MM-DD]
 **Branch**: [branch-name]
-**Tasks**: T428 (Performance), T429 (Thread Safety), T430 (Dimension Isolation)
+**Scope**: Performance, Thread Safety, Dimension Isolation
 
 ---
 
@@ -285,7 +293,7 @@ For each handler found, check:
 
 ---
 
-## T428: Main Thread Blocking in Structure Generation
+## Performance: Main Thread Blocking in Structure Generation
 
 ### Findings
 
@@ -301,7 +309,7 @@ For each handler found, check:
 
 ---
 
-## T429: Non-Thread-Safe Collection Usage
+## Thread Safety: Non-Thread-Safe Collection Usage
 
 ### Findings
 
@@ -317,7 +325,7 @@ For each handler found, check:
 
 ---
 
-## T430: Dimension Filtering in Chunk Processing
+## Dimension Isolation: Dimension Filtering in Chunk Processing
 
 ### Findings
 
@@ -496,16 +504,5 @@ After applying fixes:
 **Related Documentation**:
 - `.claude/skills/structure-worldgen/SKILL.md` (for structure generation best practices and waterlogging prevention patterns)
 
-**Related Tasks**:
-- T428: Performance audit and optimization
-- T429: Thread-safety audit and fixes
-- T430: Dimension filtering audit
-
 **Example Audit Reports**:
-- See project root for `audit_report_performance_thread_safety.md` (example report)
-- See project root for `FIXES_APPLIED.md` (example fixes summary)
-
----
-
-**Last Updated**: 2026-01-02
-**Author**: Claude Sonnet 4.5
+- `docs/performance-audit-2026-11.md` (past audit report and fixes)
