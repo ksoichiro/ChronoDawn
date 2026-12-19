@@ -5,7 +5,8 @@ architectury {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/chronodawn.accesswidener")
+    // 1.21.6 to 1.21.10 share the access widener (common/shared-1.21.6-1.21.10).
+    accessWidenerPath = file("../shared-1.21.6-1.21.10/src/main/resources/chronodawn.accesswidener")
 }
 
 repositories {
@@ -42,6 +43,9 @@ sourceSets {
     main {
         java {
             srcDir 'src/main/java'
+            // Files that 1.21.6 to 1.21.10 share byte for byte. A file that one of them needs
+            // to change moves back into all five version modules.
+            srcDir '../shared-1.21.6-1.21.10/src/main/java'
             srcDir '../shared/src/main/java'
             // common/gametest compiles here via CompatGameTestHelper.fail(), which absorbs the
             // 1.21.5 GameTestHelper.fail(String) -> fail(Component) change.
@@ -92,6 +96,8 @@ sourceSets {
             return excludedFiles.contains(element.file.name)
         }
         resources {
+            // Before the older shared roots, so that its copies win over theirs.
+            srcDir '../shared-1.21.6-1.21.10/src/main/resources'
             srcDir '../shared-1.21.5+/src/main/resources'
             srcDir '../shared-1.21.2+/src/main/resources'
             srcDir '../shared-1.21.1+/src/main/resources'
@@ -100,6 +106,7 @@ sourceSets {
     }
     test {
         java {
+            srcDir '../shared-1.21.6-1.21.10/src/test/java'
             srcDir '../shared/src/test/java'
         }
     }

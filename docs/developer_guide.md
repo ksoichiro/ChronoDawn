@@ -129,6 +129,7 @@ ChronoDawn/
 │   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.4
 │   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4
 │   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4
+│   ├── shared-1.21.6-1.21.10/             # Sources, resources and tests that 1.21.6 to 1.21.10 share byte for byte
 │   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and 26.4 share byte for byte
 │   ├── gametest/                           # Shared gametest sources (included via srcDir)
 │   ├── 1.21.2/                             # Common module for MC 1.21.2
@@ -189,6 +190,7 @@ ChronoDawn/
 │   │       ├── event/                      # Event handlers
 │   │       └── platform/                   # Platform implementations
 │   ├── base-1.21.5+/                       # GameTest registration shared by 1.21.5+
+│   ├── base-1.21.6-1.21.10/                # Fabric sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.3+/                         # Fabric sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.20.1/                             # Fabric 1.20.1 subproject
 │   ├── 1.21.1/                             # Fabric 1.21.1 subproject
@@ -205,6 +207,7 @@ ChronoDawn/
 │   │       ├── ChronoDawnNeoForge.java     # NeoForge entry point
 │   │       ├── client/                     # Client-side initialization
 │   │       └── platform/                   # Platform implementations
+│   ├── base-1.21.6-1.21.10/                # NeoForge sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.3+/                         # NeoForge sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.21.1/                             # NeoForge 1.21.1 subproject
 │   └── 1.21.2/                             # NeoForge 1.21.2 subproject
@@ -237,21 +240,30 @@ ChronoDawn/
 ### Directories shared by a version range
 
 `common/shared-26.3+`, `fabric/base-26.3+` and `neoforge/base-26.3+` hold the
-files that the 26.3 and 26.4 modules share byte for byte. Both modules add them
-with `srcDir`, and their `common/shared-26.3+` resources come before the older
-`shared*` roots, so they replace those copies the same way a version module's
-own files do. The version modules keep only the files that differ.
+files that the 26.3 and 26.4 modules share byte for byte.
+`common/shared-1.21.6-1.21.10`, `fabric/base-1.21.6-1.21.10` and
+`neoforge/base-1.21.6-1.21.10` do the same for 1.21.6 to 1.21.10. A name ending
+in `+` covers every version from the one named on. A name with two versions
+(`<min>-<max>`) covers that range only, both ends included, so 1.21.11 and
+later never pick it up. The modules in the range add the directories with
+`srcDir`, and the `common/shared-*` resources come before the older `shared*`
+roots, so they replace those copies the same way a version module's own files
+do. The version modules keep only the files that differ.
 
-- To change a shared file for one version only, move it back into both version
-  modules (`git mv` to one, copy to the other) and edit the copy that needs the
-  change. A file must not exist in both the shared directory and a version
+- To change a shared file for one version only, move it back into every version
+  module of its range (`git mv` to one, copy to the others) and edit the copy
+  that needs the change. A file must not exist in both the shared directory and a version
   module, because the Java build would see a duplicate class.
 - `validateVersionSync` lists these directories in `gradle/version-sync.lock`
   under their directory name, like a version. A file in `shared-26.3+` that
   26.2 also has keeps its pairing with the 26.2 copy.
+- The build scripts, `validateEraSymbols` and `TestUtils` read both name forms
+  (`shared-<min>+`, `shared-<min>-<max>`), so a new range needs no code change.
+  Add its directory to the hard-coded lists (`validateEraJsonFormat`,
+  `TestUtils.findJsonResources`, `TemplatePoolValidationTest`).
 - Unit tests that read sources of another version resolve them with
   `TestUtils.versionSourceFile` and `TestUtils.moduleSourceFile`, which fall back
-  to `common/shared-<min>+`.
+  to `common/shared-<min>+` and `common/shared-<min>-<max>`.
 
 ---
 
