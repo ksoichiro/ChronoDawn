@@ -76,18 +76,21 @@ public final class TestUtils {
     }
 
     /**
-     * The common/shared-&lt;min&gt;+ roots that a Minecraft version compiles and packages,
-     * newest first. Each holds the files that every version module from &lt;min&gt; on
-     * shares byte for byte (common/shared-26.3+ for 26.3 and 26.4), so those files are
-     * no longer under common/&lt;version&gt;.
+     * The common/shared-&lt;min&gt;+ and common/shared-&lt;min&gt;-&lt;max&gt; roots that a
+     * Minecraft version compiles and packages, newest first. Each holds the files that every
+     * version module in its range shares byte for byte (common/shared-26.3+ for 26.3 and
+     * 26.4, common/shared-1.21.2-1.21.4 for 1.21.2 to 1.21.4), so those files are no longer
+     * under common/&lt;version&gt;.
      */
     public static List<Path> rangedSharedRoots(String mcVersion) {
-        Pattern ranged = Pattern.compile("shared-([\\d.]+)\\+");
+        Pattern ranged = Pattern.compile("shared-([\\d.]+)(?:\\+|-([\\d.]+))");
         File[] dirs = Paths.get(getProjectRoot(), "common").toFile().listFiles(File::isDirectory);
         List<String[]> roots = new ArrayList<>();
         for (File dir : dirs == null ? new File[0] : dirs) {
             Matcher m = ranged.matcher(dir.getName());
-            if (m.matches() && compareVersions(mcVersion, m.group(1)) >= 0) {
+            // shared-<min>+ covers every version from <min> on, shared-<min>-<max> only up to <max>.
+            if (m.matches() && compareVersions(mcVersion, m.group(1)) >= 0
+                    && (m.group(2) == null || compareVersions(mcVersion, m.group(2)) <= 0)) {
                 roots.add(new String[] {m.group(1), dir.getPath()});
             }
         }
@@ -271,6 +274,9 @@ public final class TestUtils {
         // Shared resources (from newest to oldest)
         if (compareVersions(mcVersion, "26.3") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-26.3+", "src", "main", "resources").toString());
+        }
+        if (compareVersions(mcVersion, "1.21.2") >= 0 && compareVersions(mcVersion, "1.21.4") <= 0) {
+            resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.2-1.21.4", "src", "main", "resources").toString());
         }
         if (compareVersions(mcVersion, "1.21.5") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.5+", "src", "main", "resources").toString());

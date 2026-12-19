@@ -309,6 +309,7 @@ tasks.register('validateEraJsonFormat') {
             'common/shared-1.21.2+': 'modern',
             'common/shared-1.21.5+': 'modern',
             'common/shared-26.3+': 'modern',
+            'common/shared-1.21.2-1.21.4': 'modern',
             'common/1.21.1': 'modern',
             'common/1.21.2': 'modern',
             'common/1.21.4': 'modern',
@@ -334,7 +335,7 @@ tasks.register('validateEraJsonFormat') {
             'common/1.21.4', 'common/1.21.5', 'common/1.21.6', 'common/1.21.7',
             'common/1.21.8', 'common/1.21.9', 'common/1.21.10', 'common/1.21.11',
             'common/26.1.2', 'common/26.2', 'common/26.3', 'common/26.4',
-            'common/shared-26.3+',
+            'common/shared-26.3+', 'common/shared-1.21.2-1.21.4',
         ] as Set
 
         int checked = 0
@@ -1210,27 +1211,40 @@ def versionDirsOf = { File topDir ->
     (topDir.listFiles() ?: []).findAll { it.isDirectory() && it.name ==~ /\d.*/ }
             .sort { a, b -> compareMcVersions(a.name, b.name) }
 }
-// common/shared and common/shared-<min>+ resource roots that apply to a version.
+// A ranged root is named <shared|base>-<min>+ (every version from <min> on) or
+// <shared|base>-<min>-<max> (<min> through <max>, both included). Returns
+// [since: min, until: max or null], or null when the name is not a ranged root.
+def rangeOfRoot = { String name ->
+    def m = name =~ /^(?:shared|base)-([\d.]+)(?:\+|-([\d.]+))$/
+    m.matches() ? [since: m.group(1), until: m.group(2)] : null
+}
+def rangeCovers = { Map range, String version ->
+    compareMcVersions(version, range.since as String) >= 0 &&
+            (range.until == null || compareMcVersions(version, range.until as String) <= 0)
+}
+// common/shared and the common/shared-<min>+ / shared-<min>-<max> resource roots that
+// apply to a version.
 def sharedRootsFor = { File commonDir, String version ->
     (commonDir.listFiles() ?: []).findAll { File d ->
         if (!d.isDirectory()) return false
         if (d.name == 'shared') return true
-        def m = d.name =~ /^shared-([\d.]+)\+$/
-        return m.matches() && compareMcVersions(version, m.group(1)) >= 0
+        def range = d.name.startsWith('shared-') ? rangeOfRoot(d.name) : null
+        return range != null && rangeCovers(range, version)
     }
 }
-// <top>/shared-<min>+ (common) and <top>/base-<min>+ (loaders) hold files that every
-// version module from <min> on compiles or packages unchanged. Newest first, so that a
-// lookup that falls back to them finds the closest one. <top>/shared and <top>/base are
-// not included: older versions replace many of their files.
+// <top>/shared-<min>+ and shared-<min>-<max> (common), <top>/base-<min>+ and
+// base-<min>-<max> (loaders) hold files that every version module in the range compiles
+// or packages unchanged. Newest first, so that a lookup that falls back to them finds
+// the closest one. <top>/shared and <top>/base are not included: older versions replace
+// many of their files.
 def rangedRootsOf = { File topDir ->
     (topDir.listFiles() ?: []).findResults { File d ->
-        def m = d.name =~ /^(?:shared|base)-([\d.]+)\+$/
-        (d.isDirectory() && m.matches()) ? [dir: d, since: m.group(1)] : null
+        def range = d.isDirectory() ? rangeOfRoot(d.name) : null
+        range != null ? [dir: d, since: range.since, until: range.until] : null
     }.sort { a, b -> compareMcVersions(b.since, a.since) }
 }
 def rangedRootsFor = { File topDir, String version ->
-    rangedRootsOf(topDir).findAll { compareMcVersions(version, it.since) >= 0 }.collect { it.dir }
+    rangedRootsOf(topDir).findAll { rangeCovers(it, version) }.collect { it.dir }
 }
 
 // ============================================================
@@ -1258,10 +1272,7 @@ def versionSyncLockFile = file("${rootDir}/gradle/version-sync.lock")
 def versionSyncTops = ['common', 'fabric', 'neoforge', 'forge']
 // Orders a ranged root such as shared-26.3+ right after the version it starts at.
 def syncOrder = { String a, String b ->
-    def since = { String n ->
-        def m = n =~ /^(?:shared|base)-([\d.]+)\+$/
-        m.matches() ? m.group(1) : n
-    }
+    def since = { String n -> rangeOfRoot(n)?.since ?: n }
     compareMcVersions(since(a), since(b)) ?: (a <=> b)
 }
 
@@ -1399,7 +1410,7 @@ tasks.register('validateEraSymbols') {
             // from its start on, so a rule active for any of them applies to it.
             def modules = versionDirs.collect { [dir: it, versions: [it.name]] } +
                     rangedRootsOf(topDir).collect { r ->
-                        [dir: r.dir, versions: versionDirs*.name.findAll { compareMcVersions(it, r.since) >= 0 }]
+                        [dir: r.dir, versions: versionDirs*.name.findAll { rangeCovers(r, it) }]
                     }
             modules.each { Map module ->
                 File versionDir = module.dir
@@ -1691,12 +1702,14 @@ tasks.register('validateMixinConfigs') {
                 def loaderBases = (loaderDir.listFiles() ?: []).findAll { File d ->
                     if (!d.isDirectory()) return false
                     if (d.name == 'base') return true
-                    def m = d.name =~ /^base-([\d.]+)\+$/
-                    return m.matches() && compareMcVersions(v, m.group(1)) >= 0
+                    def range = d.name.startsWith('base-') ? rangeOfRoot(d.name) : null
+                    return range != null && rangeCovers(range, v)
                 }
                 def roots = ([versionDir] + loaderBases + [new File(commonDir, v)] + sharedRootsFor(commonDir, v))
                         .collect { new File(it, 'src/main/java') }.findAll { it.isDirectory() }
-                def configs = (new File(versionDir, 'src/main/resources').listFiles() ?: [])
+                // A mixin config that every version of a range shares lives in the ranged root.
+                def configs = ([versionDir] + rangedRootsFor(loaderDir, v))
+                        .collectMany { (new File(it, 'src/main/resources').listFiles() ?: []) as List }
                         .findAll { it.name.endsWith('.json') && it.name.contains('mixins') }
                 configs.each { File config ->
                     def json = new JsonSlurper().parse(config)
