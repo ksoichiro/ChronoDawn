@@ -41,6 +41,7 @@ common/
   shared-1.21.2+/     Shared resources for 1.21.2+
   shared-1.21.5+/     Shared resources for 1.21.5+
   shared-1.21.2-1.21.4/ Sources, resources and tests that 1.21.2 through 1.21.4 share
+  shared-1.21.6-1.21.10/ Sources and resources that 1.21.6 to 1.21.10 share
   shared-26.3+/       Sources and resources that 26.3 and 26.4 share
   gametest/           Shared GameTest sources
   <version>/          Version-specific common module
@@ -48,6 +49,7 @@ fabric/
   base/               Shared Fabric code
   base-1.21.5+/       Shared GameTest registration for 1.21.5+
   base-1.21.2-1.21.4/ Fabric code that 1.21.2 through 1.21.4 share
+  base-1.21.6-1.21.10/ Fabric code that 1.21.6 to 1.21.10 share
   base-26.3+/         Fabric code that 26.3 and 26.4 share
   <version>/          Version-specific Fabric module
 forge/
@@ -56,6 +58,7 @@ forge/
 neoforge/
   base/               Shared NeoForge code
   base-1.21.2-1.21.4/ NeoForge code that 1.21.2 through 1.21.4 share
+  base-1.21.6-1.21.10/ NeoForge code that 1.21.6 to 1.21.10 share
   base-26.3+/         NeoForge code that 26.3 and 26.4 share
   <version>/          Version-specific NeoForge modules (1.21.1 and newer)
 gradle/shared/        Git submodule with shared Gradle scripts
@@ -65,11 +68,11 @@ docs/                 Player/developer/release documentation
 ```
 
 `shared*`, `gametest` and every `base*` are source directories, not Gradle
-subprojects. The ranged `shared-*` and `base-*` directories hold only
-byte-identical files. `<min>+` covers every version from `<min>` on, and
-`<min>-<max>` covers `<min>` through `<max>` (a closed range). When one version
-of a range needs to change a file, move it back into every version module of
-the range (`validateVersionSync` tracks these directories like a version). Minecraft 1.21.3 is a hotfix release that reuses the 1.21.2
+subprojects. `shared-26.3+`, `shared-1.21.2-1.21.4`, `shared-1.21.6-1.21.10` and the matching `base-*`
+directories hold only byte-identical files. A name ending in `+` covers every
+version from the one named, `<min>-<max>` covers that range only. When a version
+in the range needs to change one, move it back into every version module of the
+range (`validateVersionSync` tracks these directories like a version). Minecraft 1.21.3 is a hotfix release that reuses the 1.21.2
 modules; do not add separate `common/1.21.3`, `fabric/1.21.3`, or
 `neoforge/1.21.3` modules unless the build model changes.
 

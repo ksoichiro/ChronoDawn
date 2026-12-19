@@ -130,6 +130,7 @@ ChronoDawn/
 │   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4
 │   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4
 │   ├── shared-1.21.2-1.21.4/              # Sources, resources and tests that 1.21.2 through 1.21.4 share byte for byte
+│   ├── shared-1.21.6-1.21.10/             # Sources, resources and tests that 1.21.6 to 1.21.10 share byte for byte
 │   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and 26.4 share byte for byte
 │   ├── gametest/                           # Shared gametest sources (included via srcDir)
 │   ├── 1.21.2/                             # Common module for MC 1.21.2
@@ -191,6 +192,7 @@ ChronoDawn/
 │   │       └── platform/                   # Platform implementations
 │   ├── base-1.21.5+/                       # GameTest registration shared by 1.21.5+
 │   ├── base-1.21.2-1.21.4/                 # Fabric sources that 1.21.2 through 1.21.4 share byte for byte
+│   ├── base-1.21.6-1.21.10/                # Fabric sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.3+/                         # Fabric sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.20.1/                             # Fabric 1.20.1 subproject
 │   ├── 1.21.1/                             # Fabric 1.21.1 subproject
@@ -208,6 +210,7 @@ ChronoDawn/
 │   │       ├── client/                     # Client-side initialization
 │   │       └── platform/                   # Platform implementations
 │   ├── base-1.21.2-1.21.4/                 # NeoForge sources that 1.21.2 through 1.21.4 share byte for byte
+│   ├── base-1.21.6-1.21.10/                # NeoForge sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.3+/                         # NeoForge sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.21.1/                             # NeoForge 1.21.1 subproject
 │   └── 1.21.2/                             # NeoForge 1.21.2 subproject
@@ -240,27 +243,30 @@ ChronoDawn/
 ### Directories shared by a version range
 
 `common/shared-26.3+`, `fabric/base-26.3+` and `neoforge/base-26.3+` hold the
-files that the 26.3 and 26.4 modules share byte for byte. In the same way,
+files that the 26.3 and 26.4 modules share byte for byte.
 `common/shared-1.21.2-1.21.4`, `fabric/base-1.21.2-1.21.4` and
-`neoforge/base-1.21.2-1.21.4` hold the files that 1.21.2 through 1.21.4 share (the
-1.21.3 hotfix reuses the 1.21.2 modules). The modules add
-them with `srcDir`, and their `common/shared-*` resources come before the older
-`shared*` roots, so they replace those copies the same way a version module's
-own files do. The version modules keep only the files that differ.
+`neoforge/base-1.21.2-1.21.4` do the same for 1.21.2 through 1.21.4 (the 1.21.3
+hotfix reuses the 1.21.2 modules), and `common/shared-1.21.6-1.21.10`,
+`fabric/base-1.21.6-1.21.10` and `neoforge/base-1.21.6-1.21.10` for 1.21.6 to
+1.21.10. A name ending
+in `+` covers every version from the one named on. A name with two versions
+(`<min>-<max>`) covers that range only, both ends included, so 1.21.11 and
+later never pick it up. The modules in the range add the directories with
+`srcDir`, and the `common/shared-*` resources come before the older `shared*`
+roots, so they replace those copies the same way a version module's own files
+do. The version modules keep only the files that differ.
 
-A name ending in `+` (`shared-26.3+`) covers every version from that version on.
-A name with a second version (`shared-1.21.2-1.21.4`) covers a closed range, both
-ends included. Use the closed form when a newer version no longer shares the
-files, so that tools such as `validateEraSymbols` and `TestUtils` do not apply
-the directory to it.
-
-- To change a shared file for one version only, move it back into both version
-  modules (`git mv` to one, copy to the other) and edit the copy that needs the
-  change. A file must not exist in both the shared directory and a version
+- To change a shared file for one version only, move it back into every version
+  module of its range (`git mv` to one, copy to the others) and edit the copy
+  that needs the change. A file must not exist in both the shared directory and a version
   module, because the Java build would see a duplicate class.
 - `validateVersionSync` lists these directories in `gradle/version-sync.lock`
   under their directory name, like a version. A file in `shared-26.3+` that
   26.2 also has keeps its pairing with the 26.2 copy.
+- The build scripts, `validateEraSymbols` and `TestUtils` read both name forms
+  (`shared-<min>+`, `shared-<min>-<max>`), so a new range needs no code change.
+  Add its directory to the hard-coded lists (`validateEraJsonFormat`,
+  `TestUtils.findJsonResources`, `TemplatePoolValidationTest`).
 - Unit tests that read sources of another version resolve them with
   `TestUtils.versionSourceFile` and `TestUtils.moduleSourceFile`, which fall back
   to `common/shared-<min>+` and `common/shared-<min>-<max>`.

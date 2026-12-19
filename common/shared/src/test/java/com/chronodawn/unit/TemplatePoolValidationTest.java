@@ -205,6 +205,9 @@ public class TemplatePoolValidationTest {
         if (TestUtils.compareVersions(mcVersion, "1.21.2") >= 0 && TestUtils.compareVersions(mcVersion, "1.21.4") <= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.2-1.21.4", "src", "main", "resources").toString());
         }
+        if (TestUtils.compareVersions(mcVersion, "1.21.6") >= 0 && TestUtils.compareVersions(mcVersion, "1.21.10") <= 0) {
+            resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.6-1.21.10", "src", "main", "resources").toString());
+        }
         if (TestUtils.compareVersions(mcVersion, "1.21.5") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.5+", "src", "main", "resources").toString());
         }
