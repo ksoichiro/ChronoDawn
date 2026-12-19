@@ -311,6 +311,7 @@ tasks.register('validateEraJsonFormat') {
             'common/shared-26.3+': 'modern',
             'common/shared-1.21.2-1.21.4': 'modern',
             'common/shared-1.21.6-1.21.10': 'modern',
+            'common/shared-26.1.2-26.2': 'modern',
             'common/1.21.1': 'modern',
             'common/1.21.2': 'modern',
             'common/1.21.4': 'modern',
@@ -337,6 +338,7 @@ tasks.register('validateEraJsonFormat') {
             'common/1.21.8', 'common/1.21.9', 'common/1.21.10', 'common/1.21.11',
             'common/26.1.2', 'common/26.2', 'common/26.3', 'common/26.4',
             'common/shared-26.3+', 'common/shared-1.21.2-1.21.4', 'common/shared-1.21.6-1.21.10',
+            'common/shared-26.1.2-26.2',
         ] as Set
 
         int checked = 0
