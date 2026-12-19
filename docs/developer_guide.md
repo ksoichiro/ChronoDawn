@@ -129,6 +129,7 @@ ChronoDawn/
 │   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.4
 │   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4
 │   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4
+│   ├── shared-1.21.2-1.21.4/              # Sources, resources and tests that 1.21.2 through 1.21.4 share byte for byte
 │   ├── shared-1.21.6-1.21.10/             # Sources, resources and tests that 1.21.6 to 1.21.10 share byte for byte
 │   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and 26.4 share byte for byte
 │   ├── gametest/                           # Shared gametest sources (included via srcDir)
@@ -190,6 +191,7 @@ ChronoDawn/
 │   │       ├── event/                      # Event handlers
 │   │       └── platform/                   # Platform implementations
 │   ├── base-1.21.5+/                       # GameTest registration shared by 1.21.5+
+│   ├── base-1.21.2-1.21.4/                 # Fabric sources that 1.21.2 through 1.21.4 share byte for byte
 │   ├── base-1.21.6-1.21.10/                # Fabric sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.3+/                         # Fabric sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.20.1/                             # Fabric 1.20.1 subproject
@@ -207,6 +209,7 @@ ChronoDawn/
 │   │       ├── ChronoDawnNeoForge.java     # NeoForge entry point
 │   │       ├── client/                     # Client-side initialization
 │   │       └── platform/                   # Platform implementations
+│   ├── base-1.21.2-1.21.4/                 # NeoForge sources that 1.21.2 through 1.21.4 share byte for byte
 │   ├── base-1.21.6-1.21.10/                # NeoForge sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.3+/                         # NeoForge sources that 26.3 and 26.4 share byte for byte
 │   ├── 1.21.1/                             # NeoForge 1.21.1 subproject
@@ -241,8 +244,11 @@ ChronoDawn/
 
 `common/shared-26.3+`, `fabric/base-26.3+` and `neoforge/base-26.3+` hold the
 files that the 26.3 and 26.4 modules share byte for byte.
-`common/shared-1.21.6-1.21.10`, `fabric/base-1.21.6-1.21.10` and
-`neoforge/base-1.21.6-1.21.10` do the same for 1.21.6 to 1.21.10. A name ending
+`common/shared-1.21.2-1.21.4`, `fabric/base-1.21.2-1.21.4` and
+`neoforge/base-1.21.2-1.21.4` do the same for 1.21.2 through 1.21.4 (the 1.21.3
+hotfix reuses the 1.21.2 modules), and `common/shared-1.21.6-1.21.10`,
+`fabric/base-1.21.6-1.21.10` and `neoforge/base-1.21.6-1.21.10` for 1.21.6 to
+1.21.10. A name ending
 in `+` covers every version from the one named on. A name with two versions
 (`<min>-<max>`) covers that range only, both ends included, so 1.21.11 and
 later never pick it up. The modules in the range add the directories with

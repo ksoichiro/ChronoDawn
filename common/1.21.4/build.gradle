@@ -5,7 +5,8 @@ architectury {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/chronodawn.accesswidener")
+    // 1.21.2 through 1.21.4 share the access widener (common/shared-1.21.2-1.21.4).
+    accessWidenerPath = file("../shared-1.21.2-1.21.4/src/main/resources/chronodawn.accesswidener")
 }
 
 repositories {
@@ -42,6 +43,7 @@ sourceSets {
     main {
         java {
             srcDir 'src/main/java'
+            srcDir '../shared-1.21.2-1.21.4/src/main/java'
             srcDir '../shared/src/main/java'
             srcDir '../gametest/src/main/java'
         }
@@ -50,7 +52,9 @@ sourceSets {
         // (MOVEMENT_SLOWDOWN / DIG_SLOWDOWN / MOVEMENT_SPEED), while the shared
         // copy uses the newer SLOWNESS / MINING_FATIGUE / SPEED names.
         java.filter.exclude { element ->
-            if (!element.file.absolutePath.contains('common/shared')) {
+            // The trailing slash keeps common/shared-1.21.2-1.21.4 out of this list, which only
+            // replaces common/shared copies.
+            if (!element.file.absolutePath.contains('common/shared/')) {
                 return false
             }
             def excludedFiles = [
@@ -61,6 +65,7 @@ sourceSets {
             return excludedFiles.contains(element.file.name)
         }
         resources {
+            srcDir '../shared-1.21.2-1.21.4/src/main/resources'
             srcDir '../shared-1.21.2+/src/main/resources'
             srcDir '../shared-1.21.1+/src/main/resources'
             srcDir '../shared/src/main/resources'
@@ -68,6 +73,7 @@ sourceSets {
     }
     test {
         java {
+            srcDir '../shared-1.21.2-1.21.4/src/test/java'
             srcDir '../shared/src/test/java'
         }
     }
