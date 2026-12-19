@@ -49,9 +49,12 @@ sourceSets {
         java {
             srcDir '../base/src/main/java'
             srcDir 'src/main/java'
+            // Files that 1.21.6 to 1.21.10 share byte for byte.
+            srcDir '../base-1.21.6-1.21.10/src/main/java'
         }
         resources {
             srcDir 'src/main/resources'
+            srcDir '../base-1.21.6-1.21.10/src/main/resources'
             srcDir '../base/src/main/resources'
         }
     }
@@ -98,11 +101,14 @@ sourceSets {
     gametest {
         java {
             srcDir 'src/gametest/java'
+            // Gametest sources that 1.21.6 to 1.21.10 share byte for byte.
+            srcDir '../base-1.21.6-1.21.10/src/gametest/java'
             // Registry-driven test registration shared by every 1.21.5+ Fabric module.
             srcDir '../base-1.21.5+/src/gametest/java'
         }
         resources {
             srcDir 'src/gametest/resources'
+            srcDir '../base-1.21.6-1.21.10/src/gametest/resources'
         }
     }
 }
