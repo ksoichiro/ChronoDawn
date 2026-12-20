@@ -37,6 +37,8 @@ Every block class must be created in every version module (`common/<ver>/src/mai
 
 26.3 and 26.4 share a class through `common/shared-26.3+/` (and 26.1.2 and 26.2 through `common/shared-26.1.2-26.2/`) only when the files are byte-identical. When 26.4 needs a renamed API (such as `BlockSoundSets`), put one copy in `common/26.3/` and one in `common/26.4/` instead (`validateVersionSync` checks this).
 
+1.21.6 through 1.21.10 share a class through `common/shared-1.21.6-1.21.10/` only when all five copies are byte-identical. When just one version needs a different copy, put one in each of the five `common/<ver>/` modules instead.
+
 ---
 
 ## Checklist (MUST complete ALL applicable items)
