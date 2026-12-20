@@ -49,9 +49,11 @@ sourceSets {
         java {
             srcDir '../base/src/main/java'
             srcDir 'src/main/java'
+            srcDir '../base-1.21.2-1.21.4/src/main/java'
         }
         resources {
             srcDir 'src/main/resources'
+            srcDir '../base-1.21.2-1.21.4/src/main/resources'
             srcDir '../base/src/main/resources'
         }
     }

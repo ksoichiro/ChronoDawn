@@ -14,11 +14,14 @@ sourceSets {
         java {
             // Version-specific sources (includes 1.21.4-specific client code)
             srcDir 'src/main/java'
+            // Files that 26.1.2 and 26.2 share byte for byte.
+            srcDir '../base-26.1.2-26.2/src/main/java'
         }
         resources {
             srcDirs = []
             // Version-specific resources FIRST (higher priority)
             srcDir 'src/main/resources'
+            srcDir '../base-26.1.2-26.2/src/main/resources'
             // Shared resources SECOND (lower priority)
             srcDir '../base/src/main/resources'
         }

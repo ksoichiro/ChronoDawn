@@ -35,7 +35,9 @@ Block classes use **3 different patterns** based on Minecraft API differences:
 
 Every block class must be created in every version module (`common/<ver>/src/main/java/com/chronodawn/blocks/`): one per entry in `supported_mc_versions` in `gradle.properties`, except the hotfix versions in `hotfix_mc_versions`.
 
-26.3 and 26.4 share a class through `common/shared-26.3+/` only when the two files are byte-identical. When 26.4 needs a renamed API (such as `BlockSoundSets`), put one copy in `common/26.3/` and one in `common/26.4/` instead (`validateVersionSync` checks this).
+26.3 and 26.4 share a class through `common/shared-26.3+/` (and 26.1.2 and 26.2 through `common/shared-26.1.2-26.2/`) only when the files are byte-identical. When 26.4 needs a renamed API (such as `BlockSoundSets`), put one copy in `common/26.3/` and one in `common/26.4/` instead (`validateVersionSync` checks this).
+
+1.21.6 through 1.21.10 share a class through `common/shared-1.21.6-1.21.10/` only when all five copies are byte-identical. When just one version needs a different copy, put one in each of the five `common/<ver>/` modules instead.
 
 ---
 

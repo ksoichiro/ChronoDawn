@@ -79,8 +79,9 @@ public final class TestUtils {
      * The common/shared-&lt;min&gt;+ and common/shared-&lt;min&gt;-&lt;max&gt; roots that a
      * Minecraft version compiles and packages, newest first. Each holds the files that every
      * version module in its range shares byte for byte (common/shared-26.3+ for 26.3 and
-     * 26.4, common/shared-1.21.6-1.21.10 for 1.21.6 to 1.21.10), so those files are no longer
-     * under common/&lt;version&gt;.
+     * 26.4, common/shared-1.21.2-1.21.4 for 1.21.2 to 1.21.4, common/shared-1.21.6-1.21.10 for
+     * 1.21.6 to 1.21.10, common/shared-26.1.2-26.2 for 26.1.2 and 26.2), so those files are no
+     * longer under common/&lt;version&gt;.
      */
     public static List<Path> rangedSharedRoots(String mcVersion) {
         Pattern ranged = Pattern.compile("shared-([\\d.]+)(?:\\+|-([\\d.]+))");
@@ -275,8 +276,14 @@ public final class TestUtils {
         if (compareVersions(mcVersion, "26.3") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-26.3+", "src", "main", "resources").toString());
         }
+        if (compareVersions(mcVersion, "1.21.2") >= 0 && compareVersions(mcVersion, "1.21.4") <= 0) {
+            resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.2-1.21.4", "src", "main", "resources").toString());
+        }
         if (compareVersions(mcVersion, "1.21.6") >= 0 && compareVersions(mcVersion, "1.21.10") <= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.6-1.21.10", "src", "main", "resources").toString());
+        }
+        if (compareVersions(mcVersion, "26.1.2") >= 0 && compareVersions(mcVersion, "26.2") <= 0) {
+            resourceDirs.add(Paths.get(projectRoot, "common", "shared-26.1.2-26.2", "src", "main", "resources").toString());
         }
         if (compareVersions(mcVersion, "1.21.5") >= 0) {
             resourceDirs.add(Paths.get(projectRoot, "common", "shared-1.21.5+", "src", "main", "resources").toString());

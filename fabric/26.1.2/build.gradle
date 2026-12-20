@@ -59,6 +59,8 @@ sourceSets {
         java {
             srcDir '../base/src/main/java'
             srcDir 'src/main/java'
+            // Files that 26.1.2 and 26.2 share byte for byte.
+            srcDir '../base-26.1.2-26.2/src/main/java'
             // Use filter to exclude fabric/base files that have 26.1.2-specific
             // versions under src/main/java (same mechanism as common/26.1.2/build.gradle).
             filter.exclude { element ->
@@ -75,6 +77,7 @@ sourceSets {
         }
         resources {
             srcDir 'src/main/resources'
+            srcDir '../base-26.1.2-26.2/src/main/resources'
             srcDir '../base/src/main/resources'
         }
     }
@@ -121,11 +124,14 @@ sourceSets {
     gametest {
         java {
             srcDir 'src/gametest/java'
+            // Gametest sources that 26.1.2 and 26.2 share byte for byte.
+            srcDir '../base-26.1.2-26.2/src/gametest/java'
             // Registry-driven test registration shared by every 1.21.5+ Fabric module.
             srcDir '../base-1.21.5+/src/gametest/java'
         }
         resources {
             srcDir 'src/gametest/resources'
+            srcDir '../base-26.1.2-26.2/src/gametest/resources'
         }
     }
 }
