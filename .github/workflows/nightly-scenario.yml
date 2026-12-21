@@ -117,6 +117,24 @@ jobs:
           java-version: |
             21
             25
+      # Point setup-gradle at the Gradle home that the ci.yml build job saves for
+      # the same Minecraft version. Its key is
+      # gradle-home-v2|Linux-X64|<job>[<instance>]-<sha>, where <instance> is the
+      # md5 of the workflow name and toJSON(matrix). This job has another job id,
+      # workflow name and matrix, so no key matched and the restore fell back to
+      # the newest entry of any job: on 2026-12-19 all four jobs, the 26.3 ones
+      # too, restored the 1.21.1 home and downloaded the 26.3 dependencies from
+      # Maven Central (HTTP 429). If ci.yml renames the workflow or changes the
+      # build matrix, the hash stops matching and the old fallback comes back.
+      - name: Match the ci.yml build cache key
+        env:
+          MC: ${{ matrix.mc }}
+        run: |
+          name=$(sed -n 's/^name: //p' .github/workflows/ci.yml | head -1)
+          instance=$(printf '%s{\n  "mc": "%s"\n}' "$name" "$MC" | md5sum | cut -d' ' -f1)
+          echo "GRADLE_BUILD_ACTION_CACHE_KEY_JOB=build" >> "$GITHUB_ENV"
+          echo "GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE=$instance" >> "$GITHUB_ENV"
+          echo "Restoring gradle-home-v2|Linux-X64|build[$instance] (ci.yml '$name', mc $MC)"
       # Read only: ci.yml saves the Gradle home per commit (10 GB Actions cache limit).
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
         with:
@@ -146,18 +164,34 @@ jobs:
           nproc
           free -m
           df -h /
+      # Runs again after HTTP 429 from a Maven repository, like the build job of
+      # nightly.yml: wait 5 minutes, at most 3 runs. On 2026-12-19 the neoforge
+      # 26.3 job got 429 for longer than the GRADLE_OPTS retries while
+      # configuring :neoforge. Any other failure, such as a scenario, ends the
+      # step at once. `shell: bash` adds pipefail, so tee keeps Gradle's status.
       - name: Run scenarioCheck
         env:
           SCENARIOS: ${{ steps.pick.outputs.scenarios }}
+          LOADER: ${{ matrix.loader }}
+          MC: ${{ matrix.mc }}
+        shell: bash
         run: |
           # Sample memory every 10 s so the peak can be reported afterwards.
           mkdir -p "$RUNNER_TEMP/trial"
           (while true; do free -m | awk 'NR==2 {print $3}' >> "$RUNNER_TEMP/trial/mem.txt"; sleep 10; done) &
           extra=()
           if [ -n "$SCENARIOS" ]; then extra+=("-Pscenario_check_scenarios=$SCENARIOS"); fi
-          xvfb-run -a -s "-screen 0 1280x720x24" \
-            ./gradlew :${{ matrix.loader }}:scenarioCheck -Ptarget_mc_version=${{ matrix.mc }} \
-              "${extra[@]}" --console=plain
+          for n in 1 2 3; do
+            if xvfb-run -a -s "-screen 0 1280x720x24" \
+                ./gradlew ":$LOADER:scenarioCheck" -Ptarget_mc_version="$MC" \
+                  "${extra[@]}" --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then exit 0; fi
+            grep -q 'Received status code 429' "$RUNNER_TEMP/gradle.log" || exit 1
+            if [ "$n" -lt 3 ]; then
+              echo "::warning::Run $n got HTTP 429 from a Maven repository, running again in 5 minutes"
+              sleep 300
+            fi
+          done
+          exit 1
       - name: Report (text only, never uploaded)
         if: always()
         run: |
