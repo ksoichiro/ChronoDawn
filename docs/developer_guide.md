@@ -1189,6 +1189,28 @@ the 10 GB limit. The `deps` job prints the size before each save.
 Docker images on GHCR, splitting the version range into several caches and
 fewer parallel jobs were considered and not chosen.
 
+`nightly-scenario.yml` had neither the reruns nor a matching cache. On
+2026-12-19 (run 50524379277) `scenarioCheck (neoforge 26.3)` failed while
+configuring `:neoforge`, before any scenario ran, with HTTP 429 on POMs that
+only Maven Central hosts (`org.lwjgl:lwjgl-bom:3.4.3`, `org.ow2:ow2:1.5.1`,
+`night-config:toml:3.9.0`), 5.5 minutes after Gradle started. The other three
+jobs passed. The `setup-gradle` logs showed that all four jobs restored the
+same entry, `build[300251474edc2152ec70d53ad39d1eb6]`, which is the 1.21.1
+Gradle home of `ci.yml`. The scenario jobs have their own job id, workflow
+name and matrix, and they never save an entry, so no restore key matched and
+`setup-gradle` fell back to the newest entry of any job. The 26.3 jobs
+therefore downloaded every 26.3 dependency from Maven Central each night. The
+bracketed part of the key is the md5 of the workflow name and `toJSON(matrix)`
+(`printf 'CI{\n  "mc": "26.3"\n}' | md5sum` gives the 26.3 value
+`3b6a905cfd98104a107a8a99e3d955df`). A step before `setup-gradle` now computes
+it from the `ci.yml` name and the job's Minecraft version and sets
+`GRADLE_BUILD_ACTION_CACHE_KEY_JOB=build` and
+`GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE`, so each job restores the `build`
+entry of its own version. The `Run scenarioCheck` step also runs Gradle again
+after `Received status code 429`, like the nightly `build` job (5 minutes, at
+most 3 runs). The `nightly.yml` dependency cache was not reused, because it
+holds the 13 nightly versions and not 1.21.1 or 26.3.
+
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified
 `run-prod/instances/` used by `runProd`. Installers come from the shared
