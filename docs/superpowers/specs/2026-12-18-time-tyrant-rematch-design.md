@@ -60,11 +60,13 @@ alternative recipes (1 fragment each) a player who missed the first fight
 needs about three later kills for all four artifacts.
 
 The later-kill table is `entities/time_tyrant_rematch`. The Time Tyrant picks
-it when the world is already marked defeated at the time the loot drops.
-`die()` marks the world only after `super.die()` has dropped the loot, so the
-first kill still rolls `entities/time_tyrant`. Two Time Tyrants alive at once
-(two doors opened before the first kill) give the full table to whichever
-dies first.
+it when the world was already marked defeated when it started dying. The
+LIVING_DEATH hook (`EntityEventHandler`) runs at the start of
+`LivingEntity#die` and marks the world before the loot is rolled, so the loot
+hooks cannot read the mark themselves. `die()` reads it before calling
+`super.die()` and keeps the answer in a field for the loot hooks. Two Time
+Tyrants alive at once (two doors opened before the first kill) give the full
+table to whichever dies first.
 
 How each version picks the table, because `Mob#getLootTable` is final:
 
@@ -89,6 +91,7 @@ Ancient Gear door requirement cannot be bypassed.
 `TimeTyrantRematchTests` (GameTest) marks the world as defeated, opens two
 boss room doors and checks that each spawns one Time Tyrant, that the same
 door does not spawn twice, that killing the second boss unprotects its room,
-and that it drops 1-2 fragments and one Eye of Chronos. The test clears the
-defeat mark before it returns, because a set mark makes the login handler
-grant the defeat advancement to every later test player.
+and that it drops 1-2 fragments and one Eye of Chronos. A second test kills a
+Time Tyrant in a world not yet marked and checks that it drops 4-6 fragments.
+The tests clear the defeat mark before they return, because a set mark makes
+the login handler grant the defeat advancement to every later test player.

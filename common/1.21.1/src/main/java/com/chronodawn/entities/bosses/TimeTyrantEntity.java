@@ -1109,14 +1109,19 @@ public class TimeTyrantEntity extends Monster {
     }
 
     /**
-     * Kills after the world's first use the smaller rematch table. die() marks the world as defeated
-     * only after super.die() has dropped the loot, so the first kill still gets the full table.
+     * Whether this death is a rematch, decided in die() before super.die(). The LIVING_DEATH hook
+     * (EntityEventHandler) runs at the start of LivingEntity#die and marks the world as defeated before
+     * the loot is rolled, so the loot hooks cannot read the mark themselves.
+     */
+    private boolean rematchKill;
+
+    /**
+     * Kills after the world's first use the smaller rematch table, as decided in die().
      */
     @Override
     protected net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>
             getDefaultLootTable() {
-        if (this.level() instanceof ServerLevel serverLevel
-                && com.chronodawn.core.dimension.DimensionStabilizer.isTyrantDefeated(serverLevel.getServer())) {
+        if (this.rematchKill) {
             return REMATCH_LOOT_TABLE;
         }
         return super.getDefaultLootTable();
@@ -1124,6 +1129,10 @@ public class TimeTyrantEntity extends Monster {
 
     @Override
     public void die(DamageSource cause) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            this.rematchKill = com.chronodawn.core.dimension.DimensionStabilizer.isTyrantDefeated(
+                serverLevel.getServer());
+        }
         super.die(cause);
 
         // Unprotect Master Clock boss room when defeated

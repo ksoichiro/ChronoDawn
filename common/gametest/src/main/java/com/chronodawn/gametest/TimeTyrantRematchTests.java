@@ -2,8 +2,10 @@ package com.chronodawn.gametest;
 
 import com.chronodawn.compat.CompatGameTestHelper;
 import com.chronodawn.data.ChronoDawnGlobalState;
+import com.chronodawn.data.DimensionStateData;
 import com.chronodawn.entities.bosses.TimeTyrantEntity;
 import com.chronodawn.registry.ModBlocks;
+import com.chronodawn.registry.ModEntities;
 import com.chronodawn.registry.ModItems;
 import com.chronodawn.worldgen.protection.BlockBreakGuard;
 import com.chronodawn.worldgen.protection.BlockBreakGuard.Verdict;
@@ -26,10 +28,10 @@ import java.util.UUID;
 /**
  * GameTests for fighting the Time Tyrant again once a world has defeated it: every Master Clock door
  * spawns its own Time Tyrant, a rematch kill unprotects that boss room, and it drops the smaller
- * rematch loot.
+ * rematch loot, while the world's first kill still drops the full loot.
  *
- * <p>The test marks the world as defeated and clears the mark again before it returns. The whole test
- * runs within one call, so no other test sees the mark. Leaving it set would make every player who
+ * <p>The tests mark the world as defeated (directly or by the kill) and clear the mark again before they
+ * return. Each test runs within one call, so no other test sees the mark. Leaving it set would make every player who
  * joins later receive the defeat advancement (PlayerEventHandler), which breaks the advancement tests.
  */
 public final class TimeTyrantRematchTests {
@@ -45,6 +47,8 @@ public final class TimeTyrantRematchTests {
     private static final float KILLING_DAMAGE = 10000.0F;
     private static final int MIN_REMATCH_FRAGMENTS = 1;
     private static final int MAX_REMATCH_FRAGMENTS = 2;
+    private static final int MIN_FIRST_KILL_FRAGMENTS = 4;
+    private static final int MAX_FIRST_KILL_FRAGMENTS = 6;
 
     private TimeTyrantRematchTests() {
         // Utility class
@@ -54,6 +58,8 @@ public final class TimeTyrantRematchTests {
         List<T> tests = new ArrayList<>();
         tests.add(factory.create("time_tyrant_rematch_spawns_per_door_after_defeat",
             TimeTyrantRematchTests::testRematchAfterDefeat));
+        tests.add(factory.create("time_tyrant_first_kill_drops_full_loot",
+            TimeTyrantRematchTests::testFirstKillFullLoot));
         return tests;
     }
 
@@ -97,6 +103,67 @@ public final class TimeTyrantRematchTests {
             }
             CompatGameTestHelper.removeMockServerPlayer(helper, player);
         }
+    }
+
+    /**
+     * Test: the world's first kill drops the full loot. The defeat mark is set by a death hook that runs
+     * at the start of LivingEntity.die, before the loot is rolled, so the loot choice must not read the
+     * mark at drop time.
+     */
+    private static void testFirstKillFullLoot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = CompatGameTestHelper.makeMockServerPlayer(helper);
+        ChronoDawnGlobalState state = ChronoDawnGlobalState.get(level.getServer());
+        boolean wasDefeated = state.isTyrantDefeated();
+        // The first kill also stabilizes the level's dimension state, which later tests must not see.
+        DimensionStateData dimensionState = DimensionStateData.get(level);
+        boolean wasStabilized = dimensionState.isStabilized();
+        DimensionStateData.TimeDistortionLevel distortion = dimensionState.getTimeDistortionLevel();
+        TimeTyrantEntity tyrant = null;
+        AABB dropArea = new AABB(helper.absolutePos(DOOR_A.above(4))).inflate(5.0);
+        try {
+            if (wasDefeated) {
+                clearTyrantDefeated(state);
+            }
+            tyrant = helper.spawn(ModEntities.TIME_TYRANT.get(), DOOR_A.above(4));
+            tyrant.setNoAi(true);
+            tyrant.setNoGravity(true);
+            CompatGameTestHelper.hurt(tyrant, level.damageSources().playerAttack(player), KILLING_DAMAGE);
+            if (tyrant.isAlive()) {
+                CompatGameTestHelper.fail(helper, "Time Tyrant survived the killing blow");
+                return;
+            }
+            int fragments = countDrops(level, dropArea, ModItems.FRAGMENT_OF_STASIS_CORE.get());
+            if (fragments < MIN_FIRST_KILL_FRAGMENTS || fragments > MAX_FIRST_KILL_FRAGMENTS) {
+                CompatGameTestHelper.fail(helper, "First kill should drop " + MIN_FIRST_KILL_FRAGMENTS + " to "
+                    + MAX_FIRST_KILL_FRAGMENTS + " Fragments of Stasis Core, got " + fragments);
+                return;
+            }
+            helper.succeed();
+        } finally {
+            level.getEntitiesOfClass(ItemEntity.class, dropArea).forEach(ItemEntity::discard);
+            if (tyrant != null) {
+                tyrant.discard();
+            }
+            dimensionState.setStabilized(wasStabilized);
+            dimensionState.setTimeDistortionLevel(distortion);
+            if (wasDefeated) {
+                state.markTyrantDefeated();
+            } else {
+                clearTyrantDefeated(state);
+            }
+            CompatGameTestHelper.removeMockServerPlayer(helper, player);
+        }
+    }
+
+    private static int countDrops(ServerLevel level, AABB area, net.minecraft.world.item.Item item) {
+        int count = 0;
+        for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (entity.getItem().is(item)) {
+                count += entity.getItem().getCount();
+            }
+        }
+        return count;
     }
 
     /** @return the failure message, or null when every check passed */
@@ -150,15 +217,8 @@ public final class TimeTyrantRematchTests {
             if (BlockBreakGuard.check(level, at, false) != Verdict.ALLOWED) {
                 return "Rematch kill should unprotect its boss room";
             }
-            int fragments = 0;
-            int eyes = 0;
-            for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, dropArea)) {
-                if (item.getItem().is(ModItems.FRAGMENT_OF_STASIS_CORE.get())) {
-                    fragments += item.getItem().getCount();
-                } else if (item.getItem().is(ModItems.EYE_OF_CHRONOS.get())) {
-                    eyes += item.getItem().getCount();
-                }
-            }
+            int fragments = countDrops(level, dropArea, ModItems.FRAGMENT_OF_STASIS_CORE.get());
+            int eyes = countDrops(level, dropArea, ModItems.EYE_OF_CHRONOS.get());
             if (fragments < MIN_REMATCH_FRAGMENTS || fragments > MAX_REMATCH_FRAGMENTS) {
                 return "Rematch kill should drop " + MIN_REMATCH_FRAGMENTS + " to " + MAX_REMATCH_FRAGMENTS
                     + " Fragments of Stasis Core, got " + fragments;
