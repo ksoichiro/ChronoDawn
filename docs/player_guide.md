@@ -732,7 +732,7 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 - **Fragments of Stasis Core** (4-6, more with Looting, used to craft ultimate artifacts)
 - Rare loot and experience points
 
-**Fighting Again**: Every Master Clock holds its own Time Tyrant, so you can fight it again by finding another Master Clock. The first kill in a world stabilizes the dimension and changes the sky. Later kills do not repeat that, and they drop only 1-2 Fragments of Stasis Core (up to 1 more with Looting). The Eye of Chronos and the other drops stay the same.
+**Fighting Again**: Every Master Clock holds its own Time Tyrant, so you can fight it again by finding another Master Clock. The first kill in a world stabilizes the dimension and changes the sky. Later kills do not repeat that, and they drop only 1-2 Fragments of Stasis Core (up to 1 more per Looting level). The Eye of Chronos and the other drops stay the same.
 
 **Strategy**:
 

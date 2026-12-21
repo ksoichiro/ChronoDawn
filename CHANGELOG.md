@@ -21,9 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Time Tyrant can be fought again. Every Master Clock now spawns its own
   Time Tyrant, like the other bosses' dungeons, including Master Clocks in
   existing worlds that were found after the first kill. Kills after the
-  world's first drop 1-2 Fragments of Stasis Core (up to 1 more with Looting)
-  instead of 4-6, and do not repeat the dimension stabilization of the first
-  kill. Each boss room becomes breakable once its own Time Tyrant is defeated.
+  world's first drop 1-2 Fragments of Stasis Core (up to 1 more per Looting
+  level) instead of 4-6, and do not repeat the dimension stabilization of the
+  first kill. Each boss room becomes breakable once its own Time Tyrant is
+  defeated.
 
 ### Fixed
 
