@@ -565,6 +565,38 @@ time_cairn_echo_chance = 0.2
 
 ---
 
+### `[gameplay.time_keeper]`
+
+Controls whether a Time Keeper's used trades become available again. The timer
+starts with the first purchase, and when it ends all trades of that Time Keeper
+restock together. This includes the Time Compasses and the Chronite Shard
+buy-back trades. Prices do not change.
+
+```toml
+[gameplay.time_keeper]
+restock_enabled = true
+restock_interval_ticks = 24000
+```
+
+| Field | Type | Default | Range | Notes |
+| --- | --- | --- | --- | --- |
+| `restock_enabled` | boolean | `true` | | When `false`, a trade that has sold out stays sold out forever. |
+| `restock_interval_ticks` | integer | `24000` | `20..=1728000` | Ticks (20 ticks = 1 second) from the first purchase until every trade restocks. Counted in game time, so sleeping does not shorten it and time while the area is unloaded counts. |
+
+Time Keepers that sold out before this setting existed start their timer the
+first time they are loaded. The restock waits while a player has the trading
+screen open. Lowering the interval also shortens a restock that is already
+pending. Raising it applies from the next restock.
+
+#### Example: keep trades limited
+
+```toml
+[gameplay.time_keeper]
+restock_enabled = false
+```
+
+---
+
 ### `[gameplay.portals]`
 
 Controls the portal progression gate. Both defaults preserve the shipped

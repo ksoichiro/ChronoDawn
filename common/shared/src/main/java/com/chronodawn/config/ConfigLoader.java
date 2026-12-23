@@ -127,6 +127,11 @@ public final class ConfigLoader {
     private static final int MAX_TIME_WELL_COOLDOWN_TICKS = 1_728_000;
     private static final int MAX_WATCHMAKER_CAMP_COOLDOWN_TICKS = 1_728_000;
     private static final int MAX_TIME_CAIRN_COOLDOWN_TICKS = 1_728_000;
+    private static final String K_TIME_KEEPER = "time_keeper";
+    private static final String K_TK_RESTOCK_ENABLED = "restock_enabled";
+    private static final String K_TK_RESTOCK_INTERVAL_TICKS = "restock_interval_ticks";
+    private static final int MIN_RESTOCK_INTERVAL_TICKS = 20;
+    private static final int MAX_RESTOCK_INTERVAL_TICKS = 1_728_000;
     private static final String K_BOSSES = "bosses";
     private static final String K_HEALTH_MULTIPLIER = "health_multiplier";
     private static final String K_DAMAGE_MULTIPLIER = "damage_multiplier";
@@ -425,6 +430,7 @@ public final class ConfigLoader {
             parseTimeFlow(parsed),
             parsePortals(parsed),
             parseWayside(parsed),
+            parseTimeKeeper(parsed),
             new BossesConfig(
                 parseBoss(parsed, "time_guardian"),
                 parseBoss(parsed, "chronos_warden"),
@@ -574,6 +580,28 @@ public final class ConfigLoader {
             .orElse(defaults.allowReignitionBeforeStabilization());
 
         return new PortalSettings(oneWayUntilStabilized, allowReignitionBeforeStabilization);
+    }
+
+    private static TimeKeeperSettings parseTimeKeeper(CommentedConfig parsed) {
+        String path = K_GAMEPLAY + "." + K_TIME_KEEPER;
+        TimeKeeperSettings defaults = ConfigDefaults.TIME_KEEPER_DEFAULTS;
+
+        boolean restockEnabled = parsed.<Boolean>getOptional(path + "." + K_TK_RESTOCK_ENABLED)
+            .orElse(defaults.restockEnabled());
+        int restockInterval = parsed.<Number>getOptional(path + "." + K_TK_RESTOCK_INTERVAL_TICKS)
+            .map(Number::intValue)
+            .orElse(defaults.restockIntervalTicks());
+
+        if (restockInterval < MIN_RESTOCK_INTERVAL_TICKS || restockInterval > MAX_RESTOCK_INTERVAL_TICKS) {
+            LOGGER.error(
+                "Invalid {}.{} = {} (must be in [{}, {}]); using default {}",
+                path, K_TK_RESTOCK_INTERVAL_TICKS, restockInterval, MIN_RESTOCK_INTERVAL_TICKS,
+                MAX_RESTOCK_INTERVAL_TICKS, defaults.restockIntervalTicks()
+            );
+            restockInterval = defaults.restockIntervalTicks();
+        }
+
+        return new TimeKeeperSettings(restockEnabled, restockInterval);
     }
 
     private static WaysideSettings parseWayside(CommentedConfig parsed) {

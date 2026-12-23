@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Strike now shows particles and plays a sound on the mob when it stops an
   attack. Echoing Time Boots leave a bigger burst of particles and a louder
   sound when the decoy appears, and the decoy's trail is taller and denser.
+- Time Keepers now restock their trades one Minecraft day after the first
+  purchase, so players who arrive later can still buy Time Compasses. This also
+  applies to Time Keepers in existing worlds. Set `restock_enabled` and
+  `restock_interval_ticks` under `[gameplay.time_keeper]` in `chronodawn.toml`
+  to turn it off or change the interval.
 
 ### Fixed
 

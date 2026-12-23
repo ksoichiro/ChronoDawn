@@ -1,0 +1,26 @@
+{
+  "introduced": "0.18.0",
+  "description": "A Time Keeper with a sold-out trade and a pending restock time. 23000 is within the default interval (24000 ticks) from the start of the world, so the restock is neither moved nor due while the test runs.",
+  "setup": [
+    "fill 1600 199 1631 1610 199 1631 minecraft:stone",
+    "summon chronodawn:time_keeper 1602 200 1631 {NoAI:1b,PersistenceRequired:1b,Tags:[\"upgrade_test_restock\"],NextRestockTime:23000L,Offers:{Recipes:[{buy:{id:\"chronodawn:clockstone\",count:16},sell:{id:\"minecraft:glowstone_dust\",count:4},uses:5,maxUses:5,rewardExp:1b,xp:5,priceMultiplier:0.05f,specialPrice:0,demand:0}]}}"
+  ],
+  "checks": [
+    {
+      "id": "v0.18.0_time_keeper_next_restock_time",
+      "kind": "command",
+      "command": "data get entity @e[type=chronodawn:time_keeper,tag=upgrade_test_restock,limit=1] NextRestockTime"
+    },
+    {
+      "id": "v0.18.0_time_keeper_sold_out_trade",
+      "kind": "command",
+      "command": "data get entity @e[type=chronodawn:time_keeper,tag=upgrade_test_restock,limit=1] Offers.Recipes[0].uses"
+    }
+  ],
+  "not_covered": [
+    {
+      "item": "The restock itself after an upgrade",
+      "reason": "Only the saved restock time and the sold-out trade are compared. The restock after the interval, also for a Time Keeper saved before this version, is covered by the TimeKeeperRestockTests GameTests."
+    }
+  ]
+}

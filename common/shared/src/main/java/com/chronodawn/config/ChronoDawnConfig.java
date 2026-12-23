@@ -108,6 +108,7 @@ public record ChronoDawnConfig(
         TimeFlowSettings timeFlow,
         PortalSettings portals,
         WaysideSettings wayside,
+        TimeKeeperSettings timeKeeper,
         BossesConfig bosses
     ) {
         /** Preserve the existing construction pattern for callers that only configure bosses. */
@@ -117,6 +118,7 @@ public record ChronoDawnConfig(
                 ConfigDefaults.TIME_FLOW_DEFAULTS,
                 ConfigDefaults.PORTAL_DEFAULTS,
                 ConfigDefaults.WAYSIDE_DEFAULTS,
+                ConfigDefaults.TIME_KEEPER_DEFAULTS,
                 bosses
             );
         }
@@ -124,7 +126,7 @@ public record ChronoDawnConfig(
         /** Preserve the existing construction pattern for callers that configure Time Distortion. */
         public Gameplay(TimeDistortionSettings timeDistortion, BossesConfig bosses) {
             this(timeDistortion, ConfigDefaults.TIME_FLOW_DEFAULTS, ConfigDefaults.PORTAL_DEFAULTS,
-                ConfigDefaults.WAYSIDE_DEFAULTS, bosses);
+                ConfigDefaults.WAYSIDE_DEFAULTS, ConfigDefaults.TIME_KEEPER_DEFAULTS, bosses);
         }
     }
 }
