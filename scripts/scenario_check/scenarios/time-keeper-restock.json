@@ -7,6 +7,7 @@
     "execute in minecraft:overworld run summon chronodawn:time_keeper 24.5 201 10.5 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Rotation:[180f,0f]}",
     {"command": "execute in minecraft:overworld if entity @e[type=chronodawn:time_keeper,x=24.5,y=201,z=10.5,distance=..1]", "match": "Test passed", "check": "time-keeper-summoned"},
     "gamemode creative ${player}",
+    "clear ${player}",
     "give ${player} chronodawn:clockstone 32",
     "give ${player} chronodawn:time_crystal 16",
     "give ${player} chronodawn:chronite_shard 20",
