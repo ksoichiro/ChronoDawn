@@ -1118,13 +1118,21 @@ public class TimeTyrantEntity extends Monster {
     private boolean rematchKill;
 
     /**
+     * A Time Tyrant with its own DeathLootTable (set by a command or a data pack) keeps that table in a
+     * rematch, as it does for the first kill.
+     */
+    private boolean usesRematchLoot() {
+        return this.rematchKill && this.getLootTable().equals(this.getType().getDefaultLootTable());
+    }
+
+    /**
      * Kills after the world's first use the smaller rematch table, as decided in die().
      * Mob#getLootTable is final from 1.21.2, so this rolls the rematch table with the same parameters
      * LivingEntity#dropFromLootTable uses for the entity's own table.
      */
     @Override
     protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean playerKill) {
-        if (!this.rematchKill) {
+        if (!this.usesRematchLoot()) {
             super.dropFromLootTable(level, source, playerKill);
             return;
         }

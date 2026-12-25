@@ -76,6 +76,9 @@ How each version picks the table, because `Mob#getLootTable` is final:
 | 1.21.2 to 1.21.8 | Override `dropFromLootTable(ServerLevel, DamageSource, boolean)` and roll the table with the same loot parameters as vanilla |
 | 1.21.9 and later | Override the same method and call vanilla's `dropFromLootTable(..., ResourceKey)` |
 
+A Time Tyrant with its own `DeathLootTable` (set by a command or a data pack)
+keeps that table in a rematch on every version, as in vanilla.
+
 ### 3. Protection of the other Master Clock boss rooms: unchanged
 
 | Option | Pros | Cons |
@@ -93,5 +96,7 @@ boss room doors and checks that each spawns one Time Tyrant, that the same
 door does not spawn twice, that killing the second boss unprotects its room,
 and that it drops 1-2 fragments and one Eye of Chronos. A second test kills a
 Time Tyrant in a world not yet marked and checks that it drops 4-6 fragments.
+A third test kills one with a custom `DeathLootTable` in a marked world and
+checks that it drops from that table.
 The tests clear the defeat mark before they return, because a set mark makes
 the login handler grant the defeat advancement to every later test player.

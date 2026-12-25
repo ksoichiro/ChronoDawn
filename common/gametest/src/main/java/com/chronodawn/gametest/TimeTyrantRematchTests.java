@@ -16,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -60,6 +61,8 @@ public final class TimeTyrantRematchTests {
             TimeTyrantRematchTests::testRematchAfterDefeat));
         tests.add(factory.create("time_tyrant_first_kill_drops_full_loot",
             TimeTyrantRematchTests::testFirstKillFullLoot));
+        tests.add(factory.create("time_tyrant_rematch_keeps_custom_loot_table",
+            TimeTyrantRematchTests::testRematchCustomLootTable));
         return tests;
     }
 
@@ -150,6 +153,52 @@ public final class TimeTyrantRematchTests {
             if (wasDefeated) {
                 state.markTyrantDefeated();
             } else {
+                clearTyrantDefeated(state);
+            }
+            CompatGameTestHelper.removeMockServerPlayer(helper, player);
+        }
+    }
+
+    /**
+     * Test: a Time Tyrant with its own DeathLootTable (set by a command or a data pack) drops from that table
+     * in a rematch too. The igloo chest always holds one golden apple.
+     */
+    private static void testRematchCustomLootTable(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = CompatGameTestHelper.makeMockServerPlayer(helper);
+        ChronoDawnGlobalState state = ChronoDawnGlobalState.get(level.getServer());
+        boolean wasDefeated = state.isTyrantDefeated();
+        DimensionStateData dimensionState = DimensionStateData.get(level);
+        boolean wasStabilized = dimensionState.isStabilized();
+        DimensionStateData.TimeDistortionLevel distortion = dimensionState.getTimeDistortionLevel();
+        BlockPos at = helper.absolutePos(DOOR_A.above(4));
+        AABB area = new AABB(at).inflate(5.0);
+        state.markTyrantDefeated();
+        try {
+            level.getServer().getCommands().performPrefixedCommand(
+                level.getServer().createCommandSourceStack().withLevel(level),
+                "summon chronodawn:time_tyrant " + at.getX() + " " + at.getY() + " " + at.getZ()
+                    + " {NoAI:1b,NoGravity:1b,DeathLootTable:\"minecraft:chests/igloo_chest\"}");
+            List<TimeTyrantEntity> summoned = level.getEntitiesOfClass(TimeTyrantEntity.class, area);
+            if (summoned.size() != 1) {
+                CompatGameTestHelper.fail(helper, "Summon should create one Time Tyrant, got " + summoned.size());
+                return;
+            }
+            CompatGameTestHelper.hurt(summoned.get(0), level.damageSources().playerAttack(player), KILLING_DAMAGE);
+            int apples = countDrops(level, area, Items.GOLDEN_APPLE);
+            int fragments = countDrops(level, area, ModItems.FRAGMENT_OF_STASIS_CORE.get());
+            if (apples != 1 || fragments != 0) {
+                CompatGameTestHelper.fail(helper, "Rematch kill should use the custom loot table (1 golden apple, "
+                    + "0 Fragments of Stasis Core), got " + apples + " and " + fragments);
+                return;
+            }
+            helper.succeed();
+        } finally {
+            level.getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+            level.getEntitiesOfClass(TimeTyrantEntity.class, area).forEach(TimeTyrantEntity::discard);
+            dimensionState.setStabilized(wasStabilized);
+            dimensionState.setTimeDistortionLevel(distortion);
+            if (!wasDefeated) {
                 clearTyrantDefeated(state);
             }
             CompatGameTestHelper.removeMockServerPlayer(helper, player);
