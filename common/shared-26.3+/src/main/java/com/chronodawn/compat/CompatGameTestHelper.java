@@ -69,6 +69,27 @@ public class CompatGameTestHelper {
     }
 
     /**
+     * Save an entity's data, as a chunk save would.
+     * From 1.21.6, entities are saved through ValueOutput and ValueInput.
+     */
+    public static net.minecraft.nbt.CompoundTag saveEntity(GameTestHelper helper,
+                                                           net.minecraft.world.entity.Entity entity) {
+        net.minecraft.world.level.storage.TagValueOutput output =
+            net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+        entity.saveWithoutId(output);
+        return output.buildResult();
+    }
+
+    /**
+     * Load data from {@link #saveEntity} into another entity, as a chunk load would.
+     */
+    public static void loadEntity(GameTestHelper helper, net.minecraft.world.entity.Entity entity,
+                                  net.minecraft.nbt.CompoundTag tag) {
+        entity.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+    }
+
+    /**
      * Load one of the mod's structure templates, as worldgen does.
      * ServerLevel#getStructureManager was renamed getStructureTemplateManager in 26.3.
      */

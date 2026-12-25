@@ -29,6 +29,7 @@ import com.chronodawn.config.PortalSettings;
 import com.chronodawn.config.StructureSettings;
 import com.chronodawn.config.TimeDistortionSettings;
 import com.chronodawn.config.TimeFlowSettings;
+import com.chronodawn.config.TimeKeeperSettings;
 import com.chronodawn.config.WaysideSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -667,6 +668,38 @@ class ConfigLoaderTest {
             "allow_reignition_before_stabilization = true\n");
 
         assertEquals(new PortalSettings(false, true), ConfigLoader.load(tmp).gameplay().portals());
+    }
+
+    @Test
+    void timeKeeper_missingSection_fallsBackToDefaults(@TempDir Path tmp) throws IOException {
+        Files.writeString(tmp.resolve("chronodawn.toml"), "schema_version = 1\n");
+        assertEquals(new TimeKeeperSettings(true, 24000), ConfigLoader.load(tmp).gameplay().timeKeeper());
+    }
+
+    @Test
+    void timeKeeper_bundledTemplate_matchesDefaults(@TempDir Path tmp) {
+        // No file yet, so the loader writes the bundled template and parses it.
+        assertEquals(ConfigDefaults.TIME_KEEPER_DEFAULTS, ConfigLoader.load(tmp).gameplay().timeKeeper());
+    }
+
+    @Test
+    void timeKeeper_validCustomValues_areReturnedVerbatim(@TempDir Path tmp) throws IOException {
+        Files.writeString(tmp.resolve("chronodawn.toml"),
+            "[gameplay.time_keeper]\n" +
+            "restock_enabled = false\n" +
+            "restock_interval_ticks = 1728000\n");
+        assertEquals(new TimeKeeperSettings(false, 1728000), ConfigLoader.load(tmp).gameplay().timeKeeper());
+    }
+
+    @Test
+    void timeKeeper_outOfRangeInterval_fallsBackPerKey(@TempDir Path tmp) throws IOException {
+        for (int invalid : new int[] {0, 19, 1728001}) {
+            Files.writeString(tmp.resolve("chronodawn.toml"),
+                "[gameplay.time_keeper]\n" +
+                "restock_enabled = false\n" +
+                "restock_interval_ticks = " + invalid + "\n");
+            assertEquals(new TimeKeeperSettings(false, 24000), ConfigLoader.load(tmp).gameplay().timeKeeper());
+        }
     }
 
     @Test

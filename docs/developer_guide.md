@@ -844,6 +844,18 @@ Several worktrees (for example one per agent) can verify at the same time.
 
 **Limit**: run at most 2 verifications at once on a machine (`checkAll`, `scenarioCheck`, `upgradeTest`). The `scenarioCheck` and `upgradeTest` drivers hold one of N slot locks for the whole run and wait when none is free. Set `CHRONODAWN_MAX_PARALLEL_VERIFY` (for example in `~/.zshrc`) to change N on a machine with more or less memory and disk. `checkAll` does not take a slot, so start it only when fewer than N verifications are running.
 
+**Different versions in one checkout**: when you start Gradle by hand for two Minecraft versions at the same time in the same checkout, give each run its own project cache directory. `buildAll` and `gameTestAll` already do this.
+
+```bash
+./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.1 --project-cache-dir .gradle/build-1.21.1
+./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=26.3 --project-cache-dir .gradle/build-26.3
+```
+
+- **Why**: Loom writes the launch settings of a run to `<project-cache-dir>/loom-cache/projects/<loader>/launch.cfg`. Without the option every version uses the same file under `.gradle/loom-cache/`, so the run that writes it last decides what both of them start.
+- **Symptom**: a GameTest failure that has nothing to do with the change. The server starts with the loader of the other version and stops with `ResolutionException: Module fml_earlydisplay reads more than one module named fml_loader`, or it fails with a `ClassNotFoundException` for one of our own classes. Run the version again alone, or with the option, before looking for a bug.
+- **Shortcut tasks**: `build<version>` and `runClient<Loader><version>` start a second Gradle process and do not pass the option on to it. Use the direct form (`:fabric:runClient -Ptarget_mc_version=<version>`) for parallel runs.
+- **Still one at a time**: the option does not separate the module `build/` directories. Do not run the same version twice at once, and do not run 1.21.2 and 1.21.3 at once, because they share modules.
+
 **Scope before a PR**: run `checkAll` for all versions. Limit it to the changed versions (`build<version>` and `:fabric:runGameTest` / `:neoforge:runGameTestServer` with `-Ptarget_mc_version=<v>`) only when the impact is clearly confined to them, and state that in the PR body.
 
 **Disk per worktree** (measured on 2026-11-23 in a checkout after `checkAll`):
@@ -1188,6 +1200,28 @@ minutes without HTTP 429. `modules-2` was 896 MB on disk and the saved entry
 the 10 GB limit. The `deps` job prints the size before each save.
 Docker images on GHCR, splitting the version range into several caches and
 fewer parallel jobs were considered and not chosen.
+
+`nightly-scenario.yml` had neither the reruns nor a matching cache. On
+2026-12-19 (run 50524379277) `scenarioCheck (neoforge 26.3)` failed while
+configuring `:neoforge`, before any scenario ran, with HTTP 429 on POMs that
+only Maven Central hosts (`org.lwjgl:lwjgl-bom:3.4.3`, `org.ow2:ow2:1.5.1`,
+`night-config:toml:3.9.0`), 5.5 minutes after Gradle started. The other three
+jobs passed. The `setup-gradle` logs showed that all four jobs restored the
+same entry, `build[300251474edc2152ec70d53ad39d1eb6]`, which is the 1.21.1
+Gradle home of `ci.yml`. The scenario jobs have their own job id, workflow
+name and matrix, and they never save an entry, so no restore key matched and
+`setup-gradle` fell back to the newest entry of any job. The 26.3 jobs
+therefore downloaded every 26.3 dependency from Maven Central each night. The
+bracketed part of the key is the md5 of the workflow name and `toJSON(matrix)`
+(`printf 'CI{\n  "mc": "26.3"\n}' | md5sum` gives the 26.3 value
+`3b6a905cfd98104a107a8a99e3d955df`). A step before `setup-gradle` now computes
+it from the `ci.yml` name and the job's Minecraft version and sets
+`GRADLE_BUILD_ACTION_CACHE_KEY_JOB=build` and
+`GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE`, so each job restores the `build`
+entry of its own version. The `Run scenarioCheck` step also runs Gradle again
+after `Received status code 429`, like the nightly `build` job (5 minutes, at
+most 3 runs). The `nightly.yml` dependency cache was not reused, because it
+holds the 13 nightly versions and not 1.21.1 or 26.3.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified

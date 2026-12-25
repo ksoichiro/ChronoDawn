@@ -326,7 +326,7 @@ Chrono Dawn replaces the vanilla hostile mobs with its own residents:
 
 ### Time Keeper
 
-The **Time Keeper** is a peaceful trader. Two of them live in the Time Keeper Village (see below), and more wander the forests, plains, and prairies. They flee from monsters and do not despawn. Trades do not restock.
+The **Time Keeper** is a peaceful trader. Two of them live in the Time Keeper Village (see below), and more wander the forests, plains, and prairies. They flee from monsters and do not despawn. Used trades restock together one Minecraft day (20 minutes) after the first purchase, so a sold-out trade becomes available again for you and for other players. Sleeping does not shorten the wait. Server owners can change the interval or turn restocking off in the [configuration](configuration.md#gameplaytime_keeper).
 
 | You give | You get |
 |---|---|

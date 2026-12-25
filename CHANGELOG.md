@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   level) instead of 4-6, and do not repeat the dimension stabilization of the
   first kill. Each boss room becomes breakable once its own Time Tyrant is
   defeated.
+- Time Keepers now restock their trades one Minecraft day after the first
+  purchase, so players who arrive later can still buy Time Compasses. This also
+  applies to Time Keepers in existing worlds. Set `restock_enabled` and
+  `restock_interval_ticks` under `[gameplay.time_keeper]` in `chronodawn.toml`
+  to turn it off or change the interval.
 
 ### Fixed
 
