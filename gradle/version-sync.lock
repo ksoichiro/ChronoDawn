@@ -1347,6 +1347,7 @@ common/*/src/main/resources/data/chronodawn/loot_table/entities/ticking_sheep.js
 common/*/src/main/resources/data/chronodawn/loot_table/entities/time_guardian.json = shared-1.21.1+ | shared-26.3+
 common/*/src/main/resources/data/chronodawn/loot_table/entities/time_keeper.json = shared-1.21.1+ | shared-26.3+
 common/*/src/main/resources/data/chronodawn/loot_table/entities/time_tyrant.json = shared-1.21.1+ | shared-26.3+
+common/*/src/main/resources/data/chronodawn/loot_table/entities/time_tyrant_rematch.json = shared-1.21.1+ | shared-26.3+
 common/*/src/main/resources/data/chronodawn/loot_table/entities/timebound_rabbit.json = shared-1.21.1+ | shared-26.3+
 common/*/src/main/resources/data/chronodawn/loot_table/entities/timeline_strider.json = shared-1.21.1+ | shared-26.3+
 common/*/src/main/resources/data/chronodawn/loot_table/gameplay/lost_adventurer_memorial.json = shared-1.21.1+,shared-26.3+
