@@ -81,6 +81,9 @@ public final class ConfigDefaults {
     public static final WaysideSettings WAYSIDE_DEFAULTS = new WaysideSettings(
         24000, 3600, 24000, 24000, 72000, 24000, 0.2f);
 
+    // One Minecraft day, so players who reach a Time Keeper later can still buy.
+    public static final TimeKeeperSettings TIME_KEEPER_DEFAULTS = new TimeKeeperSettings(true, 24000);
+
     // Defaults preserve the original runtime placement behavior exactly.
     public static final TimeKeeperVillageSettings TIME_KEEPER_VILLAGE_DEFAULTS = new TimeKeeperVillageSettings(
         true, 32, 64, 256, 2, "chronodawn:time_keeper_village", "chronodawn:chests/time_keeper_village"
@@ -123,6 +126,7 @@ public final class ConfigDefaults {
                 TIME_FLOW_DEFAULTS,
                 PORTAL_DEFAULTS,
                 WAYSIDE_DEFAULTS,
+                TIME_KEEPER_DEFAULTS,
                 new BossesConfig(
                     BOSS_DEFAULTS,
                     BOSS_DEFAULTS,

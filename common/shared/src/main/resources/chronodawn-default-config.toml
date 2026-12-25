@@ -381,6 +381,16 @@ time_cairn_cooldown_ticks = 24000
 # the echo that leads to a buried cache. 0 disables the echo.
 time_cairn_echo_chance = 0.2
 
+[gameplay.time_keeper]
+# Whether a Time Keeper's used trades become available again after a while.
+# When false, a trade that has sold out stays sold out forever.
+restock_enabled = true
+
+# How long (in ticks, 20 ticks = 1 second) after the first purchase until all of
+# that Time Keeper's trades restock. Counted in game time, so sleeping does not
+# shorten it. Range: 20 to 1728000.
+restock_interval_ticks = 24000
+
 [gameplay.portals]
 # Whether entering Chrono Dawn deactivates the departure portal and destroys
 # the arrival portal until the Portal Stabilizer has been used.

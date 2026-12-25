@@ -1,5 +1,7 @@
 package com.chronodawn.entities.mobs;
 
+import com.chronodawn.config.ChronoDawnConfig;
+import com.chronodawn.config.TimeKeeperSettings;
 import com.chronodawn.items.TimeCompassItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -68,6 +70,11 @@ public class TimeKeeperEntity extends AbstractVillager {
     // Entity data accessor for trade cooldown
     private static final EntityDataAccessor<Integer> TRADE_COOLDOWN =
         SynchedEntityData.defineId(TimeKeeperEntity.class, EntityDataSerializers.INT);
+
+    private static final int RESTOCK_CHECK_INTERVAL_TICKS = 20;
+
+    // Game time when used trades restock, see TradeRestockTimer
+    private long nextRestockTime = TradeRestockTimer.NOT_SCHEDULED;
 
     public TimeKeeperEntity(EntityType<? extends TimeKeeperEntity> entityType, Level level) {
         super(entityType, level);
@@ -174,6 +181,32 @@ public class TimeKeeperEntity extends AbstractVillager {
         }
 
         return super.mobInteract(player, hand);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level() instanceof ServerLevel serverLevel
+                && this.isAlive() && this.tickCount % RESTOCK_CHECK_INTERVAL_TICKS == 0) {
+            this.updateRestock(serverLevel.getGameTime(), ChronoDawnConfig.get().gameplay().timeKeeper());
+        }
+    }
+
+    /**
+     * Restock every used trade once the configured interval has passed.
+     */
+    public void updateRestock(long gameTime, TimeKeeperSettings settings) {
+        // Read the field, because getOffers() would build the trade list before anyone trades
+        MerchantOffers currentOffers = this.offers;
+        boolean hasUsedTrades = currentOffers != null
+            && currentOffers.stream().anyMatch(offer -> offer.getUses() > 0);
+        TradeRestockTimer.Result result = TradeRestockTimer.update(
+            gameTime, this.nextRestockTime, hasUsedTrades, this.isTrading(), settings);
+        this.nextRestockTime = result.nextRestockTime();
+        if (result.restockNow()) {
+            // Prices stay as they are: demand is only recalculated by MerchantOffer.updateDemand()
+            currentOffers.forEach(MerchantOffer::resetUses);
+        }
     }
 
     /**
@@ -349,7 +382,7 @@ public class TimeKeeperEntity extends AbstractVillager {
             ));
 
             // Trade 13: 12 Chronite Shard → 1 Emerald
-            // Late-game sink for surplus Chronite. Large max uses because trades do not restock
+            // Late-game sink for surplus Chronite. Large max uses so that a stockpile sells in one visit
             offers.add(new MerchantOffer(
                 new ItemCost(ModItems.CHRONITE_SHARD.get(), 12),
                 new ItemStack(Items.EMERALD, 1),
@@ -419,12 +452,14 @@ public class TimeKeeperEntity extends AbstractVillager {
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("TradeCooldown", this.entityData.get(TRADE_COOLDOWN));
+        compound.putLong("NextRestockTime", this.nextRestockTime);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         this.entityData.set(TRADE_COOLDOWN, compound.getIntOr("TradeCooldown", 0));
+        this.nextRestockTime = compound.getLongOr("NextRestockTime", TradeRestockTimer.NOT_SCHEDULED);
     }
 
     @Override
