@@ -77,7 +77,12 @@ How each version picks the table, because `Mob#getLootTable` is final:
 | 1.21.9 and later | Override the same method and call vanilla's `dropFromLootTable(..., ResourceKey)` |
 
 A Time Tyrant with its own `DeathLootTable` (set by a command or a data pack)
-keeps that table in a rematch on every version, as in vanilla.
+keeps that table in a rematch on every version, as in vanilla. One exception:
+from 1.21.2 on, naming the default table `chronodawn:entities/time_tyrant`
+there looks the same as setting no table, so the rematch table applies. Telling
+them apart needs a Mixin accessor for a private `Mob` field, which this case
+does not justify. A pack that wants the full loot in every rematch can override
+`entities/time_tyrant_rematch` instead.
 
 ### 3. Protection of the other Master Clock boss rooms: unchanged
 
