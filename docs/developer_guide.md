@@ -844,6 +844,18 @@ Several worktrees (for example one per agent) can verify at the same time.
 
 **Limit**: run at most 2 verifications at once on a machine (`checkAll`, `scenarioCheck`, `upgradeTest`). The `scenarioCheck` and `upgradeTest` drivers hold one of N slot locks for the whole run and wait when none is free. Set `CHRONODAWN_MAX_PARALLEL_VERIFY` (for example in `~/.zshrc`) to change N on a machine with more or less memory and disk. `checkAll` does not take a slot, so start it only when fewer than N verifications are running.
 
+**Different versions in one checkout**: when you start Gradle by hand for two Minecraft versions at the same time in the same checkout, give each run its own project cache directory. `buildAll` and `gameTestAll` already do this.
+
+```bash
+./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=1.21.1 --project-cache-dir .gradle/build-1.21.1
+./gradlew :neoforge:runGameTestServer -Ptarget_mc_version=26.3 --project-cache-dir .gradle/build-26.3
+```
+
+- **Why**: Loom writes the launch settings of a run to `<project-cache-dir>/loom-cache/projects/<loader>/launch.cfg`. Without the option every version uses the same file under `.gradle/loom-cache/`, so the run that writes it last decides what both of them start.
+- **Symptom**: a GameTest failure that has nothing to do with the change. The server starts with the loader of the other version and stops with `ResolutionException: Module fml_earlydisplay reads more than one module named fml_loader`, or it fails with a `ClassNotFoundException` for one of our own classes. Run the version again alone, or with the option, before looking for a bug.
+- **Shortcut tasks**: `build<version>` and `runClient<Loader><version>` start a second Gradle process and do not pass the option on to it. Use the direct form (`:fabric:runClient -Ptarget_mc_version=<version>`) for parallel runs.
+- **Still one at a time**: the option does not separate the module `build/` directories. Do not run the same version twice at once, and do not run 1.21.2 and 1.21.3 at once, because they share modules.
+
 **Scope before a PR**: run `checkAll` for all versions. Limit it to the changed versions (`build<version>` and `:fabric:runGameTest` / `:neoforge:runGameTestServer` with `-Ptarget_mc_version=<v>`) only when the impact is clearly confined to them, and state that in the PR body.
 
 **Disk per worktree** (measured on 2026-11-23 in a checkout after `checkAll`):
