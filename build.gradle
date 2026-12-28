@@ -245,11 +245,3 @@ apply from: 'gradle/disk-space-check.gradle'
 // Release tasks
 apply from: 'gradle/shared/release-modrinth.gradle'
 apply from: 'gradle/shared/release-curseforge.gradle'
-
-// Release to all platforms
-tasks.register('releaseAll') {
-    group = (project.findProperty('release_project_name') ?: project.name).toString().toLowerCase() + ' release'
-    description = 'Release to all configured platforms'
-    if (tasks.findByName('releaseModrinth')) dependsOn 'releaseModrinth'
-    if (tasks.findByName('releaseCurseForge')) dependsOn 'releaseCurseForge'
-}
