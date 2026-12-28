@@ -20,6 +20,9 @@ package com.chronodawn.core.time;
 import com.chronodawn.config.TimeDistortionSettings;
 import com.chronodawn.core.time.TimeDistortionPolicy.Band;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 /**
  * Rules for what the Flow Gauge shows, free of Minecraft types so every version module
  * shares one implementation and it can be tested without bootstrap.
@@ -52,6 +55,15 @@ public final class FlowGaugePolicy {
     /** The last measured speed outlives a config change, so it must not be shown once time flow is off. */
     public static float shownSpeed(boolean timeFlowEnabled, float timeSpeed) {
         return timeFlowEnabled ? timeSpeed : DISABLED_SPEED;
+    }
+
+    /**
+     * The speed as text with two decimals, cut off instead of rounded: 2.996 is still Normal, and
+     * rounding would show it as 3.00, where Fast starts. Going through the decimal text of the float
+     * keeps a speed such as 4.35, stored slightly below that value, from being shown as 4.34.
+     */
+    public static String speedText(float speed) {
+        return new BigDecimal(Float.toString(speed)).setScale(2, RoundingMode.DOWN).toPlainString();
     }
 
     /** Comparator output. The steps are 4 apart so a few blocks of redstone dust can tell bands apart. */

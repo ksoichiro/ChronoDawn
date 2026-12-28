@@ -70,6 +70,20 @@ class FlowGaugePolicyTest {
     }
 
     @Test
+    void speedText_belowABound_doesNotShowTheBound() {
+        assertEquals("0.99", FlowGaugePolicy.speedText(0.999f));
+        assertEquals("2.99", FlowGaugePolicy.speedText(2.996f));
+        assertEquals("4.49", FlowGaugePolicy.speedText(4.4999f));
+    }
+
+    @Test
+    void speedText_hasTwoDecimalsAndKeepsTheDecimalValueOfTheFloat() {
+        assertEquals("1.00", FlowGaugePolicy.speedText(1.0f));
+        assertEquals("4.35", FlowGaugePolicy.speedText(4.35f));
+        assertEquals("0.67", FlowGaugePolicy.speedText(0.67f));
+    }
+
+    @Test
     void signal_mapsEachBand() {
         assertEquals(3, FlowGaugePolicy.signal(Band.SLOW));
         assertEquals(7, FlowGaugePolicy.signal(Band.NORMAL));

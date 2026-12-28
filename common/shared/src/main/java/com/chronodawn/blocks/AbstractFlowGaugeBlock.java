@@ -36,8 +36,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
-import java.util.Locale;
-
 /**
  * Flow Gauge - shows how fast time flows in the Chrono Dawn dimension with its needle and a
  * comparator signal. Version modules add the use and comparator overrides, whose signatures
@@ -120,7 +118,7 @@ public abstract class AbstractFlowGaugeBlock extends Block {
         }
         float speed = FlowGaugePolicy.shownSpeed(isTimeFlowEnabled(), TimeDistortionEventHandler.getCurrentSpeed(level));
         return Component.translatable("message.chronodawn.flow_gauge.reading",
-            String.format(Locale.ROOT, "%.2f", speed),
+            FlowGaugePolicy.speedText(speed),
             Component.translatable("message.chronodawn.flow_gauge.band." + flow.getSerializedName()));
     }
 
