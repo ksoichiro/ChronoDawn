@@ -17,6 +17,7 @@ import com.chronodawn.blocks.ClockstoneWall;
 import com.chronodawn.blocks.ClockTowerTeleporterBlock;
 import com.chronodawn.blocks.ClockworkBlock;
 import com.chronodawn.blocks.ClockworkDialBlock;
+import com.chronodawn.blocks.FlowGaugeBlock;
 import com.chronodawn.blocks.DecorativeWaterBlock;
 import com.chronodawn.blocks.FruitOfTimeBlock;
 import com.chronodawn.blocks.FrozenTimeIceBlock;
@@ -533,6 +534,14 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> CLOCKWORK_DIAL = BLOCKS.register(
         ModBlockId.CLOCKWORK_DIAL.id(),
         () -> new ClockworkDialBlock(ClockworkDialBlock.createProperties())
+    );
+
+    /**
+     * Flow Gauge - Shows the speed of time in the Chrono Dawn dimension with a needle and a comparator signal.
+     */
+    public static final RegistrySupplier<Block> FLOW_GAUGE = BLOCKS.register(
+        ModBlockId.FLOW_GAUGE.id(),
+        () -> new FlowGaugeBlock(FlowGaugeBlock.createProperties())
     );
 
     /**

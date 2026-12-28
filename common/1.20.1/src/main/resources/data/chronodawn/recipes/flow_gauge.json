@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " C ",
+    "CTC",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "chronodawn:clockstone"
+    },
+    "T": {
+      "item": "chronodawn:time_crystal"
+    }
+  },
+  "result": {
+    "item": "chronodawn:flow_gauge",
+    "count": 1
+  }
+}

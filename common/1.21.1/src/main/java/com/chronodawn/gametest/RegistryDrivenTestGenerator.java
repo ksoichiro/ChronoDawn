@@ -330,6 +330,7 @@ public final class RegistryDrivenTestGenerator {
         all.addAll(BossPhaseAbilityTests.generateTests(NamedTest::new));
         all.addAll(UnstablePocketWatchTests.generateTests(NamedTest::new));
         all.addAll(SundialGnomonTests.generateTests(NamedTest::new));
+        all.addAll(FlowGaugeTests.generateTests(NamedTest::new));
         all.addAll(MemorialPlateTests.generateTests(NamedTest::new));
         all.addAll(ChronoBloomTests.generateTests(NamedTest::new));
         all.addAll(LumenPolypTests.generateTests(NamedTest::new));

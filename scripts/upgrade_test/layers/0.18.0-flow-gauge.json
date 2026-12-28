@@ -1,0 +1,29 @@
+{
+  "introduced": "0.18.0",
+  "description": "Flow Gauge as a placed block in the Overworld, where its needle stays at stopped, next to a comparator, and as an item in a chest.",
+  "setup": [
+    "fill 1620 199 1600 1626 199 1600 minecraft:stone",
+    "setblock 1621 200 1600 chronodawn:flow_gauge[facing=south]",
+    "setblock 1622 200 1600 minecraft:comparator[facing=west]",
+    "setblock 1624 200 1600 minecraft:chest",
+    "item replace block 1624 200 1600 container.0 with chronodawn:flow_gauge 3"
+  ],
+  "checks": [
+    {
+      "id": "v0.18.0_flow_gauge",
+      "kind": "command",
+      "command": "execute if block 1621 200 1600 chronodawn:flow_gauge[facing=south,flow=stopped]"
+    },
+    {
+      "id": "v0.18.0_flow_gauge_chest",
+      "kind": "command",
+      "command": "data get block 1624 200 1600 Items"
+    }
+  ],
+  "not_covered": [
+    {
+      "item": "Flow Gauge needle and signal in the Chrono Dawn dimension",
+      "reason": "The speed of time changes on its own there, so the state before and after the upgrade would differ. The flow-gauge scenario checks it."
+    }
+  ]
+}

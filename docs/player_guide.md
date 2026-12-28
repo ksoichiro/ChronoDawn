@@ -204,6 +204,23 @@ Bosses and the Clockwork Sentinel are immune.
 
 **Note**: Passive animals are not affected by Time Distortion.
 
+### Flow Gauge
+
+The **Flow Gauge** shows how fast time flows in Chrono Dawn right now. Craft it early from **4 Clockstone** around **1 Time Crystal** (Clockstone in the four side slots, the crystal in the center).
+
+| Needle | Flow | Default speed | Comparator signal |
+| --- | --- | --- | --- |
+| Hanging down, gray | Not in Chrono Dawn | none | 0 |
+| Far left, blue | Slow | below 1x | 3 |
+| Upper left, green | Normal | 1x to 3x | 7 |
+| Upper right, orange | Fast | 3x to 4.5x | 11 |
+| Far right, red | Very Fast | 4.5x and above | 15 |
+
+- Right-click it to read the exact speed, for example "Time flow: 2.35x (Normal)".
+- Put a comparator next to it to drive redstone, such as an alarm that rings when time races.
+- The needle and the signal follow a change of the flow within about a second.
+- If time flow is turned off in the config, the gauge shows Normal at 1.00x.
+
 ### Biomes
 
 Chrono Dawn contains **11 unique biomes**:

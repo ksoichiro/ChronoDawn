@@ -80,6 +80,7 @@ public enum ModBlockId {
     FROZEN_TIME_ICE(def("frozen_time_ice").translucent()),
     CLOCKWORK_BLOCK(def("clockwork_block")),
     CLOCKWORK_DIAL(def("clockwork_dial")),
+    FLOW_GAUGE(def("flow_gauge")),
     TEMPORAL_MOSS(def("temporal_moss")),
     TEMPORAL_DIRT(def("temporal_dirt")),
     TEMPORAL_GRASS_BLOCK(def("temporal_grass_block").cutoutMipped()),

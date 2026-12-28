@@ -18,6 +18,12 @@
         "en_us": "When Time Races:\n\nSometimes time rushes so fast that the distortion flips, and mobs move faster than normal. Watch for the signs:\n• A distant bell tolls\n• The sun and moon race across the sky\n• Mobs trail swirling particles\n\nWhen you notice them, find shelter or fight with care until time slows down again.",
         "ja_jp": "時が駆けるとき:\n\n時の流れが速くなりすぎると歪みが反転し、モブが通常より素早く動くことがあります。兆候に注意しましょう:\n• 遠くで鐘が鳴る\n• 太陽と月が空を駆け抜ける\n• モブの周りに渦巻く粒子が見える\n\n兆候に気づいたら、時の流れが落ち着くまで身を隠すか、慎重に戦いましょう。"
       }
+    },
+    {
+      "text": {
+        "en_us": "Flow Gauge:\n\nA Flow Gauge measures the flow of time. Craft it from 4 Clockstone and a Time Crystal, place it in Chrono Dawn, and read its needle:\n• Blue, far left: slow\n• Green, upper left: normal\n• Orange, upper right: fast\n• Red, far right: very fast\n\nUse it to read the exact speed. A comparator beside it gives signal 3, 7, 11 or 15, so it can ring an alarm when time races. In other dimensions the needle hangs still and gives no signal.",
+        "ja_jp": "時流計:\n\n時流計は時の流れを測る装置です。クロックストーン4個とタイムクリスタル1個でクラフトし、クロノドーンに設置して針を読みます:\n• 青（左端）: 遅い\n• 緑（左上）: 通常\n• 橙（右上）: 速い\n• 赤（右端）: とても速い\n\n使うと正確な速さがわかります。隣に置いたコンパレーターは強さ3、7、11、15の信号を出すので、時が駆けたときの警報にも使えます。ほかのディメンションでは針は垂れ下がったままで、信号も出ません。"
+      }
     }
   ]
 }

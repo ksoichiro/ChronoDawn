@@ -413,6 +413,11 @@ after the Eye of Chronos enhancement. A speed equal to a bound belongs to the
 higher band. A distant bell sounds for players in the dimension when the speed
 enters the Very fast band.
 
+The Flow Gauge block uses the same three bounds for its needle and comparator
+signal. It measures the speed itself, so it ignores `link_to_time_flow` and
+`very_fast_speed_level`. When `[gameplay.time_flow]` is disabled it shows
+Normal at 1.00x.
+
 Mobs in the `chronodawn:time_distortion_immune` entity type tag are not
 affected. Mobs in `chronodawn:time_distortion_resistant` take Slowness two
 levels weaker and Speed unchanged. Clockwork Sentinel also rejects Slowness

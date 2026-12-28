@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Minecraft 26.4 support for Fabric and NeoForge. It needs Architectury API
   23.1.2 or later. NeoForge 26.4 is still in beta.
+- Flow Gauge, a block that shows how fast time flows in Chrono Dawn. Its needle
+  moves between Slow, Normal, Fast and Very Fast, right-clicking it shows the
+  exact speed, and a comparator next to it gives signal 3, 7, 11 or 15. It is
+  crafted from 4 Clockstone and a Time Crystal. In other dimensions the needle
+  stops and it gives no signal.
 - The Chronoblade, Time Tyrant's Mail and Echoing Time Boots now list their
   ability, chance, trigger condition and cooldown in the item tooltip (English
   and Japanese).

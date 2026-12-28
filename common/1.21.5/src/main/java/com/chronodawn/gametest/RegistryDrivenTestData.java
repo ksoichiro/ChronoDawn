@@ -47,6 +47,7 @@ public final class RegistryDrivenTestData {
             ModBlocks.TEMPORAL_BRICKS_WALL,
             // Decorative blocks
             ModBlocks.CLOCKWORK_BLOCK,
+            ModBlocks.FLOW_GAUGE,
             ModBlocks.TIME_CRYSTAL_BLOCK,
             ModBlocks.REVERSING_TIME_SANDSTONE,
             ModBlocks.TEMPORAL_MOSS,

@@ -74,6 +74,7 @@ public enum ModItemId {
     FROZEN_TIME_ICE("frozen_time_ice"),
     CLOCKWORK_BLOCK("clockwork_block"),
     CLOCKWORK_DIAL("clockwork_dial"),
+    FLOW_GAUGE("flow_gauge"),
     TEMPORAL_MOSS("temporal_moss"),
     TEMPORAL_DIRT("temporal_dirt"),
     TEMPORAL_GRASS_BLOCK("temporal_grass_block"),

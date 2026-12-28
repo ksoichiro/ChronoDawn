@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "chronodawn:block/flow_gauge_top",
+    "front": "chronodawn:block/flow_gauge_front_stopped",
+    "side": "chronodawn:block/flow_gauge_side"
+  }
+}
