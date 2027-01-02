@@ -226,6 +226,11 @@ These step types act in the client instead of over RCON:
   spectator. Teleport the player
   facing the way to walk (`tp ${player} x y z yaw pitch`) and add a `settle`
   before the key step, since the client applies a teleport a moment late.
+  For `survival`, teleport and `settle` first and switch the game mode after
+  that: a survival player falls through a platform the client has not loaded
+  yet. `OnGround` is `1b` on the terrain below too, so check the place with
+  it, for example
+  `execute if entity @p[name=${player},x=97.5,y=201,z=3.5,distance=..1,nbt={OnGround:1b}]`.
 
 - `{"click": [dx, dy], "button": 0}` clicks inside the open screen. The
   coordinates are GUI-scaled and relative to the screen center (x right, y

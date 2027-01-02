@@ -13,12 +13,18 @@
     "fill 128 201 0 143 210 15 minecraft:air",
     "setblock 131 202 3 chronodawn:chronite_ore",
     "setblock 131 202 8 chronodawn:potted_unstable_fungus",
-    "gamemode survival ${player}",
     "clear ${player}",
     "item replace entity ${player} hotbar.0 with minecraft:iron_pickaxe",
     "tp ${player} 130.7 201 3.5 -90 0",
     {
       "settle": 60
+    },
+    "gamemode survival ${player}",
+    {
+      "command": "execute if entity @p[name=${player},x=130.7,y=201,z=3.5,distance=..1,nbt={OnGround:1b}]",
+      "match": "Test passed",
+      "await": true,
+      "timeout": 20
     },
     {
       "input": "attack",
