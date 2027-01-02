@@ -156,7 +156,7 @@ tasks.register('validateRecipeUnlockAdvancements') {
         def errors = []
 
         // Each resource root that holds recipes, paired with the advancement
-        // roots that may host the unlock file. 26.3 and 26.4 keep the advancements
+        // roots that may host the unlock file. 26.3 and later keep the advancements
         // in their own data schema (common/shared-26.3+, plus any copy a version
         // overrides), so the shared 1.21.2+ recipes are checked against each separately.
         def recipeRoots = [
@@ -174,7 +174,12 @@ tasks.register('validateRecipeUnlockAdvancements') {
                                 'common/26.3/src/main/resources/data/chronodawn/advancement/recipes']],
             [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
              advancementDirs: ['common/shared-26.3+/src/main/resources/data/chronodawn/advancement/recipes',
+                                'common/shared-26.4+/src/main/resources/data/chronodawn/advancement/recipes',
                                 'common/26.4/src/main/resources/data/chronodawn/advancement/recipes']],
+            [recipeDir: 'common/shared-1.21.2+/src/main/resources/data/chronodawn/recipe',
+             advancementDirs: ['common/shared-26.3+/src/main/resources/data/chronodawn/advancement/recipes',
+                                'common/shared-26.4+/src/main/resources/data/chronodawn/advancement/recipes',
+                                'common/26.4.1/src/main/resources/data/chronodawn/advancement/recipes']],
         ]
 
         int checked = 0
@@ -309,6 +314,7 @@ tasks.register('validateEraJsonFormat') {
             'common/shared-1.21.2+': 'modern',
             'common/shared-1.21.5+': 'modern',
             'common/shared-26.3+': 'modern',
+            'common/shared-26.4+': 'modern',
             'common/shared-1.21.2-1.21.4': 'modern',
             'common/shared-1.21.6-1.21.10': 'modern',
             'common/shared-26.1.2-26.2': 'modern',
@@ -326,6 +332,7 @@ tasks.register('validateEraJsonFormat') {
             'common/26.2': 'modern',
             'common/26.3': 'modern',
             'common/26.4': 'modern',
+            'common/26.4.1': 'modern',
         ]
 
         // Recipe ingredient shape has three tiers, not two: 1.20.1 and 1.21.1
@@ -336,8 +343,8 @@ tasks.register('validateEraJsonFormat') {
             'common/shared-1.21.2+', 'common/shared-1.21.5+', 'common/1.21.2',
             'common/1.21.4', 'common/1.21.5', 'common/1.21.6', 'common/1.21.7',
             'common/1.21.8', 'common/1.21.9', 'common/1.21.10', 'common/1.21.11',
-            'common/26.1.2', 'common/26.2', 'common/26.3', 'common/26.4',
-            'common/shared-26.3+', 'common/shared-1.21.2-1.21.4', 'common/shared-1.21.6-1.21.10',
+            'common/26.1.2', 'common/26.2', 'common/26.3', 'common/26.4', 'common/26.4.1',
+            'common/shared-26.3+', 'common/shared-26.4+', 'common/shared-1.21.2-1.21.4', 'common/shared-1.21.6-1.21.10',
             'common/shared-26.1.2-26.2',
         ] as Set
 
@@ -490,7 +497,7 @@ tasks.register('validateEraJsonFormat') {
         // valleys went hollow). The material rule must end with an unconditional block rule
         // instead. 'minecraft:interpolated' density functions became 'minecraft:upscale'.
         // Add each new version root here.
-        ['common/26.4'].each { String rootRel ->
+        ['common/shared-26.4+', 'common/26.4', 'common/26.4.1'].each { String rootRel ->
             def worldgenDir = file("${rootProject.projectDir}/${rootRel}/src/main/resources/data/chronodawn/worldgen")
             if (!worldgenDir.exists()) return
             fileTree(dir: worldgenDir, includes: ['noise_settings/**/*.json', 'density_function/**/*.json']).each { File f ->
@@ -1268,7 +1275,7 @@ def rangedRootsFor = { File topDir, String version ->
 // decision instead of an accident.
 //
 // The ranged roots (common/shared-26.3+, fabric/base-26.3+, ...) take part
-// like a version, under their directory name. A file that 26.3 and 26.4 share
+// like a version, under their directory name. A file that 26.3 and later share
 // there can still have an identical copy in 26.2, and that pairing is kept.
 // ============================================================
 def versionSyncLockFile = file("${rootDir}/gradle/version-sync.lock")

@@ -31,11 +31,11 @@ Block classes use **3 different patterns** based on Minecraft API differences:
 |---|---|---|
 | **A** | 1.20.1, 1.21.1 | `Properties.of()` with explicit props, no `setId()` |
 | **B** | 1.21.2, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10 | `Properties.ofFullCopy(Blocks.X)` + `.setId(ResourceKey...)` with `ResourceLocation` |
-| **C** | 1.21.11, 26.1.2, 26.2, 26.3, 26.4 | Same as B but `Identifier` instead of `ResourceLocation`. 26.4 also renames `SoundType` to `sounds.BlockSoundSets` |
+| **C** | 1.21.11, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 | Same as B but `Identifier` instead of `ResourceLocation`. 26.4 and later also rename `SoundType` to `sounds.BlockSoundSets` |
 
 Every block class must be created in every version module (`common/<ver>/src/main/java/com/chronodawn/blocks/`): one per entry in `supported_mc_versions` in `gradle.properties`, except the hotfix versions in `hotfix_mc_versions`.
 
-26.3 and 26.4 share a class through `common/shared-26.3+/` (and 26.1.2 and 26.2 through `common/shared-26.1.2-26.2/`) only when the files are byte-identical. When 26.4 needs a renamed API (such as `BlockSoundSets`), put one copy in `common/26.3/` and one in `common/26.4/` instead (`validateVersionSync` checks this).
+26.3 and later share a class through `common/shared-26.3+/` (26.4 and 26.4.1 through `common/shared-26.4+/`, 26.1.2 and 26.2 through `common/shared-26.1.2-26.2/`) only when the files are byte-identical. When 26.4 needs a renamed API (such as `BlockSoundSets`), put one copy in `common/26.3/` and one in `common/shared-26.4+/` instead (`validateVersionSync` checks this).
 
 1.21.6 through 1.21.10 share a class through `common/shared-1.21.6-1.21.10/` only when all five copies are byte-identical. When just one version needs a different copy, put one in each of the five `common/<ver>/` modules instead.
 
@@ -216,7 +216,7 @@ public class TemporalStoneBlock extends Block {
 
 ### Group C: 1.21.11 and 26.x — Same as B but `Identifier`
 
-Replace `ResourceLocation.fromNamespaceAndPath(...)` with `Identifier.fromNamespaceAndPath(...)` and change import. On 26.4, also replace `SoundType.X` with `BlockSoundSets.X` (import `net.minecraft.world.level.block.sounds.BlockSoundSets`).
+Replace `ResourceLocation.fromNamespaceAndPath(...)` with `Identifier.fromNamespaceAndPath(...)` and change import. On 26.4 and later, also replace `SoundType.X` with `BlockSoundSets.X` (import `net.minecraft.world.level.block.sounds.BlockSoundSets`).
 
 ### Stairs/Slab/Wall Variant (all groups)
 

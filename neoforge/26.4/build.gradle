@@ -14,13 +14,16 @@ sourceSets {
         java {
             // Version-specific sources (includes 1.21.4-specific client code)
             srcDir 'src/main/java'
-            // Files that 26.3 and 26.4 share byte for byte.
+            // Files that 26.4 and 26.4.1 share byte for byte.
+            srcDir '../base-26.4+/src/main/java'
+            // Files that 26.3 and later share byte for byte.
             srcDir '../base-26.3+/src/main/java'
         }
         resources {
             srcDirs = []
             // Version-specific resources FIRST (higher priority)
             srcDir 'src/main/resources'
+            srcDir '../base-26.4+/src/main/resources'
             // Shared resources SECOND (lower priority)
             srcDir '../base/src/main/resources'
         }
@@ -133,7 +136,7 @@ tasks.named("processResources", ProcessResources).configure {
     }
 }
 
-// Minecraft 26.3 ships unobfuscated, so there is no remap step. Keep the
+// Minecraft 26.4 ships unobfuscated, so there is no remap step. Keep the
 // shaded JAR as an intermediate input for Architectury's production
 // transformer, which still has to replace @ExpectPlatform methods.
 tasks.named("shadowJar", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar).configure {

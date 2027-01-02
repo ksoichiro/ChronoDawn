@@ -5,7 +5,7 @@ architectury {
 }
 
 loom {
-    // 26.3 and 26.4 share the access widener (common/shared-26.3+).
+    // 26.3 and later share the access widener (common/shared-26.3+).
     accessWidenerPath = file("../shared-26.3+/src/main/resources/chronodawn.accesswidener")
 }
 
@@ -48,7 +48,7 @@ sourceSets {
     main {
         java {
             srcDir 'src/main/java'
-            // Files that 26.3 and 26.4 share byte for byte. A file that one of them needs
+            // Files that 26.3 and later share byte for byte. A file that one of them needs
             // to change moves back into both version modules.
             srcDir '../shared-26.3+/src/main/java'
             srcDir '../shared/src/main/java'
