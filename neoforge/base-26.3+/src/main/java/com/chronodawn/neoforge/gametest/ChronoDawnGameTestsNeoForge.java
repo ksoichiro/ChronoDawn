@@ -5,7 +5,7 @@ import com.chronodawn.gametest.ChronoDawnGameTestLogic;
 import com.chronodawn.gametest.FadedPlainsTests;
 import com.chronodawn.gametest.RegistryDrivenTestGenerator;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
@@ -40,7 +40,7 @@ public class ChronoDawnGameTestsNeoForge {
      * These are registered to BuiltInRegistries.TEST_FUNCTION.
      */
     public static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS =
-        DeferredRegister.create(BuiltInRegistries.TEST_FUNCTION, ChronoDawn.MOD_ID);
+        DeferredRegister.create(Registries.TEST_FUNCTION, ChronoDawn.MOD_ID);
 
     // Store all registered test holders with their timeout
     private static final List<RegisteredTest> REGISTERED_TESTS = new ArrayList<>();

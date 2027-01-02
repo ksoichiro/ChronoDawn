@@ -3,7 +3,7 @@ package com.chronodawn.neoforge.registry;
 import com.chronodawn.ChronoDawn;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 public class ModParticles {
 
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
-        DeferredRegister.create(BuiltInRegistries.PARTICLE_TYPE, ChronoDawn.MOD_ID);
+        DeferredRegister.create(Registries.PARTICLE_TYPE, ChronoDawn.MOD_ID);
 
     /**
      * ChronoDawn portal particle - orange colored portal particle
