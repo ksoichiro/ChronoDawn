@@ -154,10 +154,22 @@ without adding a bundled scenario, write a scratch scenario instead (see
   passes, for example to wait for `execute if loaded`.
 - `{"settle": 120}` waits until the client holds the chunks around the player
   and has built them: no chunk is missing within 3 chunks of the player, no
-  section builds are queued, and the chunk and visible-section counts have
-  not changed for 2 seconds. The number is the timeout. A timeout is a
+  section builds are queued, the block above the top block of every column
+  in those chunks has full sky light (not checked in a dimension without sky
+  light, and up to 8 stray columns are ignored, since generated terrain can
+  have one), and the chunk and visible-section counts have not changed for
+  2 seconds. The number is the timeout. A timeout is a
   `FAIL`, and the scenario goes on so the shots still show what the client
   had. Use it after a teleport, before `time set noon` and the shot.
+- Build a platform only after a teleport to it and a `settle`, then `settle`
+  again. The player must be a spectator until that second `settle`, or they
+  can fall before the client has the platform, also in creative mode. The server lights new blocks on another thread. When the client
+  gets the chunk for the first time before that is done, the chunk packet has
+  no light for the platform, and the server often does not send it later. The
+  floor then stays almost black while the sky is bright. A client that already
+  holds the chunk works out the light of new blocks itself. `settle` reports
+  such columns as `dark=<n>` and fails, and a unit test checks that the
+  bundled scenarios teleport and settle before every `fill` and `place`.
 - `shot` settles first (timeout `settle`, default 30 s, `false` to skip), then
   captures the window. Write the `note` as the thing a reviewer must see,
   because the reviewer only has the image and the note.
@@ -226,8 +238,8 @@ These step types act in the client instead of over RCON:
   spectator. Teleport the player
   facing the way to walk (`tp ${player} x y z yaw pitch`) and add a `settle`
   before the key step, since the client applies a teleport a moment late.
-  For `survival`, teleport and `settle` first and switch the game mode after
-  that: a survival player falls through a platform the client has not loaded
+  Teleport and `settle` first and switch the game mode after that: a
+  survival or creative player falls through a platform the client has not loaded
   yet. `OnGround` is `1b` on the terrain below too, so check the place with
   it, for example
   `execute if entity @p[name=${player},x=97.5,y=201,z=3.5,distance=..1,nbt={OnGround:1b}]`.

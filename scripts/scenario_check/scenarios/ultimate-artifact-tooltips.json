@@ -8,14 +8,16 @@
       "await": true,
       "timeout": 60
     },
+    "execute in minecraft:overworld run tp ${player} 258.5 201 8.5 0 30",
+    {"settle": 60},
     "execute in minecraft:overworld run fill 254 200 4 262 200 12 minecraft:white_concrete",
     "execute in minecraft:overworld run setblock 258 201 10 minecraft:crafting_table",
+    {"settle": 60},
     "gamemode creative ${player}",
     "clear ${player}",
     "give ${player} chronodawn:chronoblade",
     "give ${player} chronodawn:time_tyrant_mail",
     "give ${player} chronodawn:echoing_time_boots",
-    "execute in minecraft:overworld run tp ${player} 258.5 201 8.5 0 30",
     {
       "settle": 60
     },
