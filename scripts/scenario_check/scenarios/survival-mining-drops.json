@@ -9,13 +9,14 @@
       "await": true,
       "timeout": 60
     },
+    "tp ${player} 130.7 201 3.5 -90 0",
+    {"settle": 60},
     "fill 128 200 0 143 200 15 minecraft:stone",
     "fill 128 201 0 143 210 15 minecraft:air",
     "setblock 131 202 3 chronodawn:chronite_ore",
     "setblock 131 202 8 chronodawn:potted_unstable_fungus",
     "clear ${player}",
     "item replace entity ${player} hotbar.0 with minecraft:iron_pickaxe",
-    "tp ${player} 130.7 201 3.5 -90 0",
     {
       "settle": 60
     },

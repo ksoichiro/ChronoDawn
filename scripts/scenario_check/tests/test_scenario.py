@@ -34,7 +34,11 @@ class FakeClock:
         self.now += seconds
 
 
-READY = "chunks=81 missing=0 sections=40 queue=empty"
+# Moving something else to the player (`tp @s ${player}`) does not count as a teleport.
+MOVES_PLAYER = (r"\b(tp|teleport) \$\{player\} |\bspreadplayers\b.*\$\{player\}"
+                r"|\bas \$\{player\} .*\b(tp|teleport) @s ")
+BUILDS = r"(^|\brun )(fill|place) "
+READY = "chunks=81 missing=0 sections=40 queue=empty dark=0"
 
 
 class FakeClient:
@@ -219,22 +223,36 @@ class LoadTest(unittest.TestCase):
             fixed = sum(s.get("sleep", 0) + s.get("wait", 0) for s in scenario.steps if isinstance(s, dict))
             self.assertLessEqual(fixed, 10, f"{scenario.name} sleeps {fixed}s in fixed waits")
 
-    def test_bundled_scenarios_settle_before_survival(self):
-        # A survival player falls through a platform the client has not loaded yet, so the
+    def test_bundled_scenarios_settle_before_leaving_spectator(self):
+        # A player falls through a platform the client has not loaded yet, also in creative, so the
         # client must settle at the teleport target while the player is still a spectator.
-        # Moving something else to the player (`tp @s ${player}`) does not count as a teleport.
-        moves_player = (r"\b(tp|teleport) \$\{player\} |\bspreadplayers\b.*\$\{player\}"
-                        r"|\bas \$\{player\} .*\b(tp|teleport) @s ")
+        # Creative is also used with no platform at all, to open a book or hold an item.
         for scenario in load_scenarios(SCENARIOS_DIR):
-            settled = False
+            settled = built = False
             for step in scenario.steps:
                 command = step if isinstance(step, str) else step.get("command", "")
                 if isinstance(step, dict) and "settle" in step and "shot" not in step:
-                    settled = True
-                elif re.search(moves_player, command):
+                    settled, built = True, False
+                elif re.search(MOVES_PLAYER, command):
                     settled = False
-                elif "gamemode survival" in command:
-                    self.assertTrue(settled, f"{scenario.name}: add a settle between the teleport and '{command}'")
+                elif re.search(BUILDS, command):
+                    settled, built = False, True
+                elif "gamemode survival" in command or (built and "gamemode creative" in command):
+                    self.assertTrue(settled, f"{scenario.name}: add a settle before '{command}'")
+
+    def test_bundled_scenarios_settle_before_building(self):
+        # A chunk sent to the client right after a fill can lack the light of the new blocks
+        # for good, so the client must hold the chunks before the scenario builds in them.
+        for scenario in load_scenarios(SCENARIOS_DIR):
+            moved = settled = False
+            for step in scenario.steps:
+                command = step if isinstance(step, str) else step.get("command", "")
+                if isinstance(step, dict) and "settle" in step and "shot" not in step:
+                    settled = moved
+                elif re.search(MOVES_PLAYER, command):
+                    moved, settled = True, False
+                elif re.search(BUILDS, command):
+                    self.assertTrue(settled, f"{scenario.name}: teleport and settle before '{command}'")
 
     def test_unknown_scenario_name(self):
         with self.assertRaises(ScenarioError):
@@ -456,8 +474,9 @@ class SettleTest(unittest.TestCase):
         return outcome, clock
 
     def test_waits_until_counts_stop_changing(self):
-        busy = "chunks=50 missing=3 sections=10 queue=busy"
-        growing = ["chunks=70 missing=0 sections=20 queue=empty", "chunks=81 missing=0 sections=30 queue=empty"]
+        busy = "chunks=50 missing=3 sections=10 queue=busy dark=0"
+        growing = ["chunks=70 missing=0 sections=20 queue=empty dark=0",
+                   "chunks=81 missing=0 sections=30 queue=empty dark=0"]
         outcome, clock = self._settle(["error: no player in a world", busy, busy, *growing, READY])
         self.assertEqual(outcome.results, [])
         # 5 polls before the last state, then 2 seconds of it unchanged.
@@ -469,18 +488,32 @@ class SettleTest(unittest.TestCase):
         self.assertLess(clock.now, 1)
 
     def test_queued_builds_are_not_settled(self):
-        outcome, clock = self._settle(["chunks=81 missing=0 sections=40 queue=busy"], timeout=5)
+        outcome, clock = self._settle(["chunks=81 missing=0 sections=40 queue=busy dark=0"], timeout=5)
         self.assertEqual(outcome.results[0][:2], ("FAIL", "s/settle"))
         self.assertGreaterEqual(clock.now, 5)
 
+    def test_a_few_stray_dark_columns_are_ignored(self):
+        outcome, _ = self._settle([READY.replace("dark=0", "dark=8")], timeout=5)
+        self.assertEqual(outcome.results, [])
+        outcome, _ = self._settle([READY.replace("dark=0", "dark=9")], timeout=5)
+        self.assertEqual(len(outcome.results), 1)
+
+    def test_dark_columns_are_not_settled(self):
+        dark = READY.replace("dark=0", "dark=91")
+        outcome, clock = self._settle([dark], timeout=5)
+        self.assertEqual(outcome.results[0][:2], ("FAIL", "s/settle"))
+        self.assertIn("91 block columns", outcome.results[0][2])
+        outcome, clock = self._settle([dark, dark, READY])
+        self.assertEqual(outcome.results, [])
+
     def test_missing_chunks_are_not_settled(self):
-        outcome, _ = self._settle(["chunks=81 missing=1 sections=40 queue=empty"], timeout=5)
+        outcome, _ = self._settle(["chunks=81 missing=1 sections=40 queue=empty dark=0"], timeout=5)
         self.assertEqual(outcome.results[0][0], "FAIL")
 
     def test_timeout_is_fail_but_the_scenario_goes_on(self):
         clock = FakeClock()
         rcon = FakeRcon({})
-        client = FakeClient(renders=["chunks=1 missing=9 sections=0 queue=busy"])
+        client = FakeClient(renders=["chunks=1 missing=9 sections=0 queue=busy dark=0"])
         outcome = _runner(rcon, clock=clock, client=client).run(Scenario("s", "", [{"settle": 3}, "say after"]))
         self.assertEqual(outcome.results[0][0], "FAIL")
         self.assertIn("say after", rcon.sent)

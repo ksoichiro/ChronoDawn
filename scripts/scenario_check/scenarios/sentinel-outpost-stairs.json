@@ -3,10 +3,11 @@
   "steps": [
     "forceload add 160 0 191 31",
     {"command": "execute if loaded 174 200 15", "match": "Test passed", "await": true, "timeout": 60},
+    "tp ${player} 177.5 202 19.5 180 0",
+    {"settle": 60},
     "place template chronodawn:sentinel_outpost 160 200 0",
     "fill 160 200 0 188 224 28 minecraft:air replace minecraft:spawner",
     "fill 160 225 0 188 248 28 minecraft:air replace minecraft:spawner",
-    "tp ${player} 177.5 202 19.5 180 0",
     {"settle": 60},
     "gamemode survival ${player}",
     {"command": "execute if entity @p[name=${player},x=177.5,y=202,z=19.5,distance=..1,nbt={OnGround:1b}]", "match": "Test passed", "await": true, "timeout": 20},

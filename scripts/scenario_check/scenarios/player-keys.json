@@ -3,10 +3,11 @@
   "steps": [
     "forceload add 96 0 127 15",
     {"command": "execute if loaded 120 200 3", "match": "Test passed", "await": true, "timeout": 60},
+    "tp ${player} 97.5 201 3.5 -90 0",
+    {"settle": 60},
     "fill 96 200 0 124 200 6 minecraft:white_concrete",
     "fill 112 200 0 124 200 6 minecraft:red_concrete",
     "fill 125 201 0 125 203 6 minecraft:stone",
-    "tp ${player} 97.5 201 3.5 -90 0",
     {"settle": 60},
     "gamemode survival ${player}",
     {"command": "execute if entity @p[name=${player},x=97.5,y=201,z=3.5,distance=..1,nbt={OnGround:1b}]", "match": "Test passed", "await": true, "timeout": 20},
@@ -19,7 +20,8 @@
     {"command": "execute if entity @p[name=${player},x=112,dx=13,y=200,dy=3,z=0,dz=6]", "match": "Test passed", "check": "walked-to-red-strip"},
     {"key": "jump", "until": "data get entity ${player} OnGround", "match": "0b", "timeout": 5},
     {"key": ["sneak", "forward"], "hold": 1},
-    {"shot": "on-red-strip", "note": "The player stands on the red strip, after walking east from the white one."},
+    {"shot": "on-red-strip", "note": "The player stands on the red strip, after walking east from the white one.",
+     "expect": {"colors": [{"rgb": "#841f1f", "min_ratio": 0.1}]}},
     "forceload remove 96 0 127 15"
   ]
 }

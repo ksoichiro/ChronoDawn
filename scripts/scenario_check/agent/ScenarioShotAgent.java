@@ -1,11 +1,14 @@
 import java.io.File;
 import java.lang.instrument.Instrumentation;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -50,11 +53,13 @@ import java.util.function.Consumer;
  *       amounts scroll up.</li>
  *   <li>{@code render}: report how far the world around the player has
  *       loaded and rendered, as {@code chunks=<n> missing=<n> sections=<n>
- *       queue=<empty|busy>}. {@code chunks} is the number of chunks the
+ *       queue=<empty|busy> dark=<n>}. {@code chunks} is the number of chunks the
  *       client holds, {@code missing} the number it still lacks within
  *       {@value #RENDER_RADIUS} chunks of the player, {@code sections} the
- *       number of visible sections, and {@code queue} whether section
- *       builds are still queued. The driver waits until these stop
+ *       number of visible sections, {@code queue} whether section
+ *       builds are still queued, and {@code dark} the number of block columns
+ *       within the same distance that the client would draw too dark (see
+ *       {@code darkColumns}). The driver waits until these stop
  *       changing instead of sleeping a fixed time.</li>
  * </ul>
  * The agent deletes the request, runs it on the render thread, and writes
@@ -126,6 +131,9 @@ public final class ScenarioShotAgent {
      * targets about 3 chunks away.
      */
     private static final int RENDER_RADIUS = 3;
+
+    /** The sky light level under the open sky. */
+    private static final int FULL_SKY_LIGHT = 15;
 
     // Short, so a driver that polls render state waits little per answer.
     private static final long POLL_MILLIS = 50;
@@ -538,10 +546,13 @@ public final class ScenarioShotAgent {
             int centerX = ((int) localPlayer.getClass().getMethod(names.getBlockX()).invoke(localPlayer)) >> 4;
             int centerZ = ((int) localPlayer.getClass().getMethod(names.getBlockZ()).invoke(localPlayer)) >> 4;
             int missing = 0;
+            List<int[]> loaded = new ArrayList<>();
             for (int dx = -RENDER_RADIUS; dx <= RENDER_RADIUS; dx++) {
                 for (int dz = -RENDER_RADIUS; dz <= RENDER_RADIUS; dz++) {
                     if (!(boolean) hasChunk.invoke(chunkSource, centerX + dx, centerZ + dz)) {
                         missing++;
+                    } else {
+                        loaded.add(new int[] {centerX + dx, centerZ + dz});
                     }
                 }
             }
@@ -551,9 +562,55 @@ public final class ScenarioShotAgent {
             Method count = method(rendererClass, names.countRenderedSections());
             int sections = count != null
                     ? (int) count.invoke(renderer)
-                    : ((java.util.List<?>) rendererClass.getMethod(VISIBLE_SECTIONS).invoke(renderer)).size();
+                    : ((List<?>) rendererClass.getMethod(VISIBLE_SECTIONS).invoke(renderer)).size();
             return "chunks=" + chunks + " missing=" + missing + " sections=" + sections
-                    + " queue=" + (queueEmpty ? "empty" : "busy");
+                    + " queue=" + (queueEmpty ? "empty" : "busy") + " dark=" + darkColumns(level, loaded);
+        }
+
+        /**
+         * Counts the block columns whose top is unlit in the client. Nothing is
+         * above the top block, so the sky light there is always 15. A lower value
+         * means that the client has wrong light. That can last: a chunk packet built
+         * before the server lit newly placed blocks has no light for them, and the
+         * server sends the later result only to players at the edge of their view.
+         */
+        private int darkColumns(Object level, List<int[]> chunks) throws ReflectiveOperationException {
+            Class<?> levelClass = level.getClass();
+            Object dimension = lookup(levelClass, "dimensionType", "method_8597").invoke(level);
+            if (!(boolean) lookup(dimension.getClass(), "hasSkyLight", "comp_642").invoke(dimension)) {
+                return 0;
+            }
+            Class<?> heightmap = classOf("net.minecraft.world.level.levelgen.Heightmap$Types",
+                    "net.minecraft.class_2902$class_2903");
+            Class<?> layer = classOf("net.minecraft.world.level.LightLayer", "net.minecraft.class_1944");
+            Class<?> blockPos = classOf("net.minecraft.core.BlockPos", "net.minecraft.class_2338");
+            Object worldSurface = fieldOf(heightmap, "WORLD_SURFACE", "field_13202").get(null);
+            Object sky = fieldOf(layer, "SKY", "field_9284").get(null);
+            Method getHeight = lookup(levelClass, "getHeight", "method_8624", heightmap, int.class, int.class);
+            Method getBrightness = lookup(levelClass, "getBrightness", "method_8314", layer, blockPos);
+            Constructor<?> newPos = blockPos.getConstructor(int.class, int.class, int.class);
+            int dark = 0;
+            for (int[] chunk : chunks) {
+                for (int i = 0; i < 256; i++) {
+                    int x = (chunk[0] << 4) + (i & 15);
+                    int z = (chunk[1] << 4) + (i >> 4);
+                    // getHeight is the block above the top one.
+                    Object pos = newPos.newInstance(x, (int) getHeight.invoke(level, worldSurface, x, z), z);
+                    if ((int) getBrightness.invoke(level, sky, pos) < FULL_SKY_LIGHT) {
+                        dark++;
+                    }
+                }
+            }
+            return dark;
+        }
+
+        private Class<?> classOf(String mojang, String intermediary) throws ClassNotFoundException {
+            ClassLoader loader = minecraft.getClass().getClassLoader();
+            try {
+                return Class.forName(mojang, true, loader);
+            } catch (ClassNotFoundException e) {
+                return Class.forName(intermediary, true, loader);
+            }
         }
 
         private String title() throws ReflectiveOperationException {

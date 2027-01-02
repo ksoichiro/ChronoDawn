@@ -23,8 +23,12 @@ Each step is one of:
 - {"settle": 60}                 Wait until the client holds the chunks around
                                  the player and has built them: nothing is
                                  missing within 3 chunks, no section builds are
-                                 queued, and the chunk and visible-section counts
-                                 have not changed for 2 seconds. The value is the
+                                 queued, the block above the top block of every
+                                 column there has full sky light (up to 8 stray
+                                 columns are ignored), and the chunk and visible-section
+                                 counts have not changed for 2 seconds. Place
+                                 blocks after a settle at the place, or the client
+                                 may never get their light. The value is the
                                  timeout in seconds. A timeout is a FAIL, and the
                                  scenario goes on so the shots still show what
                                  the client had.
@@ -152,11 +156,14 @@ SCREEN_POLL_SECONDS = 0.25
 SETTLE_POLL_SECONDS = 0.25
 # Long enough that a pause between two chunk packets does not look settled.
 SETTLE_STABLE_SECONDS = 2
+# Generated terrain can keep a stray column with wrong light (seen: 1, not visible in the shot).
+# A platform without light has far more: 98 in every case seen, and the bundled ones are 81 or larger.
+MAX_DARK_COLUMNS = 8
 # A click reaches the server one client tick and one server tick later, and
 # an RCON command runs between server ticks, so give it a few ticks.
 INPUT_EFFECT_SECONDS = 0.25
 NOT_IN_WORLD = "no player in a world"
-_RENDER = re.compile(r"chunks=(\d+) missing=(\d+) sections=(\d+) queue=(\w+)")
+_RENDER = re.compile(r"chunks=(\d+) missing=(\d+) sections=(\d+) queue=(\w+) dark=(\d+)")
 
 
 class ScenarioError(Exception):
@@ -632,7 +639,8 @@ class Runner:
                 raise StepFailed("SETUP FAILED", f"'render' -> {answer!r}")
             state = _RENDER.search(answer)
             # During a join or a dimension change the player is briefly not in a world. That is not ready yet.
-            if state and state.group(2) == "0" and state.group(4) == "empty":
+            if state and state.group(2) == "0" and state.group(4) == "empty" \
+                    and int(state.group(5)) <= MAX_DARK_COLUMNS:
                 key = (state.group(1), state.group(3))
                 if key != stable_key:
                     stable_key, stable_since = key, now
@@ -643,6 +651,9 @@ class Runner:
                 stable_key = None
             if now - start >= timeout:
                 detail = f"the client did not settle within {timeout}s: {answer!r}"
+                if state and int(state.group(5)) > MAX_DARK_COLUMNS:
+                    detail += f", {state.group(5)} block columns under the open sky have no full sky light" \
+                              " (place blocks after a settle at the place, see docs/scenario_check.md)"
                 outcome.transcript.append(f"> (client) settle\n{detail}")
                 outcome.results.append(("FAIL", label, detail))
                 return

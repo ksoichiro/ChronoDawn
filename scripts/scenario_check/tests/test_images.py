@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,6 +6,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from scripts.scenario_check import images
+
+SCENARIOS_DIR = Path(images.__file__).parent / "scenarios"
 
 
 class ImagesTest(unittest.TestCase):
@@ -68,6 +71,18 @@ class ImagesTest(unittest.TestCase):
         self.assertTrue(any("expected at most" in p for p in
                             images.inspect(path, {"colors": [{**grass, "max_ratio": 0.01}]})))
         self.assertTrue(images.inspect(path, {"colors": [{"rgb": "#ff0000", "min_ratio": 0.05}]}))
+
+    def test_the_red_strip_of_player_keys_must_be_lit(self):
+        """Floor colors measured in real shots: the sky stays bright when the strip has no sky light."""
+        steps = json.loads((SCENARIOS_DIR / "player-keys.json").read_text())["steps"]
+        expect = next(step["expect"] for step in steps
+                      if isinstance(step, dict) and step.get("shot") == "on-red-strip")
+        for floor, lit in (((132, 31, 31), True), ((13, 3, 3), False)):
+            image = Image.new("RGB", (320, 180), (176, 204, 255))
+            ImageDraw.Draw(image).rectangle([40, 130, 279, 179], fill=floor)
+            path = self.dir / f"strip-{lit}.png"
+            image.save(path)
+            self.assertEqual(images.inspect(path, expect) == [], lit, images.inspect(path, expect))
 
     def test_validate_expect(self):
         images.validate_expect({"min_brightness": 0, "colors": [{"rgb": "#aabbcc", "min_ratio": 0.1}]})
