@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -217,6 +218,23 @@ class LoadTest(unittest.TestCase):
         for scenario in load_scenarios(SCENARIOS_DIR):
             fixed = sum(s.get("sleep", 0) + s.get("wait", 0) for s in scenario.steps if isinstance(s, dict))
             self.assertLessEqual(fixed, 10, f"{scenario.name} sleeps {fixed}s in fixed waits")
+
+    def test_bundled_scenarios_settle_before_survival(self):
+        # A survival player falls through a platform the client has not loaded yet, so the
+        # client must settle at the teleport target while the player is still a spectator.
+        # Moving something else to the player (`tp @s ${player}`) does not count as a teleport.
+        moves_player = (r"\b(tp|teleport) \$\{player\} |\bspreadplayers\b.*\$\{player\}"
+                        r"|\bas \$\{player\} .*\b(tp|teleport) @s ")
+        for scenario in load_scenarios(SCENARIOS_DIR):
+            settled = False
+            for step in scenario.steps:
+                command = step if isinstance(step, str) else step.get("command", "")
+                if isinstance(step, dict) and "settle" in step and "shot" not in step:
+                    settled = True
+                elif re.search(moves_player, command):
+                    settled = False
+                elif "gamemode survival" in command:
+                    self.assertTrue(settled, f"{scenario.name}: add a settle between the teleport and '{command}'")
 
     def test_unknown_scenario_name(self):
         with self.assertRaises(ScenarioError):
