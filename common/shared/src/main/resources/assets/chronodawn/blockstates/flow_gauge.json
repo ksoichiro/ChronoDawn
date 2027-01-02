@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,flow=stopped": {
+      "model": "chronodawn:block/flow_gauge_stopped"
+    },
+    "facing=north,flow=slow": {
+      "model": "chronodawn:block/flow_gauge_slow"
+    },
+    "facing=north,flow=normal": {
+      "model": "chronodawn:block/flow_gauge_normal"
+    },
+    "facing=north,flow=fast": {
+      "model": "chronodawn:block/flow_gauge_fast"
+    },
+    "facing=north,flow=very_fast": {
+      "model": "chronodawn:block/flow_gauge_very_fast"
+    },
+    "facing=east,flow=stopped": {
+      "model": "chronodawn:block/flow_gauge_stopped",
+      "y": 90
+    },
+    "facing=east,flow=slow": {
+      "model": "chronodawn:block/flow_gauge_slow",
+      "y": 90
+    },
+    "facing=east,flow=normal": {
+      "model": "chronodawn:block/flow_gauge_normal",
+      "y": 90
+    },
+    "facing=east,flow=fast": {
+      "model": "chronodawn:block/flow_gauge_fast",
+      "y": 90
+    },
+    "facing=east,flow=very_fast": {
+      "model": "chronodawn:block/flow_gauge_very_fast",
+      "y": 90
+    },
+    "facing=south,flow=stopped": {
+      "model": "chronodawn:block/flow_gauge_stopped",
+      "y": 180
+    },
+    "facing=south,flow=slow": {
+      "model": "chronodawn:block/flow_gauge_slow",
+      "y": 180
+    },
+    "facing=south,flow=normal": {
+      "model": "chronodawn:block/flow_gauge_normal",
+      "y": 180
+    },
+    "facing=south,flow=fast": {
+      "model": "chronodawn:block/flow_gauge_fast",
+      "y": 180
+    },
+    "facing=south,flow=very_fast": {
+      "model": "chronodawn:block/flow_gauge_very_fast",
+      "y": 180
+    },
+    "facing=west,flow=stopped": {
+      "model": "chronodawn:block/flow_gauge_stopped",
+      "y": 270
+    },
+    "facing=west,flow=slow": {
+      "model": "chronodawn:block/flow_gauge_slow",
+      "y": 270
+    },
+    "facing=west,flow=normal": {
+      "model": "chronodawn:block/flow_gauge_normal",
+      "y": 270
+    },
+    "facing=west,flow=fast": {
+      "model": "chronodawn:block/flow_gauge_fast",
+      "y": 270
+    },
+    "facing=west,flow=very_fast": {
+      "model": "chronodawn:block/flow_gauge_very_fast",
+      "y": 270
+    }
+  }
+}

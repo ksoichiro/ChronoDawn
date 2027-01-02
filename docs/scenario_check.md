@@ -317,6 +317,7 @@ names you need with `-Pscenario_check_scenarios` to check one change quickly.
 | `echo-decoy-fade` | The decoy fades out over its last second (frozen with `tick freeze`, aged with `tick step`), and a decoy with no name is drawn with a default skin |
 | `echo-decoy-slim` | A decoy with a slim default skin is drawn with thin arms and one with a wide skin with normal arms, and a decoy standing in water is drawn upright (default skins picked with the `UUID` tag) |
 | `time-compass-needle` | The Time Compass needle points at its target while the player faces north, east, south and west, and is not locked on anything with no target (fast spinning needs a look in game) |
+| `flow-gauge` | The Flow Gauge: stopped and no signal in the Overworld, a needle that follows the speed of time and a comparator signal in Chrono Dawn, the action bar reading, recipe unlock, drop and placement |
 | `survival-mining-drops` | Mining Chronite Ore and a potted Unstable Fungus in survival (held `attack`) drops the right items, and held `use` eats a golden apple |
 | `time-keeper-village` | The village placed near the first entry into Chrono Dawn |
 | `plains-surface`, `mountain-surface` | The surface of the Plains and Mountain biomes |
@@ -329,7 +330,7 @@ Otherwise the scenario that runs first decides where the village goes, and it
 can land on the structure another scenario looks at. Scenarios that place
 blocks use separate areas: overworld x 0-15 (`polished-stones`), 16-31
 (`time-keeper-trade`, `time-keeper-chronite-trade`, `time-keeper-restock`), 32-47 (`daylight-detector-craft`), 48-63 (`wolf-spawn-forest`), 64-79 (`cairn-stone-tooltip`), 80-95 with z -16 to 15 (`time-compass-needle`), x 96-127, z 0-15 (`player-keys`), 128-143 with z 0 to 15 (`survival-mining-drops`), x 160-191, z 0-31 (`sentinel-outpost-stairs`), and x 196 to 247, z -4 to 47 in both dimensions
-(`sapling-root-dirt`), x 250-265, z 0-15 (`ultimate-artifact-tooltips`), x 320-335, z -16 to 15 (`echo-decoy-fade`), x 400-415, z -16 to 15 (`echo-decoy-slim`), and x 944-975, z 944-959 (`decorative-water-render`).
+(`sapling-root-dirt`), x 250-265, z 0-15 (`ultimate-artifact-tooltips`), x 272-287, z 0-15 in both dimensions (`flow-gauge`), x 320-335, z -16 to 15 (`echo-decoy-fade`), x 400-415, z -16 to 15 (`echo-decoy-slim`), and x 944-975, z 944-959 (`decorative-water-render`).
 
 ## Scratch scenarios: reproduce a bug and check the fix
 

@@ -548,6 +548,14 @@ public class ModItems {
     );
 
     /**
+     * Flow Gauge - Shows the speed of time in the Chrono Dawn dimension.
+     */
+    public static final RegistrySupplier<Item> FLOW_GAUGE = ITEMS.register(
+        ModItemId.FLOW_GAUGE.id(),
+        () -> new BlockItem(ModBlocks.FLOW_GAUGE.get(), new Item.Properties())
+    );
+
+    /**
      * Time Crystal Block - Decorative block that emits light level 10.
      */
     public static final RegistrySupplier<Item> TIME_CRYSTAL_BLOCK = ITEMS.register(
@@ -2681,6 +2689,7 @@ public class ModItems {
         output.accept(CLOCK_TOWER_TELEPORTER.get());
         output.accept(CLOCKWORK_BLOCK.get());
         output.accept(CLOCKWORK_DIAL.get());
+        output.accept(FLOW_GAUGE.get());
         output.accept(TIME_CRYSTAL_BLOCK.get());
         output.accept(TEMPORAL_BRICKS.get());
         output.accept(TEMPORAL_BRICKS_STAIRS.get());
