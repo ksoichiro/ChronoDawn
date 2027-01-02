@@ -1,21 +1,26 @@
 ---
 name: texture-creation
-description: Guide for creating textures using vanilla texture reuse and color transformation
+description: Guide for creating item and block textures. New art is drawn from scratch, vanilla recolors are not final art (legacy recolor recipe kept below)
 ---
 
 # Texture Creation Guide
 
-**Purpose**: Guide for creating mod textures using vanilla texture reuse and color transformation.
+**Purpose**: Guide for creating mod textures. Draw new textures from scratch. The vanilla-recolor recipe below is legacy.
 
 **How it works**: This skill is automatically activated when you mention tasks related to:
 - Creating textures for custom blocks or items
-- Reusing vanilla textures with color modifications
 - Using ImageMagick for texture processing
 - Creating wood variant textures (doors, trapdoors, etc.)
 
 Simply describe what you want to do, and Claude will reference the appropriate guidance from this skill.
 
 ---
+
+> **Policy (2026-12):** A recolor of a vanilla PNG is still a copy of its pixel
+> layout, so do not ship one as final art. Draw new item textures from scratch
+> or leave them to the maintainer.
+> This applies to item and block textures alike. The recipe below is kept only
+> as history and for tint-in-code cases that do not copy a vanilla layout.
 
 ## Reusing Vanilla Textures with Color Transformation (2025-11-15)
 
