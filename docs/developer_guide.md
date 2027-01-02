@@ -44,12 +44,12 @@ Chrono Dawn uses the **Architectury** framework to support Fabric and NeoForge l
 
 ### Key Technologies
 
-- **Java 21**: Target language version (Java 17 for 1.20.1, Java 25 for 26.1.2/26.2/26.3/26.4)
-- **Minecraft**: Java Edition 1.20.1 (legacy) / 1.21.1 / 1.21.2 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.6 / 1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4
-- **Fabric Loader**: 0.15.11+ (for 1.20.1) / 0.17.3+ (for 1.21.1+) / 0.19.5+ (for 26.1.2/26.2/26.3) / 0.20.1+ (for 26.4)
+- **Java 21**: Target language version (Java 17 for 1.20.1, Java 25 for 26.1.2/26.2/26.3/26.4/26.4.1)
+- **Minecraft**: Java Edition 1.20.1 (legacy) / 1.21.1 / 1.21.2 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.6 / 1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4 / 26.4.1
+- **Fabric Loader**: 0.15.11+ (for 1.20.1) / 0.17.3+ (for 1.21.1+) / 0.19.5+ (for 26.1.2/26.2/26.3) / 0.20.1+ (for 26.4/26.4.1)
 - **Forge**: 47.3.5+ (for 1.20.1 only)
-- **NeoForge**: 21.1.209+ (for 1.21.1) / 21.2.0-beta+ (for 1.21.2) / 21.3.0-beta+ (for 1.21.3) / 21.4.4-beta+ (for 1.21.4) / 21.5.96+ (for 1.21.5) / 21.6.20-beta+ (for 1.21.6) / 21.7.25-beta+ (for 1.21.7) / 21.8.0-beta+ (for 1.21.8) / 21.9.16-beta+ (for 1.21.9) / 21.10.64+ (for 1.21.10) / 21.11.38-beta+ (for 1.21.11) / 26.1.2.103+ (for 26.1.2) / 26.2.0.82+ (for 26.2) / 26.3.0.89+ (for 26.3) / 26.4.0.21-beta+ (for 26.4)
-- **Architectury API**: 9.2.14+ (for 1.20.1) / 13.0.8+ (for 1.21.1) / 14.0.4+ (for 1.21.2/1.21.3) / 15.0.1+ (for 1.21.4) / 16.1.4+ (for 1.21.5) / 17.0.6+ (for 1.21.6) / 17.0.8+ (for 1.21.7/1.21.8) / 18.0.3+ (for 1.21.9) / 18.0.8+ (for 1.21.10) / 19.0.1+ (for 1.21.11) / 20.0.12+ (for 26.1.2) / 21.1.9+ (for 26.2) / 22.0.4+ (for 26.3) / 23.1.2+ (for 26.4)
+- **NeoForge**: 21.1.209+ (for 1.21.1) / 21.2.0-beta+ (for 1.21.2) / 21.3.0-beta+ (for 1.21.3) / 21.4.4-beta+ (for 1.21.4) / 21.5.96+ (for 1.21.5) / 21.6.20-beta+ (for 1.21.6) / 21.7.25-beta+ (for 1.21.7) / 21.8.0-beta+ (for 1.21.8) / 21.9.16-beta+ (for 1.21.9) / 21.10.64+ (for 1.21.10) / 21.11.38-beta+ (for 1.21.11) / 26.1.2.103+ (for 26.1.2) / 26.2.0.82+ (for 26.2) / 26.3.0.89+ (for 26.3) / 26.4.0.21-beta+ (for 26.4) / 26.4.1.13-beta+ (for 26.4.1)
+- **Architectury API**: 9.2.14+ (for 1.20.1) / 13.0.8+ (for 1.21.1) / 14.0.4+ (for 1.21.2/1.21.3) / 15.0.1+ (for 1.21.4) / 16.1.4+ (for 1.21.5) / 17.0.6+ (for 1.21.6) / 17.0.8+ (for 1.21.7/1.21.8) / 18.0.3+ (for 1.21.9) / 18.0.8+ (for 1.21.10) / 19.0.1+ (for 1.21.11) / 20.0.12+ (for 26.1.2) / 21.1.9+ (for 26.2) / 22.0.4+ (for 26.3) / 23.1.2+ (for 26.4) / 23.3.7+ (for 26.4.1)
 - **Gradle**: Build automation (Groovy DSL)
 - **Mojang Mappings**: Official Minecraft class names
 
@@ -126,19 +126,21 @@ cd ChronoDawn
 ChronoDawn/
 ├── common/
 │   ├── shared/                             # Shared version-agnostic sources (included via srcDir)
-│   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.4
-│   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4
-│   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4
+│   ├── shared-1.21.1+/                    # Shared resources for 1.21.1~26.4.1
+│   ├── shared-1.21.2+/                    # Shared resources for 1.21.2~26.4.1
+│   ├── shared-1.21.5+/                    # Shared resources for 1.21.5~26.4.1
 │   ├── shared-1.21.2-1.21.4/              # Sources, resources and tests that 1.21.2 through 1.21.4 share byte for byte
 │   ├── shared-1.21.6-1.21.10/             # Sources, resources and tests that 1.21.6 to 1.21.10 share byte for byte
 │   ├── shared-26.1.2-26.2/                # Sources, resources and tests that 26.1.2 and 26.2 share byte for byte
-│   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and 26.4 share byte for byte
+│   ├── shared-26.3+/                      # Sources, resources and tests that 26.3 and later share byte for byte
+│   ├── shared-26.4+/                      # Sources, resources and gametests that 26.4 and 26.4.1 share byte for byte
 │   ├── gametest/                           # Shared gametest sources (included via srcDir)
 │   ├── 1.21.2/                             # Common module for MC 1.21.2
 │   ├── 1.21.11/                            # Common module for MC 1.21.11
 │   ├── 26.1.2/                             # Common module for MC 26.1.2
-│   ├── 26.3/                               # Common module for MC 26.3 (only files that differ from 26.4)
-│   ├── 26.4/                               # Common module for MC 26.4 (only files that differ from 26.3)
+│   ├── 26.3/                               # Common module for MC 26.3 (only files that differ from 26.4 and 26.4.1)
+│   ├── 26.4/                               # Common module for MC 26.4 (only files that differ from 26.4.1)
+│   ├── 26.4.1/                             # Common module for MC 26.4.1 (only files that differ from 26.4)
 │   ├── 26.2/                               # Common module for MC 26.2 (~80% of code)
 │   │   ├── src/main/java/com/chronodawn/
 │   │   │   ├── ChronoDawn.java             # Common entry point
@@ -195,7 +197,8 @@ ChronoDawn/
 │   ├── base-1.21.2-1.21.4/                 # Fabric sources that 1.21.2 through 1.21.4 share byte for byte
 │   ├── base-1.21.6-1.21.10/                # Fabric sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.1.2-26.2/                   # Fabric sources, resources and gametests that 26.1.2 and 26.2 share byte for byte
-│   ├── base-26.3+/                         # Fabric sources that 26.3 and 26.4 share byte for byte
+│   ├── base-26.3+/                         # Fabric sources that 26.3 and later share byte for byte
+│   ├── base-26.4+/                         # Fabric sources and resources that 26.4 and 26.4.1 share byte for byte
 │   ├── 1.20.1/                             # Fabric 1.20.1 subproject
 │   ├── 1.21.1/                             # Fabric 1.21.1 subproject
 │   └── 1.21.2/                             # Fabric 1.21.2 subproject
@@ -214,7 +217,8 @@ ChronoDawn/
 │   ├── base-1.21.2-1.21.4/                 # NeoForge sources that 1.21.2 through 1.21.4 share byte for byte
 │   ├── base-1.21.6-1.21.10/                # NeoForge sources that 1.21.6 to 1.21.10 share byte for byte
 │   ├── base-26.1.2-26.2/                   # NeoForge sources and resources that 26.1.2 and 26.2 share byte for byte
-│   ├── base-26.3+/                         # NeoForge sources that 26.3 and 26.4 share byte for byte
+│   ├── base-26.3+/                         # NeoForge sources that 26.3 and later share byte for byte
+│   ├── base-26.4+/                         # NeoForge sources and resources that 26.4 and 26.4.1 share byte for byte
 │   ├── 1.21.1/                             # NeoForge 1.21.1 subproject
 │   └── 1.21.2/                             # NeoForge 1.21.2 subproject
 │       ├── src/main/java/com/chronodawn/neoforge/
@@ -246,7 +250,9 @@ ChronoDawn/
 ### Directories shared by a version range
 
 `common/shared-26.3+`, `fabric/base-26.3+` and `neoforge/base-26.3+` hold the
-files that the 26.3 and 26.4 modules share byte for byte.
+files that the 26.3 and later modules share byte for byte, and
+`common/shared-26.4+`, `fabric/base-26.4+` and `neoforge/base-26.4+` the files
+that only 26.4 and 26.4.1 share.
 `common/shared-1.21.2-1.21.4`, `fabric/base-1.21.2-1.21.4` and
 `neoforge/base-1.21.2-1.21.4` do the same for 1.21.2 through 1.21.4 (the 1.21.3
 hotfix reuses the 1.21.2 modules), `common/shared-1.21.6-1.21.10`,
@@ -1153,7 +1159,7 @@ runner IP address, so waiting and running again on the same runner, or fewer
 parallel jobs, cannot fix it. The jobs have to stop asking Maven Central.
 
 `nightly.yml` now keeps its own dependency cache: one Actions cache entry with
-`~/.gradle/caches/modules-2` for all 13 nightly versions, without Loom's cache
+`~/.gradle/caches/modules-2` for all 14 nightly versions, without Loom's cache
 (Minecraft and mappings). The `deps` job fills it before the builds:
 
 - The key is `nightly-deps-v1-` and a sha256 of the dependency inputs in the
@@ -1221,7 +1227,7 @@ it from the `ci.yml` name and the job's Minecraft version and sets
 entry of its own version. The `Run scenarioCheck` step also runs Gradle again
 after `Received status code 429`, like the nightly `build` job (5 minutes, at
 most 3 runs). The `nightly.yml` dependency cache was not reused, because it
-holds the 13 nightly versions and not 1.21.1 or 26.3.
+holds the 14 nightly versions and not 1.21.1 or 26.3.
 
 Not supported for Forge (1.20.1) — see "Mixin Configuration" below. Uses
 `build/prod-smoke/<loader>-<version>/`, separate from the manually-verified

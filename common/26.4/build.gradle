@@ -5,7 +5,7 @@ architectury {
 }
 
 loom {
-    // 26.3 and 26.4 share the access widener (common/shared-26.3+).
+    // 26.3 and later share the access widener (common/shared-26.3+).
     accessWidenerPath = file("../shared-26.3+/src/main/resources/chronodawn.accesswidener")
 }
 
@@ -48,8 +48,10 @@ sourceSets {
     main {
         java {
             srcDir 'src/main/java'
-            // Files that 26.3 and 26.4 share byte for byte. A file that one of them needs
+            // Files that 26.4 and 26.4.1 share byte for byte. A file that one of them needs
             // to change moves back into both version modules.
+            srcDir '../shared-26.4+/src/main/java'
+            // Files that 26.3 and later share byte for byte.
             srcDir '../shared-26.3+/src/main/java'
             srcDir '../shared/src/main/java'
             // common/gametest compiles here via CompatGameTestHelper.fail(), which absorbs the
@@ -71,7 +73,7 @@ sourceSets {
                     || element.file.name == 'StructureTests.java'
                     || element.file.name == 'MobBehaviorTests.java'
             }
-            // The trailing slash keeps common/shared-26.3+ out of this list, which only
+            // The trailing slash keeps common/shared-26.3+ and shared-26.4+ out of this list, which only
             // replaces common/shared copies.
             if (!path.contains('common/shared/')) {
                 return false
@@ -146,6 +148,7 @@ sourceSets {
         }
         resources {
             // Before the older shared roots, so that its copies win over theirs.
+            srcDir '../shared-26.4+/src/main/resources'
             srcDir '../shared-26.3+/src/main/resources'
             srcDir '../shared-1.21.5+/src/main/resources'
             srcDir '../shared-1.21.2+/src/main/resources'
@@ -188,8 +191,8 @@ sourceSets {
             // 26.4 rejects a multi_noise biome list in which two different biomes with the same
             // offset overlap in every noise parameter. Ancient Forest and Swamp overlap near the
             // coast (temperature 0.3-0.5, humidity 0.5-1.0, continentalness 0.03-0.3), where older
-            // versions picked whichever entry the climate search reached first. This version's
-            // copy gives Ancient Forest a one-step offset (0.0001) so Swamp wins that region and
+            // versions picked whichever entry the climate search reached first. The
+            // shared-26.4+ copy gives Ancient Forest a one-step offset (0.0001) so Swamp wins that region and
             // nothing else moves.
             filter.exclude { element ->
                 def path = element.file.absolutePath.replace('\\', '/')

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Minecraft 26.4 support for Fabric and NeoForge. It needs Architectury API
   23.1.2 or later. NeoForge 26.4 is still in beta.
+- Minecraft 26.4.1 support for Fabric and NeoForge, with its own JARs. It needs
+  Architectury API 23.3.7 or later. NeoForge 26.4.1 is still in beta.
 - The Chronoblade, Time Tyrant's Mail and Echoing Time Boots now list their
   ability, chance, trigger condition and cooldown in the item tooltip (English
   and Japanese).
