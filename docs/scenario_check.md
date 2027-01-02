@@ -278,6 +278,14 @@ screen on a right-click. `use` and `attack` fail while a screen is open, because
 would only act on the click after the screen closes. In creative or survival
 the hotbar and hearts show in the shots.
 
+For a shot from a camera in the air, run `gamemode spectator ${player}` again
+before the teleport. A creative player who stood on a platform is
+not flying and falls to the ground, and the shot can still pass its automatic
+checks. Check the place as well, after the `settle` or the shot so that a fall
+has had time to show, with
+`execute positioned <x> <y> <z> if entity @a[distance=..0.5]` (see
+`sapling-root-dirt.json`).
+
 `time-keeper-trade.json` is the worked example: it summons a Time Keeper
 with no AI, right-clicks it, checks that a screen titled Time Keeper opened,
 takes a shot of the trading screen, and closes it.
