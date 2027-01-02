@@ -83,6 +83,11 @@ import net.minecraft.world.phys.Vec3;
  * Tasks: T134-T136
  */
 public class TimeTyrantEntity extends Monster {
+    // Fewer Fragments of Stasis Core for kills after the world's first (see getDefaultLootTable)
+    private static final net.minecraft.resources.ResourceLocation REMATCH_LOOT_TABLE =
+        com.chronodawn.compat.CompatResourceLocation.create(com.chronodawn.ChronoDawn.MOD_ID,
+            "entities/time_tyrant_rematch");
+
     // Boss bar for tracking health
     private final ServerBossEvent bossEvent = new ServerBossEvent(
         this.getDisplayName(),
@@ -1099,8 +1104,30 @@ public class TimeTyrantEntity extends Monster {
         return false; // Boss never despawns
     }
 
+    /**
+     * Whether this death is a rematch, decided in die() before super.die(). The LIVING_DEATH hook
+     * (EntityEventHandler) runs at the start of LivingEntity#die and marks the world as defeated before
+     * the loot is rolled, so the loot hooks cannot read the mark themselves.
+     */
+    private boolean rematchKill;
+
+    /**
+     * Kills after the world's first use the smaller rematch table, as decided in die().
+     */
+    @Override
+    protected net.minecraft.resources.ResourceLocation getDefaultLootTable() {
+        if (this.rematchKill) {
+            return REMATCH_LOOT_TABLE;
+        }
+        return super.getDefaultLootTable();
+    }
+
     @Override
     public void die(DamageSource cause) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            this.rematchKill = com.chronodawn.core.dimension.DimensionStabilizer.isTyrantDefeated(
+                serverLevel.getServer());
+        }
         super.die(cause);
 
         // Unprotect Master Clock boss room when defeated

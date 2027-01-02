@@ -732,6 +732,8 @@ These four bosses must be defeated to craft the **Chrono Aegis** activated buff 
 - **Fragments of Stasis Core** (4-6, more with Looting, used to craft ultimate artifacts)
 - Rare loot and experience points
 
+**Fighting Again**: Every Master Clock holds its own Time Tyrant, so you can fight it again by finding another Master Clock. The first kill in a world stabilizes the dimension and changes the sky. Later kills do not repeat that, and they drop only 1-2 Fragments of Stasis Core (up to 1 more per Looting level). The Eye of Chronos and the other drops stay the same.
+
 **Strategy**:
 
 **Without Chrono Aegis** (Very Difficult):
@@ -996,7 +998,7 @@ The custom shields are independent of the existing Chrono Aegis artifact (which 
 - **Use**: Ultimate artifact crafting
 
 #### Fragments of Stasis Core
-- **Source**: Time Tyrant final boss (4-6, more with Looting)
+- **Source**: Time Tyrant final boss (4-6, more with Looting). Each later Time Tyrant in the same world drops 1-2
 - **Use**: Ultimate artifact crafting
 
 ---
@@ -1355,7 +1357,7 @@ All three wood types have the same variants:
 - **Temporal Phantom**: Navigate maze and enter the boss room
 - **Entropy Keeper**: Activate specific trapdoor in Entropy Crypt
 - **Time Guardian**: Reach 5th floor of Desert Clock Tower
-- **Time Tyrant**: Open the Master Clock boss room door with the Key to Master Clock and 3 Ancient Gears. Time Tyrant can be defeated once per world
+- **Time Tyrant**: Open the Master Clock boss room door with the Key to Master Clock and 3 Ancient Gears. Each Master Clock holds its own Time Tyrant
 
 **Boss too difficult**:
 - Upgrade armor and weapons
@@ -1404,7 +1406,7 @@ All three wood types have the same variants:
 
 ### Q: Can I fight bosses multiple times?
 
-**A**: Each boss dungeon generates many times per world, and each copy holds its own boss, so you can fight the Time Guardian and the four mid-bosses again by finding another copy of their dungeon. The Time Tyrant is the exception. It can be defeated only once per world.
+**A**: Each boss dungeon generates many times per world, and each copy holds its own boss, so you can fight the Time Guardian and the four mid-bosses again by finding another copy of their dungeon. This includes the Time Tyrant: each Master Clock holds its own. Only the first Time Tyrant kill in a world stabilizes the dimension, and later kills drop fewer Fragments of Stasis Core (1-2 instead of 4-6).
 
 ### Q: Do I need to defeat all mid-bosses?
 
@@ -1434,7 +1436,7 @@ All three wood types have the same variants:
 **A**: Yes!
 - **Renewable**: All three wood types (via saplings), Time Wheat, Chrono Melons, mushrooms, crops, and mob drops such as Clockstone (Temporal Wraith, Floq), Time Crystals (Timeline Strider, Forgotten Minute), and Enhanced Clockstone (Clockwork Sentinel)
 - **Finite but plentiful**: Ores, including Clockstone Ore, which generates throughout Chrono Dawn
-- **Once per world**: Time Tyrant drops (Eye of Chronos, Fragments of Stasis Core). Other boss drops come from each copy of their dungeon
+- **From each boss dungeon**: Boss drops come from each copy of their dungeon. The Time Tyrant drops 4-6 Fragments of Stasis Core the first time a world defeats it and 1-2 after that
 
 ### Q: Can I create multiple portals?
 

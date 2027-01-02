@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Strike now shows particles and plays a sound on the mob when it stops an
   attack. Echoing Time Boots leave a bigger burst of particles and a louder
   sound when the decoy appears, and the decoy's trail is taller and denser.
+- The Time Tyrant can be fought again. Every Master Clock now spawns its own
+  Time Tyrant, like the other bosses' dungeons, including Master Clocks in
+  existing worlds that were found after the first kill. Kills after the
+  world's first drop 1-2 Fragments of Stasis Core (up to 1 more per Looting
+  level) instead of 4-6, and do not repeat the dimension stabilization of the
+  first kill. Each boss room becomes breakable once its own Time Tyrant is
+  defeated.
 - Time Keepers now restock their trades one Minecraft day after the first
   purchase, so players who arrive later can still buy Time Compasses. This also
   applies to Time Keepers in existing worlds. Set `restock_enabled` and

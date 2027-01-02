@@ -1,5 +1,5 @@
 {
-  "description": "/locate finds a Master Clock in the Chrono Dawn dimension quickly, and the structure looks right from above and from the side. Once the player is near, the hidden stairs, corridor, and boss room are placed underground and the Jigsaw Blocks at their connections are cleared. Those block checks use offsets from the located start that hold for the fixed scenario seed, where the corridor is not rotated. The player enters the dimension at 0 0 first, so the Time Keeper Village (placed near wherever a player first enters) stays away from what this scenario looks at.",
+  "description": "/locate finds a Master Clock in the Chrono Dawn dimension quickly, and the structure looks right from above and from the side. Once the player is near, the hidden stairs, corridor, and boss room are placed underground and the Jigsaw Blocks at their connections are cleared. Those block checks use offsets from the located start that hold for the fixed scenario seed, where the corridor is not rotated. The player enters the dimension at 0 0 first, so the Time Keeper Village (placed near wherever a player first enters) stays away from what this scenario looks at. Then it fights the Time Tyrant again: a Time Tyrant summoned in the boss room and killed marks the world as having defeated it, and opening the boss room door afterwards with the Key to Master Clock and 3 Ancient Gears must still spawn a Time Tyrant. Killing that one as the player must drop an Eye of Chronos and Fragments of Stasis Core. The last steps revoke the defeat advancement again, which brings the sky back for the scenarios that run later in the same world. The rest of the defeated state stays as it is after a real first kill (the dimension counts as stabilized and this boss room is unprotected).",
   "steps": [
     {"command": "execute in chronodawn:chronodawn run locate structure chronodawn:master_clock", "match": "\\[(?P<x>-?\\d+), [^,]+, (?P<z>-?\\d+)\\]", "check": "locate-master-clock", "max_seconds": 60},
     "execute in chronodawn:chronodawn run spreadplayers 0 0 0 1 false ${player}",
@@ -14,6 +14,30 @@
     "execute as ${player} at @s run tp @s ~-45 ~-35 ~ -90 25",
     {"settle": 60},
     "execute in chronodawn:chronodawn run time set noon",
-    {"shot": "side", "note": "Master Clock from the west, 45 blocks away and about 25 blocks above where the player landed, looking east and slightly down. Its surface entrance sits on the terrain: no floating edges and no deep pit or flat-cut wall around it. The entrance may be small or hidden by terrain from this angle."}
+    {"shot": "side", "note": "Master Clock from the west, 45 blocks away and about 25 blocks above where the player landed, looking east and slightly down. Its surface entrance sits on the terrain: no floating edges and no deep pit or flat-cut wall around it. The entrance may be small or hidden by terrain from this angle."},
+    "execute in chronodawn:chronodawn positioned ${x} -30 ${z} positioned ~31 ~ ~7 if block ~ ~ ~ chronodawn:boss_room_door[facing=east] run summon chronodawn:time_tyrant ~15 ~4 ~",
+    "execute in chronodawn:chronodawn positioned ${x} -30 ${z} positioned ~31 ~ ~7 if block ~ ~ ~ chronodawn:boss_room_door[facing=west] run summon chronodawn:time_tyrant ~-15 ~4 ~",
+    "execute in chronodawn:chronodawn positioned ${x} -30 ${z} positioned ~31 ~ ~7 if block ~ ~ ~ chronodawn:boss_room_door[facing=south] run summon chronodawn:time_tyrant ~ ~4 ~15",
+    "execute in chronodawn:chronodawn positioned ${x} -30 ${z} positioned ~31 ~ ~7 if block ~ ~ ~ chronodawn:boss_room_door[facing=north] run summon chronodawn:time_tyrant ~ ~4 ~-15",
+    {"command": "execute in chronodawn:chronodawn if entity @e[type=chronodawn:time_tyrant]", "match": "Test passed", "check": "first-tyrant-summoned"},
+    "kill @e[type=chronodawn:time_tyrant]",
+    {"command": "execute if entity @a[name=${player},advancements={chronodawn:story/us3/time_tyrant_defeat=true}]", "match": "Test passed", "check": "first-defeat-recorded"},
+    {"command": "execute in chronodawn:chronodawn unless entity @e[type=chronodawn:time_tyrant]", "match": "Test passed", "await": true, "timeout": 10},
+    "gamemode creative ${player}",
+    "clear ${player}",
+    "give ${player} chronodawn:key_to_master_clock",
+    "give ${player} chronodawn:ancient_gear 3",
+    "execute in chronodawn:chronodawn positioned ${x} -30 ${z} run tp ${player} ~29 ~ ~7 -90 10",
+    {"settle": 60},
+    {"input": "use", "until": "execute in chronodawn:chronodawn positioned ${x} -30 ${z} if block ~31 ~ ~7 chronodawn:boss_room_door[open=true]", "match": "Test passed", "repeat": 5},
+    {"command": "execute in chronodawn:chronodawn if entity @e[type=chronodawn:time_tyrant]", "match": "Test passed", "check": "rematch-tyrant-spawned", "await": true, "timeout": 10},
+    "execute in chronodawn:chronodawn run time set noon",
+    {"shot": "rematch-tyrant", "note": "From the boss room doorway after the world already defeated a Time Tyrant: the door is open and the Time Tyrant that opening it spawned stands in the boss room ahead. The room is underground, so it may be dark.", "expect": {"min_brightness": 0}},
+    "damage @e[type=chronodawn:time_tyrant,limit=1] 10000 minecraft:player_attack by ${player}",
+    {"command": "execute in chronodawn:chronodawn if entity @e[type=item,nbt={Item:{id:\"chronodawn:eye_of_chronos\"}}]", "match": "Test passed", "check": "rematch-drops-eye", "await": true, "timeout": 10},
+    {"command": "execute in chronodawn:chronodawn if entity @e[type=item,nbt={Item:{id:\"chronodawn:fragment_of_stasis_core\"}}]", "match": "Test passed", "check": "rematch-drops-fragments"},
+    "execute in chronodawn:chronodawn run kill @e[type=item]",
+    "advancement revoke ${player} only chronodawn:story/us3/time_tyrant_defeat",
+    "gamemode spectator ${player}"
   ]
 }

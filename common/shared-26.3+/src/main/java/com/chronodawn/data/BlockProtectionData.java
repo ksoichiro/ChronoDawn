@@ -79,12 +79,24 @@ public final class BlockProtectionData extends CompatSavedData {
             .anyMatch(entry -> !defeatedBosses.contains(entry.getKey()) && entry.getValue().isInside(pos));
     }
 
+    /**
+     * Prefers an area that is still protected, so a boss defeat never marks an older, already defeated
+     * area that overlaps it and leaves the boss's own room protected.
+     */
     public String findAreaAt(BlockPos pos) {
-        return protectedAreas.entrySet().stream()
-            .filter(entry -> entry.getValue().isInside(pos))
-            .map(Map.Entry::getKey)
-            .findFirst()
-            .orElse(null);
+        String defeated = null;
+        for (Map.Entry<String, Bounds> entry : protectedAreas.entrySet()) {
+            if (!entry.getValue().isInside(pos)) {
+                continue;
+            }
+            if (!defeatedBosses.contains(entry.getKey())) {
+                return entry.getKey();
+            }
+            if (defeated == null) {
+                defeated = entry.getKey();
+            }
+        }
+        return defeated;
     }
 
     /** Clears loaded data for GameTests and explicit world-reset tooling. */

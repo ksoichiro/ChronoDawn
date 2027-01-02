@@ -1,7 +1,6 @@
 package com.chronodawn.worldgen.spawning;
 
 import com.chronodawn.ChronoDawn;
-import com.chronodawn.core.dimension.DimensionStabilizer;
 import com.chronodawn.data.BossSpawnData;
 import com.chronodawn.compat.CompatSavedData;
 import com.chronodawn.entities.bosses.TimeTyrantEntity;
@@ -20,25 +19,22 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * Spawn Conditions:
  * - Location: Master Clock boss room (ChronoDawn dimension)
- * - Frequency: One per Master Clock door
- * - Max per world: 1 (only one Time Tyrant per dimension)
+ * - Frequency: One per Master Clock door, like the other bosses' dungeons
  * - Trigger: Spawns when Master Clock door is opened
- * - Condition: Only spawns if Time Tyrant has not been defeated
+ * - Rematch: Spawns again in other Master Clocks after the first defeat. The
+ *   first defeat's world effects stay tied to that kill (DimensionStabilizer), and
+ *   later kills use a smaller loot table (TimeTyrantEntity)
  *
  * Implementation Strategy:
  * - Event-based spawning via BossRoomDoorBlock
  * - Uses SavedData to persist spawn state across server restarts
  * - Tracks spawned doors to avoid duplicate spawning
- * - Checks global defeat status before spawning
  * - Calculates spawn position relative to door facing direction
  *
  * Reference: master-clock-design.md (Boss Room Specifications)
  * Task: Time Tyrant spawn logic (Master Clock boss room)
  */
 public class TimeTyrantSpawner {
-    // Maximum Time Tyrants per world
-    private static final int MAX_TIME_TYRANTS_PER_WORLD = 1;
-
     /**
      * Initialize Time Tyrant spawning system.
      */
@@ -111,23 +107,9 @@ public class TimeTyrantSpawner {
             BossSpawnData.getDataName()
         );
 
-        // Check if Time Tyrant has already been defeated
-        if (DimensionStabilizer.isTyrantDefeated(level.getServer())) {
-            ChronoDawn.LOGGER.debug("Time Tyrant already defeated - not spawning");
-            return;
-        }
-
         // Check if we've already spawned from this door
         if (data.hasTimeTyrantDoorSpawned(doorPos)) {
             ChronoDawn.LOGGER.debug("Time Tyrant already spawned from this door - not spawning again");
-            return;
-        }
-
-        // Check if we've reached the spawn limit
-        int currentCount = data.getTimeTyrantSpawnCount();
-        if (currentCount >= MAX_TIME_TYRANTS_PER_WORLD) {
-            ChronoDawn.LOGGER.debug("Time Tyrant spawn limit reached ({}/{}) - not spawning",
-                currentCount, MAX_TIME_TYRANTS_PER_WORLD);
             return;
         }
 
@@ -176,9 +158,9 @@ public class TimeTyrantSpawner {
             int newCount = data.getTimeTyrantSpawnCount();
 
             ChronoDawn.LOGGER.debug(
-                "Time Tyrant spawned at [{}, {}, {}] from Boss Room Door (Total: {}/{})",
+                "Time Tyrant spawned at [{}, {}, {}] from Boss Room Door (Total: {})",
                 spawnPos.getX(), spawnPos.getY(), spawnPos.getZ(),
-                newCount, MAX_TIME_TYRANTS_PER_WORLD
+                newCount
             );
         } else {
             ChronoDawn.LOGGER.error("Failed to create Time Tyrant entity");
